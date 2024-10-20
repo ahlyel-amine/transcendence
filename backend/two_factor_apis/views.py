@@ -1,0 +1,179 @@
+import pyotp
+from django.core.exceptions import ObjectDoesNotExist
+from django.db.models import Q
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+from rest_framework import status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from .models import TwoFaBase
+from .utils import (
+    check_2fa_stat,
+    check_user,
+    generate_codes,
+    generate_qrcode,
+    hash_backup_codes,
+    hotp_check,
+    totp_check,
+)
+
+
+@swagger_auto_schema(
+    method="get",
+    manual_parameters=[
+        openapi.Parameter(
+            name="user_name",
+            in_=openapi.IN_QUERY,
+            type=openapi.TYPE_STRING,
+            description="User's name need to be checked",
+            required=True,
+        ),
+    ],
+    operation_description="Checks user's 2FA stat whether is enabled or disabled",
+    responses={
+        200: openapi.Response(
+            description="state: true(enabled)|false(disabled)",
+            examples={"application/json": {"2FA": True}},
+        )
+    },
+)
+@api_view(["GET"])
+def twofa_stat(request):
+    user_name = request.query_params.get("user_name")
+    try:
+        tfa_obj = TwoFaBase.objects.filter(Q(user__username__icontains=user_name)).select_related(
+            "user"
+        )
+    except (ObjectDoesNotExist, Exception):
+        tfa_obj = None
+    if not tfa_obj:
+        return Response({"2FA stat": False}, status=status.HTTP_200_OK)
+    return Response({"2FA stat": True}, status=status.HTTP_200_OK)
+
+
+@swagger_auto_schema(
+    method="get",
+    operation_description="Responsible for generating QR code",
+    responses={
+        200: openapi.Response(
+            description="Encoded QR code as string",
+            examples={"application/json": {"qrcode": "string", "secret": "string"}},
+        )
+    },
+)
+@api_view(["GET"])
+def twofa_setup(request, id):
+    user = check_user(id)
+    # Keep eye on this line
+    twofa_obj = check_2fa_stat(id)
+    if user and not twofa_obj:
+        secret = pyotp.random_base32()
+        img_str = generate_qrcode(secret, user.email)
+        twofa_obj = TwoFaBase(user=user, key=secret)
+        twofa_obj.save()
+        return Response({"qr_code": img_str, "secret": secret}, status=status.HTTP_200_OK)
+    elif user and twofa_obj:
+        return Response({"secret": twofa_obj.first().key})
+    else:
+        return Response(
+            {"Error": "Failed to setup 2FA service"}, status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+@swagger_auto_schema(
+    method="get",
+    operation_description="2FA backup's codes generator",
+    responses={
+        200: openapi.Response(
+            description="Generates backup codes if there is none",
+            examples={"application/json": {"digit": "string", "digit": "string"}},
+        )
+    },
+)
+@api_view(["GET"])
+def backup_codes_view(request, id):
+    user = check_user(id)
+    twofa_obj = check_2fa_stat(id)
+    if user and twofa_obj.first():
+        backup_codes = twofa_obj.first().backup_tokens
+        if bool(backup_codes):
+            return Response({"backup_codes": backup_codes}, status=status.HTTP_200_OK)
+        backup_codes = generate_codes(twofa_obj.first().key)
+        backup_codes_hsh = hash_backup_codes(backup_codes)
+        twofa_obj.update(backup_tokens=backup_codes_hsh)
+        return Response({"backup_codes": backup_codes}, status=status.HTTP_200_OK)
+    return Response({"backup_codes": "No backup codes found"}, status=status.HTTP_200_OK)
+
+
+@swagger_auto_schema(
+    method="delete",
+    operation_description="disable 2FA",
+    manual_parameters=[
+        openapi.Parameter(
+            name="user_id",
+            in_=openapi.IN_QUERY,
+            type=openapi.TYPE_STRING,
+            description="User's id need 2FA service to be disable for",
+            required=True,
+        ),
+    ],
+    responses={
+        200: openapi.Response(
+            description="delete 2FA entrey for the user",
+            examples={
+                "application/json": {
+                    "2FA": "Disabled",
+                }
+            },
+        )
+    },
+)
+@api_view(["DELETE"])
+def twofa_disable(request):
+    user = check_user(request.query_params.get("user_id"))
+    twofa_obj = check_2fa_stat(request.query_params.get("user_id"))
+    if user and twofa_obj:
+        twofa_obj.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    return Response(status=status.HTTP_404_NOT_FOUND)
+
+
+@swagger_auto_schema(
+    method="post",
+    operation_description="Responsible for one time password verifications",
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=["code", "user_id"],
+        properties={
+            "code": openapi.Schema(
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_PASSWORD,
+                description="One time password",
+            ),
+            "user_id": openapi.Schema(type=openapi.TYPE_INTEGER, description="User's id"),
+        },
+    ),
+    responses={
+        202: openapi.Response(
+            description="Verifiy the given code whether valid or not",
+            examples={
+                "application/json": {
+                    "msg": "valid",
+                }
+            },
+        )
+    },
+)
+@api_view(["POST"])
+def twofa_verify(request):
+    user = check_user(request.data.get("user_id"))
+    twofa_obj = check_2fa_stat(request.data.get("user_id"))
+    if user and twofa_obj:
+        hotp_verify = hotp_check(request.data.get("code"), twofa_obj)
+        totp_verify = totp_check(request.data.get("code"), twofa_obj.first().key)
+        if hotp_verify or totp_verify:
+            return Response({"msg": "valid"}, status=status.HTTP_202_ACCEPTED)
+        else:
+            return Response({"msg": "invalid"}, status=status.HTTP_202_ACCEPTED)
+    return Response({"error": "failed to validate"}, status=status.HTTP_404_NOT_FOUND)
