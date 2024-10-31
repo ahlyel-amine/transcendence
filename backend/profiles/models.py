@@ -51,12 +51,20 @@ class Profile(models.Model):
         return (self.xp / self.xp_to_next_level()) * 100
 
 class Friendship(models.Model):
+
+    STATUS = [
+        ('PENDING', 'PENDING'),
+        ('ACCEPTED', 'ACCEPTED'),
+        ('REJECTED', 'REJECTED'),
+    ]
     created = models.DateTimeField(auto_now_add=True, editable=False)
     creator = models.ForeignKey(
         User, related_name="friendship_creator_set", on_delete=models.CASCADE
     )
     friend = models.ForeignKey(User, related_name="friend_set", on_delete=models.CASCADE)
-
+    status = models.CharField(default='PENDING', max_length=10, choices=STATUS)
+    blocked_by_creator = models.BooleanField(default=False)
+    blocked_by_friend = models.BooleanField(default=False)
 
 class Stats(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)

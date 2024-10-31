@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "drf_yasg",
+    "django_filters",
     # 2fa
     "two_factor_apis.apps.TwoFactorApisConfig",
     # game
@@ -144,8 +145,12 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ),
     # "EXCEPTION_HANDLER": "authapi.exceptions.custom_exception_handler",
     "DEFAULT_THROTTLE_CLASSES": [
@@ -163,6 +168,7 @@ OAUTH2_PROVIDER = {
     "OAUTH2_BACKEND_CLASS": "oauth2_provider.oauth2_backends.OAuthLibCore",
     "SCOPES": {"read": "Read scope", "write": "Write scope"},
 }
+
 AUTH_USER_MODEL = 'profiles.User'
 
 # AUTHENTICATION_BACKENDS = [
