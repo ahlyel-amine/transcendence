@@ -28,6 +28,11 @@ class ProfileSerializer(serializers.ModelSerializer):
             "xp_progress",
             "xp_to_next_level",
         ]
+    
+    def validate_display_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Display name cannot be empty")
+        return value
 
     def get_xp_to_next_level(self, obj):
         return obj.xp_to_next_level()

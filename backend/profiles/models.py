@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.db.models.signals import post_save
+from django.core.exceptions import ValidationError
 
 class User(AbstractUser):
     username = models.CharField(max_length=150, unique=True)
@@ -31,8 +32,12 @@ class Profile(models.Model):
     rank = models.CharField(max_length=50, default="Unranked", choices=RANK_CHOICES)
     def __str__(self) -> str:
         return self.display_name
+    def clean(self):
+        if not self.display_name.strip():
+            raise ValidationError("Display name cannot be empty")
 
     def save(self, *args, **kwargs):
+        self.clean()
         # Level up if xp is greater than or equal to xp_to_next_level
         if self.xp >= self.xp_to_next_level():
             self.xp -= self.xp_to_next_level()
