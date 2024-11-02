@@ -28,7 +28,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "drf_yasg",
-    "django_filters",
+    # "django_filters",
     # 2fa
     "two_factor_apis.apps.TwoFactorApisConfig",
     # game

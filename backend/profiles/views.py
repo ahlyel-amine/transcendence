@@ -7,9 +7,12 @@ from rest_framework import status, generics
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .serializer import RegisterSerializer, ProfileSerializer, FriendshipSerializer
+from .serializer import (RegisterSerializer,
+                        ProfileSerializer,
+                        FriendshipSerializer,)
 from drf_yasg.utils import swagger_auto_schema
-from django_filters.rest_framework import DjangoFilterBackend
+# from django_filters.rest_framework import DjangoFilterBackend
+
 
 class RegisterView(APIView):
     permission_classes = (AllowAny,)
@@ -70,17 +73,19 @@ class ProfilesListView(ListAPIView):
     serializer_class = ProfileSerializer
 
 
-class FriendListView(generics.ListAPIView):
-    '''
-    List friendship, you can filter by friend, creator, status, blocked_by_creator, blocked_by_friend to customize the list of friends, blocked friends, pending friends, rejected friends.
-    '''
+# class FriendListView(generics.ListAPIView):
+#     '''
+#     List friendship, you can filter by friend, creator, status, blocked_by_creator, blocked_by_friend to customize the list of friends, blocked friends, pending friends, rejected friends.
+#     '''
 
-    serializer_class = FriendshipSerializer
-    filterset_fields = ['friend', 'creator', 'status', 'blocked_by_creator', 'blocked_by_friend']
-    filter_backends = [DjangoFilterBackend,]
+#     serializer_class = FriendshipSerializer
+#     filterset_fields = ['friend', 'creator', 'status', 'blocked_by_creator', 'blocked_by_friend']
+#     filter_backends = [DjangoFilterBackend,]
 
-    def get_queryset(self):
-        '''
-        Get friends list / blocked friends list / pending friends list / rejected friends list
-        '''
-        return Friendship.objects.filter(Q(creator=self.request.user) | Q(friend=self.request.user)).prefetch_related('creator', 'friend')
+#     def get_queryset(self):
+#         '''
+#         Get friends list / blocked friends list / pending friends list / rejected friends list
+#         '''
+#         return Friendship.objects.filter(Q(creator=self.request.user) | Q(friend=self.request.user)).prefetch_related('creator', 'friend')
+
+

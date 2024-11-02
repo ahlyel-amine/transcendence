@@ -27,6 +27,7 @@ done
 >&2 echo "Postgres is up - executing command"
 
 # Run migrations
+
 python manage.py migrate
 
 if [ "$#" -eq 0 ]; then
