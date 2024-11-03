@@ -30,16 +30,19 @@ class RegisterView(APIView):
         return Response({"error": serializer.errors, "status_code": status.HTTP_400_BAD_REQUEST}, status=status.HTTP_400_BAD_REQUEST)
 
 class ProfileView(APIView):
+    permission_classes = (AllowAny,)
+
     """
     retrieve update and delete profile
     """
-    def get(self, pk):
+    def get(self, request, pk):
         try:
-            user = User.objects.get(pk=pk)
+            user = User.objects.get(id=pk)
         except User.DoesNotExist:
             return Response({"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND}, status=status.HTTP_404_NOT_FOUND)
-        serializer = ProfileSerializer(Profile.objects.get(user), many=True)
+        serializer = ProfileSerializer(Profile.objects.get(user=user))
         return Response(serializer.data)
+
     @swagger_auto_schema(
         request_body=ProfileSerializer,
         responses={200: ProfileSerializer},
@@ -69,6 +72,7 @@ class ProfilesListView(ListAPIView):
     '''
     List all profiles
     '''
+    permission_classes = (IsAuthenticated,)
     queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
 

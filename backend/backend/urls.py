@@ -24,7 +24,7 @@ urlpatterns = [
     # path("api/auth/", include("authapi.urls")),
     path("api/2fa/", include("two_factor_apis.urls")),
     path("api/", include("profiles.urls")),
-    path('api/auth/', include('auth.urls')),
+    path('api/auth/', include('auth.urls'), name='login'),
     re_path(
         r"^swagger(?P<format>\.json|\.yaml)$",
         schema_view.without_ui(cache_timeout=0),
