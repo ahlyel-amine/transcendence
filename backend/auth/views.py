@@ -21,13 +21,9 @@ class   loginView(APIView):
     )
     def post(self, request):
         email = request.data['email']
-        print('='*50, request.user.is_authenticated , '='*50, sep='\n')
-
         user = authenticate(email=email, password=request.data['password'])
-        if user:
-            # print('-'*50, f"User {user.username} logged in", '-'*50, sep='\n')
+        if user and user.is_active:
             login(request, user)
-            print('='*50, request.user.is_authenticated , '='*50, sep='\n')
             return Response({"message": "user logged successfuly", "status_code": status.HTTP_200_OK}, status=status.HTTP_200_OK)
         else:
             return Response({"error": "Invalid email or password", "status_code":status.HTTP_400_BAD_REQUEST}, status=status.HTTP_400_BAD_REQUEST)

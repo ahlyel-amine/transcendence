@@ -81,7 +81,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data['email']
 
         )
-
+        user.is_active = False
         user.set_password(validated_data['password'])
         user.save()
 

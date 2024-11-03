@@ -241,3 +241,14 @@ AUTH_PROVIDERS = {
         },
     },
 }
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'bleuuone@gmail.com'
+EMAIL_HOST_PASSWORD = "qmijdvbpqnovntao"
+DEFAULT_FROM_EMAIL = 'bleuuone@gmail.com'
+EMAIL_USE_SSL = False
+EMAIL_USE_TLS = True
+BACKEND_URL = "http://0.0.0.0:8000"

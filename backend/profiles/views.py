@@ -11,6 +11,8 @@ from .serializer import (RegisterSerializer,
                         ProfileSerializer,
                         FriendshipSerializer,)
 from drf_yasg.utils import swagger_auto_schema
+
+from .signals import activation_email_sent
 # from django_filters.rest_framework import DjangoFilterBackend
 
 
@@ -25,8 +27,10 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            user = serializer.save()
+            activation_email_sent.send(sender=self.__class__, user=user)
+
+            return Response({"message": "Please check your email to activate your account."}, status=status.HTTP_200_OK)
         return Response({"error": serializer.errors, "status_code": status.HTTP_400_BAD_REQUEST}, status=status.HTTP_400_BAD_REQUEST)
 
 class ProfileView(APIView):
