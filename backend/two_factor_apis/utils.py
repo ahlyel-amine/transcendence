@@ -74,7 +74,7 @@ def hash_backup_codes(codes: dict) -> dict:
     return hashed_codes
 
 
-def hotp_check(code: str | None, twoFaObj: TwoFaBase) -> bool:
+def hotp_check(code: str, twoFaObj: TwoFaBase) -> bool:
     """
     Check and validate HMAC-based one-time password
     """
@@ -93,7 +93,7 @@ def hotp_check(code: str | None, twoFaObj: TwoFaBase) -> bool:
     return flag
 
 
-def totp_check(code: str | None, tfa_key: str) -> bool:
+def totp_check(code: str, tfa_key: str) -> bool:
     """
     check and validate Time-based one-time password
     """
