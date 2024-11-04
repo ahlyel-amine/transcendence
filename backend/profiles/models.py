@@ -55,7 +55,6 @@ class Friendship(models.Model):
     STATUS = [
         ('PENDING', 'PENDING'),
         ('ACCEPTED', 'ACCEPTED'),
-        ('REJECTED', 'REJECTED'),
     ]
     created = models.DateTimeField(auto_now_add=True, editable=False)
     creator = models.ForeignKey(
@@ -65,6 +64,8 @@ class Friendship(models.Model):
     status = models.CharField(default='PENDING', max_length=10, choices=STATUS)
     blocked_by_creator = models.BooleanField(default=False)
     blocked_by_friend = models.BooleanField(default=False)
+
+    unique_together = ('creator', 'friend')
 
 class Stats(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)

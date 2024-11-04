@@ -2,3 +2,7 @@
 /.vscode/
 /vevn/
 .env
+.gitignore
+*.pyc
+/migrations/
+*_initial.py
