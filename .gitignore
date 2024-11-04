@@ -1,6 +1,7 @@
-/__pycache__/
+
 /.vscode/
 /vevn/
+
 .env
 .gitignore
 *.pyc
