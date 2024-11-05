@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     # game
     "game",
     # auth
+    "custom_auth.apps.CustomAuthConfig",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     # chat
@@ -156,15 +157,18 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ),
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
+        # 'rest_framework.authentication.SessionAuthentication',
+        # 'rest_framework.authentication.BasicAuthentication',
+        # 'rest_framework_simplejwt.authentication.JWTAuthentication',
+        "custom_auth.authenticate.CustomJWTAuthentication",
+        # "rest_framework.authentication.SessionAuthentication",
     ),
     # "EXCEPTION_HANDLER": "authapi.exceptions.custom_exception_handler",
-    "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-    ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "100/day", "user": "1000/day"},
+    # "DEFAULT_THROTTLE_CLASSES": [
+    #     "rest_framework.throttling.AnonRateThrottle",
+    #     "rest_framework.throttling.UserRateThrottle",
+    # ],
+    # "DEFAULT_THROTTLE_RATES": {"anon": "100/day", "user": "1000/day"},
 }
 
 OAUTH2_PROVIDER = {
@@ -178,10 +182,10 @@ OAUTH2_PROVIDER = {
 
 AUTH_USER_MODEL = 'profiles.User'
 
-# AUTHENTICATION_BACKENDS = [
-#     "django.contrib.auth.backends.ModelBackend",
-#     # "authapi.backends.EmailOrUsernameModelBackend",
-# ]
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    # "authapi.backends.EmailOrUsernameModelBackend",
+]
 
 AUTH_PROVIDERS = {
     "github": {
@@ -281,7 +285,6 @@ SIMPLE_JWT = {
   'SLIDING_TOKEN_LIFETIME': timedelta(minutes=5),
   'SLIDING_TOKEN_REFRESH_LIFETIME': timedelta(days=1),
 
-  # custom
   'AUTH_COOKIE': 'access_token',  # Cookie name. Enables cookies if value is set.
   'AUTH_COOKIE_DOMAIN': None,     # A string like "example.com", or None for standard domain cookie.
   'AUTH_COOKIE_SECURE': False,    # Whether the auth cookies should be secure (https:// only).
