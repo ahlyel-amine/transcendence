@@ -11,7 +11,7 @@ class FriendshipListView(generics.ListAPIView):
     '''
     List friends
     '''
-    serializer_class = FriendshipSerializer
+    # serializer_class = FriendshipSerializer
 
     def get_queryset(self):
 

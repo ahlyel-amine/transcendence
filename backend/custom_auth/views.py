@@ -72,7 +72,7 @@ class   loginView(APIView):
 @api_view(['POST'])
 def logoutView(request):
     try:
-        refresh_token = request.COOKIES.get('refresh_token')
+        refresh_token = request.COOKIES.get('refresh')
         if refresh_token:
             token = RefreshToken(refresh_token)
             # Blacklist the refresh token
