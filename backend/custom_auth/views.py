@@ -1,19 +1,16 @@
 from profiles.models import User, Profile
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.tokens import default_token_generator
-from django.middleware import csrf
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.response import Response
 from .serializer import signinSerializer, signoutSerializer
-from rest_framework import status, generics
-from rest_framework.generics import ListAPIView
+from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view
 from drf_yasg.utils import swagger_auto_schema
 from django.conf import settings
-from django.utils.crypto import get_random_string
 from django.core.mail import send_mail
 from backend.settings import EMAIL_HOST_USER
 from .utils import validate_token, set_cookie__
@@ -42,10 +39,7 @@ class   loginView(APIView):
         if user:
             if user.is_active:
                 token = GenerateToken(user)
-                response = set_cookie__(token)
-                request.COOKIES.pop('csrftoken', None)
-                csrf_token = get_random_string(32)
-                response.set_cookie(key='csrftoken', value=csrf_token, httponly=True, secure=False, samesite='Strict')
+                response = set_cookie__(token, request)
                 response.data = {"message" : "Login successfully", "status_code": status.HTTP_201_CREATED}
                 return response
             else:
@@ -108,9 +102,9 @@ class ResetPasswordConfirmView(APIView):
     permission_classes = (AllowAny,)
 
     def post(self, request):
-        email = request.data['email']
-        token = request.data['token']
-        password = request.data['password']
+        email = request.data.get('email')
+        token = request.data.get('token')
+        password = request.data.get('password')
         if not all([email, token, password]):
             return Response(
                 {"error": "Email, token and password are required", "status_code": status.HTTP_400_BAD_REQUEST},
@@ -120,7 +114,7 @@ class ResetPasswordConfirmView(APIView):
         if user and default_token_generator.check_token(user, token):
             user.set_password(password)
             user.save()
-            return Response({"message": "Password reset successful"}, status=status.HTTP_200_OK)
+            return Response({"message": "Password reset successful"}, status=status.HTTP_201_CREATED)
         return Response(
             {"error": "Invalid token or email", "status_code": status.HTTP_400_BAD_REQUEST},
             status=status.HTTP_400_BAD_REQUEST,
@@ -141,7 +135,8 @@ class RefreshTokenView(APIView):
             validate_token(refresh_token)
             refresh = RefreshToken(refresh_token)
             token = {"refresh": str(refresh), "access": str(refresh.access_token)}
-            response = set_cookie__(token)
+            response = set_cookie__(token, request)
+            
             response.data = {"message": "Access token refreshed", "status_code": status.HTTP_200_OK}
         except (Exception, AuthenticationFailed) as e:
             return Response(

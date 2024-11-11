@@ -1,10 +1,10 @@
 import jwt
 from profiles.models import User
-from django.utils.timezone import now
-from rest_framework.exceptions import AuthenticationFailed
 from django.conf import settings
+from django.utils.timezone import now
 from rest_framework.response import Response
-
+from django.utils.crypto import get_random_string
+from rest_framework.exceptions import AuthenticationFailed
 
 def validate_token(token):
     """Check if token is valide"""
@@ -25,7 +25,7 @@ def validate_token(token):
     return user
 
 
-def set_cookie__(token):
+def set_cookie__(token, request):
         """
         Set the new access & refresh token in the HttpOnly cookie.
         """
@@ -39,4 +39,7 @@ def set_cookie__(token):
                     samesite = settings.SIMPLE_JWT['AUTH_COOKIE_SAMESITE'],
                 )
         response.set_cookie(key='refresh', value=str(token.get('refresh')), httponly=True, secure=False, samesite='Strict')
+        request.COOKIES.pop('csrftoken', None)
+        csrf_token = get_random_string(32)
+        response.set_cookie(key='csrftoken', value=csrf_token, httponly=True, secure=False, samesite='Strict')
         return response  

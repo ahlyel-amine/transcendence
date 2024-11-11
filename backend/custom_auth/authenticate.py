@@ -37,7 +37,6 @@ class CustomJWTAuthentication(JWTAuthentication):
         header = self.get_header(request)
         refresh_token = request.COOKIES.get('refresh') or None
 
-        # If no access token in the header, check the cookies for it
         if header is None:
             raw_token = request.COOKIES.get(settings.SIMPLE_JWT['AUTH_COOKIE']) or None
         else:
@@ -47,13 +46,12 @@ class CustomJWTAuthentication(JWTAuthentication):
             return None
 
         try:
-            # Try to validate the access token
             if raw_token:
                 validated_token = self.get_validated_token(raw_token)
                 user = self.get_user(validated_token)
         except AuthenticationFailed as e:
             return None
-        enforce_csrf(request)
+        # enforce_csrf(request)
         return (user, None)
 
     
