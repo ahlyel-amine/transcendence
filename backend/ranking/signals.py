@@ -1,10 +1,12 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from game.models import Game, GameStat
 from ranking.models import Rank, push_to_arena_post
-from decimal import Decimal
+
 
 @receiver(post_save, sender=Game)
 def update_ranking(sender, instance, created, **kwargs):
@@ -28,6 +30,7 @@ def check_eligibility(rank: Rank) -> bool:
         return True
     return False
 
+
 def ranking_system(game: Game):
     winner = game.winner
     loser = game.loser
@@ -39,11 +42,15 @@ def ranking_system(game: Game):
     loser_rank = loser.rank.rank
 
     # excepted result
-    expected_winner = Decimal(1) / (Decimal(1) + Decimal(10) ** ((loser_rank - winner_rank) / Decimal(400)))
+    expected_winner = Decimal(1) / (
+        Decimal(1) + Decimal(10) ** ((loser_rank - winner_rank) / Decimal(400))
+    )
     expected_loser = Decimal(1) - expected_winner
 
     # actual result
-    actual_winner = Decimal(stats_winner.points_scored) / Decimal(stats_winner.points_scored + stats_loser.points_scored)
+    actual_winner = Decimal(stats_winner.points_scored) / Decimal(
+        stats_winner.points_scored + stats_loser.points_scored
+    )
     actual_loser = Decimal(1) - actual_winner
 
     # dynamic factor
@@ -52,43 +59,61 @@ def ranking_system(game: Game):
 
     ranks_sum = winner_rank + loser_rank
     if winner_rank > loser_rank:
-        winner_dynamic_factor = (ranks_sum / loser_rank)
+        winner_dynamic_factor = ranks_sum / loser_rank
         loser_dynamic_factor = winner_dynamic_factor
     else:
-        winner_dynamic_factor = (ranks_sum / winner_rank)
+        winner_dynamic_factor = ranks_sum / winner_rank
         loser_dynamic_factor = winner_dynamic_factor
 
-    print('dynnamic factor')
-    print('winner_dynamic_factor:',winner_dynamic_factor, 'loser_dynamic_factor:',loser_dynamic_factor)
+    print("dynnamic factor")
+    print(
+        "winner_dynamic_factor:",
+        winner_dynamic_factor,
+        "loser_dynamic_factor:",
+        loser_dynamic_factor,
+    )
     Rmax = Decimal(600)
-
 
     # Experience factor
     Experience_winner_dynamic_factor = experience_factor(winner)
     Experience_loser_dynamic_factor = experience_factor(loser)
-    print('Experience factor')
-    print('Experience winner_dynamic_factor:',Experience_winner_dynamic_factor, 'Experience loser_dynamic_factor:',Experience_loser_dynamic_factor)
+    print("Experience factor")
+    print(
+        "Experience winner_dynamic_factor:",
+        Experience_winner_dynamic_factor,
+        "Experience loser_dynamic_factor:",
+        Experience_loser_dynamic_factor,
+    )
 
     # Rating range factor
 
     Rating_winner_dynamic_factor = (Rmax - winner_rank) / Rmax
     Rating_loser_dynamic_factor = (Rmax - loser_rank) / Rmax
-    print('Rating range factor')
-    print('Rating_winner_dynamic_factor:',Rating_winner_dynamic_factor, 'Rating_loser_dynamic_factor:',Rating_loser_dynamic_factor)
+    print("Rating range factor")
+    print(
+        "Rating_winner_dynamic_factor:",
+        Rating_winner_dynamic_factor,
+        "Rating_loser_dynamic_factor:",
+        Rating_loser_dynamic_factor,
+    )
     # Performance consistency factor
-
 
     # Opponent rating difference factor
 
     Opponent_winner_dynamic_factor = abs(loser_rank - winner_rank) / Rmax
     Opponent_loser_dynamic_factor = abs(winner_rank - loser_rank) / Rmax
 
-    print('Opponent rating difference factor')
-    print('Opponent_winner_dynamic_factor:',Opponent_winner_dynamic_factor, 'Opponent_loser_dynamic_factor:',Opponent_loser_dynamic_factor)
+    print("Opponent rating difference factor")
+    print(
+        "Opponent_winner_dynamic_factor:",
+        Opponent_winner_dynamic_factor,
+        "Opponent_loser_dynamic_factor:",
+        Opponent_loser_dynamic_factor,
+    )
 
     delta_winner = Decimal(32) * winner_dynamic_factor * (actual_winner - expected_winner)
     delta_loser = Decimal(32) * winner_dynamic_factor * (actual_loser - expected_loser)
-    print('delta_winner:',delta_winner, 'delta_loser:',delta_loser)
+    print("delta_winner:", delta_winner, "delta_loser:", delta_loser)
     # Activity factor
     # delta_winner *= activity_factor(winner)
     # delta_loser *= activity_factor(loser)
@@ -105,14 +130,15 @@ def ranking_system(game: Game):
     loser.rank.save()
     winner.rank.save()
 
+
 def experience_factor(player: User) -> Decimal:
     games = Game.objects.filter((Q(player_1=player) | Q(player_2=player)) & Q(game_type="Ranked"))
     played_games = games.count()
     return Decimal(1) / (Decimal(1) + Decimal(played_games))
 
+
 # def activity_factor(player: User) -> Decimal:
-#     last_game = Game.objects.filter((Q(player_1=player) | Q(player_2=player)) & Q(game_type="Ranked")).order_by("-date").first()
+#     last_game = Game.objects.filter((Q(player_1=player) | Q(player_2=player)) & Q(game_type="Ranked")).order_by("-date").first() # noqa
 #     if last_game:
 #         return Decimal((last_game.date - datetime.now()).days) / 30
 #     return Decimal(1)
-

@@ -7,5 +7,6 @@ class ProfilesConfig(AppConfig):
 
     def ready(self):
         from profiles.signals import activation_email_sent, send_activation_email  # noqa
-        from profiles.views import RegisterView # noqa
-        activation_email_sent.connect(send_activation_email, sender=RegisterView) # noqa
+        from profiles.views import RegisterView  # noqa
+
+        activation_email_sent.connect(send_activation_email, sender=RegisterView)  # noqa

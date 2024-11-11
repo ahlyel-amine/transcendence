@@ -11,10 +11,9 @@ class ChatApiCustomException(Exception):
 
 def check_request_id(request) -> str:
     request_id = request.query_params.get("user_id")
-
     if not request_id:
         raise ChatApiCustomException("User id is required", status.HTTP_400_BAD_REQUEST)
-    return request_id, request.user
+    return request_id, request.user.id
 
 
 def filter_msgs(user_1: str, user_2: str):

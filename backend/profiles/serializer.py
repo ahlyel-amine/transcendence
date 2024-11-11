@@ -1,11 +1,6 @@
-from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
-
-from profiles.models import (Profile,
-                            User,
-                            Friendship,
-                            MatchHistory,
-                            Stats,)
+from profiles.models import Friendship, MatchHistory, Profile, Stats, User
+from rest_framework import serializers
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -28,7 +23,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "xp_progress",
             "xp_to_next_level",
         ]
-    
+
     def validate_display_name(self, value):
         if not value.strip():
             raise serializers.ValidationError("Display name cannot be empty")
@@ -58,31 +53,28 @@ class MatchHistorySerializer(serializers.ModelSerializer):
         model = MatchHistory
         fields = ["user", "game", "result", "date"]
 
+
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        write_only=True, required=True, validators=[validate_password])
+    password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
     password2 = serializers.CharField(write_only=True, required=True)
 
     class Meta:
         model = User
-        fields = ('email', 'username', 'password', 'password2')
+        fields = ("email", "username", "password", "password2")
 
     def validate(self, attrs):
-        if attrs['password'] != attrs['password2']:
-            raise serializers.ValidationError(
-                {"password": "Password fields didn't match."})
-        if User.objects.filter(email=attrs['email']).exists():
+        if attrs["password"] != attrs["password2"]:
+            raise serializers.ValidationError({"password": "Password fields didn't match."})
+        if User.objects.filter(email=attrs["email"]).exists():
             raise serializers.ValidationError("A user with this email already exists.")
         return attrs
 
     def create(self, validated_data):
         user = User.objects.create(
-            username=validated_data['username'],
-            email=validated_data['email']
-
+            username=validated_data["username"], email=validated_data["email"]
         )
         user.is_active = False
-        user.set_password(validated_data['password'])
+        user.set_password(validated_data["password"])
         user.save()
 
         return user

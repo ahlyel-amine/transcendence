@@ -4,8 +4,8 @@ import io
 import bcrypt
 import pyotp
 import qrcode
-from django.contrib.auth.models import User
 from django.db.models import Q
+from profiles.models import User
 
 from .models import TwoFaBase
 

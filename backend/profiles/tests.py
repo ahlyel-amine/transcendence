@@ -1,26 +1,24 @@
 from typing import Any, Dict
+
+from django.urls import reverse
 from profiles.models import Profile, User
 from rest_framework.test import APITestCase
-from django.urls import reverse
-from django.contrib.auth import authenticate, login
 from rest_framework_simplejwt.tokens import RefreshToken
+
 
 class ProfileTestCase(APITestCase):
     def setUp(self) -> None:
         self.user = User.objects.create_user(
-            email="user@test.me",
-            username="testUser",
-            password="testUser123"
+            email="user@test.me", username="testUser", password="testUser123"
         )
         self.profile = Profile.objects.get(user=self.user)
-        
 
     def set_jwt_cookies(self):
         refresh = RefreshToken.for_user(self.user)
         access_token = str(refresh.access_token)
         refresh_token = str(refresh)
-        self.client.cookies['access_token'] = access_token
-        self.client.cookies['refresh'] = refresh_token
+        self.client.cookies["access_token"] = access_token
+        self.client.cookies["refresh"] = refresh_token
 
     def test_list_profiles(self) -> None:
         url = reverse("profiles")
@@ -32,62 +30,64 @@ class ProfileTestCase(APITestCase):
     def test_profile_get(self) -> None:
         response = self.client.get(f"/api/profile/{self.user.id}/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, {
-            "user": self.profile.id,
-            "display_name": self.profile.display_name,
-            "avatar": '/default.jpg',
-            "xp": 0,
-            "level": 1,
-            "rank": "Unranked",
-            "xp_progress": 0.0,
-            "xp_to_next_level": 100
-        })
-
+        self.assertEqual(
+            response.data,
+            {
+                "user": self.profile.id,
+                "display_name": self.profile.display_name,
+                "avatar": "/default.jpg",
+                "xp": 0,
+                "level": 1,
+                "rank": "Unranked",
+                "xp_progress": 0.0,
+                "xp_to_next_level": 100,
+            },
+        )
 
     def test_profile_put(self) -> None:
-        data: Dict[str, Any] = {
-            "display_name": "New Name"
-        }
+        data: Dict[str, Any] = {"display_name": "New Name"}
         url = reverse("profile", kwargs={"pk": self.user.id})
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, {
-            "user": self.profile.id,
-            "display_name": "New Name",
-            "avatar": '/default.jpg',
-            "xp": 0,
-            "level": 1,
-            "rank": "Unranked",
-            "xp_progress": 0.0,
-            "xp_to_next_level": 100
-        })
+        self.assertEqual(
+            response.data,
+            {
+                "user": self.profile.id,
+                "display_name": "New Name",
+                "avatar": "/default.jpg",
+                "xp": 0,
+                "level": 1,
+                "rank": "Unranked",
+                "xp_progress": 0.0,
+                "xp_to_next_level": 100,
+            },
+        )
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.display_name, "New Name")
-    
+
     def test_profile_update_invalid(self) -> None:
-        data: Dict[str, Any] = {
-            "display_name": ""
-        }
+        data: Dict[str, Any] = {"display_name": ""}
         url = reverse("profile", kwargs={"pk": self.user.id})
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, 400)
+
     def test_valid_register(self) -> None:
         data: Dict[str, Any] = {
             "email": "new_user@example.com",
             "username": "new_user",
             "password": "testuser123",
-            "password2": "testuser123"
+            "password2": "testuser123",
         }
         url = reverse("user_register")
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 200)
-    
+
     def test_invalid_register(self) -> None:
         data: Dict[str, Any] = {
             "email": "new_user@example.com",
             "username": "new_user",
             "password": "testuser123",
-            "password2": "testuser12"
+            "password2": "testuser12",
         }
         url = reverse("user_register")
         response = self.client.post(url, data)
@@ -101,4 +101,3 @@ class ProfileTestCase(APITestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Profile.objects.filter(user=self.user).exists())
         self.assertFalse(User.objects.filter(id=self.user.id).exists())
-    

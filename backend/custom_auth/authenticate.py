@@ -1,15 +1,11 @@
-from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from rest_framework.authentication import CSRFCheck
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework.exceptions import AuthenticationFailed
-from django.core.exceptions import PermissionDenied
-from django.middleware.csrf import get_token
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from rest_framework_simplejwt.tokens import RefreshToken
 
-from profiles.models import User
 def enforce_csrf(request):
     """
     Enforce CSRF validation.
@@ -18,8 +14,7 @@ def enforce_csrf(request):
     check.process_request(request)
     reason = check.process_view(request, None, (), {})
     if reason:
-        raise PermissionDenied('CSRF Failed: %s' % reason)
-
+        raise PermissionDenied("CSRF Failed: %s" % reason)
 
 
 class CustomJWTAuthentication(JWTAuthentication):
@@ -35,10 +30,10 @@ class CustomJWTAuthentication(JWTAuthentication):
         """
         # Get the authorization header and refresh token from cookies
         header = self.get_header(request)
-        refresh_token = request.COOKIES.get('refresh') or None
+        refresh_token = request.COOKIES.get("refresh") or None
 
         if header is None:
-            raw_token = request.COOKIES.get(settings.SIMPLE_JWT['AUTH_COOKIE']) or None
+            raw_token = request.COOKIES.get(settings.SIMPLE_JWT["AUTH_COOKIE"]) or None
         else:
             raw_token = self.get_raw_token(header)
 
@@ -49,13 +44,7 @@ class CustomJWTAuthentication(JWTAuthentication):
             if raw_token:
                 validated_token = self.get_validated_token(raw_token)
                 user = self.get_user(validated_token)
-        except AuthenticationFailed as e:
+        except AuthenticationFailed:
             return None
         # enforce_csrf(request)
         return (user, None)
-
-    
-
-    
-
-

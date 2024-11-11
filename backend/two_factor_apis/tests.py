@@ -1,10 +1,11 @@
 from urllib.parse import urlencode
 
 import pyotp
-from django.contrib.auth import get_user_model
 from django.urls import reverse
+from profiles.models import User
 from rest_framework import status
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import TwoFaBase
 
@@ -14,11 +15,18 @@ class TwoFaApiTest(APITestCase):
         self.user_name = "test_user"
         self.password = "testpassword123"
         self.user = self.setup_user(self.user_name, self.password)
+        self.set_jwt_cookies()
+
+    def set_jwt_cookies(self):
+        refresh = RefreshToken.for_user(self.user)
+        access_token = str(refresh.access_token)
+        refresh_token = str(refresh)
+        self.client.cookies["access_token"] = access_token
+        self.client.cookies["refresh"] = refresh_token
 
     @staticmethod
     def setup_user(name: str, _password: str):
-        user = get_user_model()
-        return user.objects.create_user(username=name, password=_password)
+        return User.objects.create_user(username=name, password=_password)
 
     @staticmethod
     def setup_2fa(user):
@@ -31,7 +39,7 @@ class TwoFaApiTest(APITestCase):
         query_params = urlencode({"user_name": self.user_name})
         url: str = f"{base_url_endpoint}?{query_params}"
 
-        response = self.client.get(url)
+        response = self.client.get(url, HTTP_X_CSRFTOKEN="fake_token")
         rbody = response.content.decode().find("false")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(bool(rbody > -1), True)
@@ -55,7 +63,7 @@ class TwoFaApiTest(APITestCase):
     def test2FaSetup(self):
         base_url_endpoint: str = reverse("2fa_setup", kwargs={"id": self.user.id})
         self.twofa = self.setup_2fa(self.user)
-        response = self.client.get(base_url_endpoint)
+        response = self.client.get(base_url_endpoint, HTTP_X_CSRFTOKEN="fake_token")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(TwoFaBase.objects.count(), 1)
 

@@ -1,9 +1,10 @@
 from django.db import models
+from django.db.models.signals import Signal
 from profiles.models import Profile
 from tournament.models import Tournament
-from django.db.models.signals import Signal
 
 rank_update = Signal()
+
 
 class Game(models.Model):
 
@@ -57,6 +58,7 @@ class Game(models.Model):
 
     def __str__(self):
         return f"{self.id}"
+
 
 class GameStat(models.Model):
     game = models.ForeignKey(Game, on_delete=models.CASCADE)

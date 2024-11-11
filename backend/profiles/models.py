@@ -1,7 +1,8 @@
-from django.db import models
 from django.contrib.auth.models import AbstractUser
-from django.db.models.signals import post_save
 from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models.signals import post_save
+
 
 class User(AbstractUser):
     username = models.CharField(max_length=150, unique=True)
@@ -9,9 +10,11 @@ class User(AbstractUser):
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
+
     def profile(self):
         profile = Profile.objects.get(user=self)
         return profile
+
 
 class Profile(models.Model):
     RANK_CHOICES = [
@@ -30,8 +33,10 @@ class Profile(models.Model):
     xp = models.IntegerField(default=0)
     level = models.IntegerField(default=1)
     rank = models.CharField(max_length=50, default="Unranked", choices=RANK_CHOICES)
+
     def __str__(self) -> str:
         return self.display_name
+
     def clean(self):
         if not self.display_name.strip():
             raise ValidationError("Display name cannot be empty")
@@ -50,22 +55,24 @@ class Profile(models.Model):
     def xp_progress(self):
         return (self.xp / self.xp_to_next_level()) * 100
 
+
 class Friendship(models.Model):
 
     STATUS = [
-        ('PENDING', 'PENDING'),
-        ('ACCEPTED', 'ACCEPTED'),
+        ("PENDING", "PENDING"),
+        ("ACCEPTED", "ACCEPTED"),
     ]
     created = models.DateTimeField(auto_now_add=True, editable=False)
     creator = models.ForeignKey(
         User, related_name="friendship_creator_set", on_delete=models.CASCADE
     )
     friend = models.ForeignKey(User, related_name="friend_set", on_delete=models.CASCADE)
-    status = models.CharField(default='PENDING', max_length=10, choices=STATUS)
+    status = models.CharField(default="PENDING", max_length=10, choices=STATUS)
     blocked_by_creator = models.BooleanField(default=False)
     blocked_by_friend = models.BooleanField(default=False)
 
-    unique_together = ('creator', 'friend')
+    unique_together = ("creator", "friend")
+
 
 class Stats(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -85,8 +92,10 @@ def create_user_profile(sender, instance, created, **kwargs):
         Profile.objects.create(user=instance, display_name=instance.username)
         Stats.objects.create(user=instance)
 
+
 def save_user_profile(sender, instance, **kwargs):
     instance.profile.save()
+
 
 post_save.connect(create_user_profile, sender=User)
 post_save.connect(save_user_profile, sender=User)

@@ -3,6 +3,7 @@ from django.dispatch import Signal
 
 push_to_arena_post = Signal()
 
+
 class Rank(models.Model):
     RANK_CHOICES = [
         ("Unranked", "Unranked"),
