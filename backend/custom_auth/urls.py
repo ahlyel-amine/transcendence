@@ -6,4 +6,5 @@ urlpatterns = [
     path('logout/', views.logoutView, name='logout'),
     path('reset_password/', views.ResetPasswordView.as_view(), name='reset_password'),
     path('reset_password_confirm/', views.ResetPasswordConfirmView.as_view(), name='reset_password_confirm'),
+    path('refresh/', views.RefreshTokenView.as_view(), name='refresh'),
 ]

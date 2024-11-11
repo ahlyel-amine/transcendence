@@ -8,6 +8,7 @@ from .serializer import signinSerializer, signoutSerializer
 from rest_framework import status, generics
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework.views import APIView
 from rest_framework.decorators import api_view
 from drf_yasg.utils import swagger_auto_schema
@@ -15,6 +16,8 @@ from django.conf import settings
 from django.utils.crypto import get_random_string
 from django.core.mail import send_mail
 from backend.settings import EMAIL_HOST_USER
+from .utils import validate_token, set_cookie__
+
 
 def GenerateToken(user):
     refresh = RefreshToken.for_user(user)
@@ -39,16 +42,7 @@ class   loginView(APIView):
         if user:
             if user.is_active:
                 token = GenerateToken(user)
-                response = Response()
-                response.set_cookie(
-                    key = settings.SIMPLE_JWT['AUTH_COOKIE'],
-                    value = token["access"],
-                    expires = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'],
-                    secure = settings.SIMPLE_JWT['AUTH_COOKIE_SECURE'],
-                    httponly = settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
-                    samesite = settings.SIMPLE_JWT['AUTH_COOKIE_SAMESITE'],
-                )
-                response.set_cookie(key='refresh', value=token['refresh'], httponly=True, secure=False, samesite='Strict')
+                response = set_cookie__(token)
                 request.COOKIES.pop('csrftoken', None)
                 csrf_token = get_random_string(32)
                 response.set_cookie(key='csrftoken', value=csrf_token, httponly=True, secure=False, samesite='Strict')
@@ -131,3 +125,27 @@ class ResetPasswordConfirmView(APIView):
             {"error": "Invalid token or email", "status_code": status.HTTP_400_BAD_REQUEST},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+
+class RefreshTokenView(APIView):
+    permission_classes = (AllowAny,)
+    
+    def get(self, request):
+        access_token = request.COOKIES.get('access_token')
+        refresh_token = request.COOKIES.get('refresh')
+        if not all([access_token, refresh_token]):
+            return Response(
+                {"error": "Unauthorized user", "status_code": status.HTTP_401_UNAUTHORIZED},
+                status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            validate_token(refresh_token)
+            refresh = RefreshToken(refresh_token)
+            token = {"refresh": str(refresh), "access": str(refresh.access_token)}
+            response = set_cookie__(token)
+            response.data = {"message": "Access token refreshed", "status_code": status.HTTP_200_OK}
+        except (Exception, AuthenticationFailed) as e:
+            return Response(
+                {"error": str(e), "status_code": status.HTTP_401_UNAUTHORIZED},
+                status=status.HTTP_401_UNAUTHORIZED)
+        else:
+            return response

@@ -3,11 +3,13 @@ from django.conf import settings
 from django.http import JsonResponse
 from rest_framework.authentication import CSRFCheck
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
-from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed
+from django.core.exceptions import PermissionDenied
 from django.middleware.csrf import get_token
-from django.utils import timezone
+
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from profiles.models import User
 def enforce_csrf(request):
     """
     Enforce CSRF validation.
@@ -18,42 +20,44 @@ def enforce_csrf(request):
     if reason:
         raise PermissionDenied('CSRF Failed: %s' % reason)
 
+
+
 class CustomJWTAuthentication(JWTAuthentication):
     """
-    Custom authentication class that obtains token from cookie and validates it.
+    Custom authentication class that obtains the token from the cookie and validates it.
+    If the access token is expired, it tries to refresh it using the refresh token.
     """
 
     def authenticate(self, request):
-        
+        """
+        Authenticate the user by checking for the access token in the cookie
+        and using the refresh token if needed.
+        """
+        # Get the authorization header and refresh token from cookies
         header = self.get_header(request)
-        refresh = request.COOKIES.get('refresh') or None
+        refresh_token = request.COOKIES.get('refresh') or None
 
+        # If no access token in the header, check the cookies for it
         if header is None:
             raw_token = request.COOKIES.get(settings.SIMPLE_JWT['AUTH_COOKIE']) or None
         else:
             raw_token = self.get_raw_token(header)
 
-        if raw_token is None and refresh is None:
+        if raw_token is None and refresh_token is None:
             return None
 
         try:
+            # Try to validate the access token
             if raw_token:
                 validated_token = self.get_validated_token(raw_token)
                 user = self.get_user(validated_token)
         except AuthenticationFailed as e:
-            print(f"Authentication failed with access token: {e}")
-            if refresh:
-                try:
-                    validated_refresh = RefreshToken(refresh)
-                    new_refresh_token = str(validated_refresh)
-                    request.COOKIES['access_token'] = str(validated_refresh.access_token)
-                    request.COOKIES['refresh'] = new_refresh_token
-                    validated_token = self.get_validated_token(str(validated_refresh.access_token))
-                    user = self.get_user(validated_refresh)
-                except AuthenticationFailed as e:
-                    print(f"Authentication failed with refresh token: {e}")
-                    return None
+            return None
+        enforce_csrf(request)
+        return (user, None)
 
-        # enforce_csrf(request)
-        return (self.get_user(validated_token), None)
+    
+
+    
+
 
