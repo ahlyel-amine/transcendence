@@ -100,9 +100,9 @@
             docker-compose logs --tail=100
         - name: Run tests
           run: |
-            # docker-compose exec -T backend python3 manage.py makemigrations
-            # docker-compose exec -T backend python3 manage.py migrate
             docker-compose exec -T backend python3 manage.py test
+          # docker-compose exec -T backend python3 manage.py makemigrations
+          # docker-compose exec -T backend python3 manage.py migrate
 
     # test-frontend:
     #   runs-on: ubuntu-latest
