@@ -1,12 +1,12 @@
 from chat_app.models import Message
-from django.contrib.auth import get_user_model
+from profiles.models import Profile
 from rest_framework import serializers
 
 
 class UserGetSerializer(serializers.ModelSerializer):
     class Meta:
-        model = get_user_model()
-        fields = ["first_name", "last_name", "email", "id"]
+        model = Profile
+        fields = ["display_name", "email", "id"]
         extra_kwargs = {"id": {"read_only": True}}
 
 

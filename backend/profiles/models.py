@@ -1,0 +1,101 @@
+from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models.signals import post_save
+
+
+class User(AbstractUser):
+    username = models.CharField(max_length=150, unique=True)
+    email = models.EmailField(unique=True)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["username"]
+
+    def profile(self):
+        profile = Profile.objects.get(user=self)
+        return profile
+
+
+class Profile(models.Model):
+    RANK_CHOICES = [
+        ("Unranked", "Unranked"),
+        ("Bronze", "Bronze"),
+        ("Silver", "Silver"),
+        ("Gold", "Gold"),
+        ("Platinum", "Platinum"),
+        ("Diamond", "Diamond"),
+        ("Transcendence", "Transcendence"),
+    ]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    avatar = models.ImageField(default="default.jpg", upload_to="avatars/")
+    display_name = models.CharField(max_length=50, unique=True)
+    xp = models.IntegerField(default=0)
+    level = models.IntegerField(default=1)
+    rank = models.CharField(max_length=50, default="Unranked", choices=RANK_CHOICES)
+
+    def __str__(self) -> str:
+        return self.display_name
+
+    def clean(self):
+        if not self.display_name.strip():
+            raise ValidationError("Display name cannot be empty")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        # Level up if xp is greater than or equal to xp_to_next_level
+        if self.xp >= self.xp_to_next_level():
+            self.xp -= self.xp_to_next_level()
+            self.level += 1
+        super(Profile, self).save(*args, **kwargs)
+
+    def xp_to_next_level(self):
+        return 100 + (self.level - 1) * 50
+
+    def xp_progress(self):
+        return (self.xp / self.xp_to_next_level()) * 100
+
+
+class Friendship(models.Model):
+
+    STATUS = [
+        ("PENDING", "PENDING"),
+        ("ACCEPTED", "ACCEPTED"),
+    ]
+    created = models.DateTimeField(auto_now_add=True, editable=False)
+    creator = models.ForeignKey(
+        User, related_name="friendship_creator_set", on_delete=models.CASCADE
+    )
+    friend = models.ForeignKey(User, related_name="friend_set", on_delete=models.CASCADE)
+    status = models.CharField(default="PENDING", max_length=10, choices=STATUS)
+    blocked_by_creator = models.BooleanField(default=False)
+    blocked_by_friend = models.BooleanField(default=False)
+
+    unique_together = ("creator", "friend")
+
+
+class Stats(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    wins = models.IntegerField(default=0)
+    losses = models.IntegerField(default=0)
+
+
+class MatchHistory(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    game = models.CharField(max_length=100)
+    result = models.CharField(max_length=10)
+    date = models.DateTimeField(auto_now_add=True)
+
+
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance, display_name=instance.username)
+        Stats.objects.create(user=instance)
+
+
+def save_user_profile(sender, instance, **kwargs):
+    instance.profile.save()
+
+
+post_save.connect(create_user_profile, sender=User)
+post_save.connect(save_user_profile, sender=User)

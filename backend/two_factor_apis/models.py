@@ -1,5 +1,5 @@
-from django.contrib.auth.models import User
 from django.db import models
+from profiles.models import User
 
 
 class TwoFaBase(models.Model):

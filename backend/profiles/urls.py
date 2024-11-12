@@ -1,0 +1,35 @@
+from django.urls import path
+
+from . import friendshipViews, views
+from .signals import activate_account
+
+urlpatterns = [
+    path("register/", views.RegisterView.as_view(), name="user_register"),
+    path("profile/<int:pk>/", views.ProfileView.as_view(), name="profile"),
+    path("profiles/", views.ProfilesListView.as_view(), name="profiles"),
+    path("activate/<uidb64>/<token>/", activate_account, name="activate_account"),
+    path("friends/", friendshipViews.FriendshipListView.as_view(), name="friends list"),
+    path("friends/blocked/", friendshipViews.FriendshipListView.as_view(), name="blocked list"),
+    path(
+        "friends/sent/",
+        friendshipViews.FriendshipListView.as_view(),
+        name="friend requests sent list",
+    ),
+    path(
+        "friends/recieved/",
+        friendshipViews.FriendshipListView.as_view(),
+        name="friend requests recieved list",
+    ),
+    path(
+        "friends/<int:pk>/",
+        friendshipViews.FriendshipView.as_view(),
+        name="send friend request / delete friend request",
+    ),
+    path(
+        "friends/accept/<int:pk>/",
+        friendshipViews.accept_friend_request,
+        name="accept friend request",
+    ),
+    path("friends/block/<int:pk>/", friendshipViews.block_friend, name="block user"),
+    path("friends/unblock/<int:pk>/", friendshipViews.unblock_friend, name="unblock user"),
+]

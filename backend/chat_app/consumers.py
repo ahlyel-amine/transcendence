@@ -3,19 +3,20 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth.models import AnonymousUser
 from profiles.models import Profile
+
 from .models import Message
 
 
 class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self):
-        
+
         user_from = self.scope["user"]
         if isinstance(user_from, AnonymousUser):
             await self.close(4001)
             return
-        get_user = lambda profile: profile.user
-        get_user_id = lambda profile: profile.user.id
+        get_user = lambda profile: profile.user  # noqa
+        get_user_id = lambda profile: profile.user.id  # noqa
         user_from_obj = await sync_to_async(get_user)(user_from)
         user_from_id = await sync_to_async(get_user_id)(user_from)
         if user_from and user_from_obj.is_authenticated:
@@ -53,8 +54,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
     async def chat_message(self, event):
         message = event["message"]
         sender = self.scope["user"]
-        
-        recieve_user = await database_sync_to_async(Profile.objects.select_related('user').get)(
+
+        recieve_user = await database_sync_to_async(Profile.objects.select_related("user").get)(
             id=self.scope["url_route"]["kwargs"]["id"]
         )
         await self.send_json(
@@ -73,6 +74,3 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
     def save_message_to_db(self, sender, reciever, message):
         chat_obj = Message.objects.create(sender=sender, reciever=reciever, content=message)
         return chat_obj
-
-
-
