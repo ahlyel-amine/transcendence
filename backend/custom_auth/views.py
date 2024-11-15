@@ -46,6 +46,7 @@ class loginView(APIView):
                     "message": "Login successfully",
                     "status_code": status.HTTP_201_CREATED,
                 }
+                # print("+"*52,"cookies", response.cookies, "+"*52, sep="\n")
                 return response
             else:
                 Response(
@@ -73,11 +74,11 @@ def logoutView(request):
             token = RefreshToken(refresh_token)
             # Blacklist the refresh token
             token.blacklist()
+
         response = Response({"message": "Logout successful"}, status=status.HTTP_205_RESET_CONTENT)
         response.delete_cookie("access_token")
         response.delete_cookie("refresh")
         response.delete_cookie("csrftoken")
-
         return response
 
     except Exception as e:
@@ -162,3 +163,4 @@ class RefreshTokenView(APIView):
             )
         else:
             return response
+
