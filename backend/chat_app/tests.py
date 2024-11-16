@@ -4,17 +4,16 @@ from asgiref.sync import sync_to_async
 from channels.auth import AuthMiddlewareStack
 from channels.routing import URLRouter
 from channels.testing import ChannelsLiveServerTestCase, WebsocketCommunicator
-from django.contrib.auth import get_user_model
+from profiles.models import Profile, User
 
 from .middleware import AlwaysAuthMiddleware
 from .routing import websocket_urlpatterns
-from profiles.models import Profile
 
 
-def create_user(user_name: str):
-    user = get_user_model().objects.create_user(username=user_name, password="password")
+def create_user(user_name: str, mail: str):
+    user = User.objects.create_user(username=user_name, email=mail, password="password")
     profile = Profile.objects.get(user=user)
-    
+
     return profile
 
 
@@ -32,11 +31,11 @@ class ChatTest(ChannelsLiveServerTestCase):
             await communicator.disconnect()
 
     async def testSendReceiveMsg(self):
-        self.user = await sync_to_async(create_user)("Mor01")
-        self.user2 = await sync_to_async(create_user)("Mor02")
-        get_user_id = lambda profile: profile.user.id
+        self.user = await sync_to_async(create_user)("Mor01", "mor01@test.me")
+        self.user2 = await sync_to_async(create_user)("Mor02", "mor02@test.me")
+        get_user_id = lambda profile: profile.user.id  # noqa
         user2_id = await sync_to_async(get_user_id)(self.user2)
-        
+
         application = AlwaysAuthMiddleware(URLRouter(websocket_urlpatterns))
         scope = {"user": self.user}
         communicator = WebsocketCommunicator(

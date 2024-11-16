@@ -1,6 +1,6 @@
-from django.contrib.auth.models import User
 from django.db import models
 from profiles.models import Profile
+
 
 class Message(models.Model):
     sender = models.ForeignKey(Profile, related_name="send_message", on_delete=models.CASCADE)
@@ -12,4 +12,10 @@ class Message(models.Model):
     #     unique_together = ("content", "timestamp")
 
     def __str__(self):
-        return self.sender.user.first_name + "  ==>  " + self.reciever.user.first_name + ":   " + self.content
+        return (
+            self.sender.user.first_name
+            + "  ==>  "
+            + self.reciever.user.first_name
+            + ":   "
+            + self.content
+        )

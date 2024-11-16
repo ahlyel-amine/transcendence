@@ -1,0 +1,8 @@
+
+/.vscode/
+/vevn/
+
+.env
+.gitignore
+*.pyc
+*_initial.py

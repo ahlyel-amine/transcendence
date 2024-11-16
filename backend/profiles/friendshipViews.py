@@ -1,0 +1,255 @@
+from django.db.models import Q
+from rest_framework import generics, status
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from .models import Friendship, User
+
+
+class FriendshipListView(generics.ListAPIView):
+    """
+    List friends
+    """
+
+    # serializer_class = FriendshipSerializer
+
+    def get_queryset(self):
+
+        # List Blocked users
+        if "blocked" in self.request.path:
+            return Friendship.objects.filter(
+                (Q(creator=self.request.user) & Q(blocked_by_creator=True))
+                | (Q(friend=self.request.user) & Q(blocked_by_friend=True))
+            ).prefetch_related("creator", "friend")
+
+        # List pending requests sent list
+        elif "sent" in self.request.path:
+            return Friendship.objects.filter(
+                Q(creator=self.request.user)
+                & Q(status="PENDING")
+                & Q(blocked_by_creator=False)
+                & Q(blocked_by_friend=False)
+            ).prefetch_related("creator", "friend")
+
+        # List pending requests recieved list
+        elif "recieved" in self.request.path:
+            return Friendship.objects.filter(
+                Q(friend=self.request.user)
+                & Q(status="PENDING")
+                & Q(blocked_by_creator=False)
+                & Q(blocked_by_friend=False)
+            ).prefetch_related("creator", "friend")
+
+        # Get friends list
+        return Friendship.objects.filter(
+            (Q(creator=self.request.user) | Q(friend=self.request.user))
+            & Q(status="ACCEPTED")
+            & Q(blocked_by_creator=False)
+            & Q(blocked_by_friend=False)
+        ).prefetch_related("creator", "friend")
+
+
+@api_view(["PUT"])
+def block_friend(request, pk):
+    """
+    Block friend
+    """
+    try:
+        friend = User.objects.get(id=pk)
+    except User.DoesNotExist:
+        return Response(
+            {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if request.user == friend:
+        return Response(
+            {"error": "You can't block yourself", "status_code": status.HTTP_400_BAD_REQUEST},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if Friendship.objects.filter(Q(creator=friend) | Q(friend=friend)).exists():
+        friendship = Friendship.objects.filter(Q(creator=friend) | Q(friend=friend)).first()
+
+        if friendship.creator == request.user and friendship.blocked_by_creator:
+            return Response(
+                {"error": "Friendship already blocked", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        elif friendship.friend == request.user and friendship.blocked_by_friend:
+            return Response(
+                {"error": "Friendship already blocked", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if friendship.creator == request.user:
+            friendship.blocked_by_creator = True
+        else:
+            friendship.blocked_by_friend = True
+        friendship.save()
+    else:
+        Friendship.objects.create(creator=request.user, friend=friend, blocked_by_creator=True)
+
+    return Response(
+        {"message": "Friend blocked successfully", "status_code": status.HTTP_200_OK},
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["PUT"])
+def unblock_friend(request, pk):
+    """
+    Unblock user
+    """
+    try:
+        friend = User.objects.get(id=pk)
+    except User.DoesNotExist:
+        return Response(
+            {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if request.user == friend:
+        return Response(
+            {"error": "You can't unblock yourself", "status_code": status.HTTP_400_BAD_REQUEST},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if Friendship.objects.filter(Q(creator=friend) | Q(friend=friend)).exists():
+        friendship = Friendship.objects.filter(Q(creator=friend) | Q(friend=friend)).first()
+
+        if friendship.creator == request.user and not friendship.blocked_by_creator:
+            return Response(
+                {
+                    "error": "Friendship already unblocked",
+                    "status_code": status.HTTP_400_BAD_REQUEST,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        elif friendship.friend == request.user and not friendship.blocked_by_friend:
+            return Response(
+                {
+                    "error": "Friendship already unblocked",
+                    "status_code": status.HTTP_400_BAD_REQUEST,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if friendship.creator == request.user:
+            friendship.blocked_by_creator = False
+        else:
+            friendship.blocked_by_friend = False
+        friendship.save()
+
+    return Response(
+        {"message": "Friend unblocked successfully", "status_code": status.HTTP_200_OK},
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["PUT"])
+def accept_friend_request(request, pk):
+    """
+    Accept friend request
+    """
+    try:
+        creator = User.objects.get(id=pk)
+    except User.DoesNotExist:
+        return Response(
+            {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    if request.user == creator:
+        return Response(
+            {
+                "error": "You can't accept your own request",
+                "status_code": status.HTTP_400_BAD_REQUEST,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        friendship = Friendship.objects.get(Q(creator=creator, friend=request.user))
+    except Friendship.DoesNotExist:
+        return Response(
+            {"error": "Friendship not found", "status_code": status.HTTP_404_NOT_FOUND},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    friendship.status = "ACCEPTED"
+    friendship.save()
+    return Response(
+        {"message": "Friend request accepted successfully", "status_code": status.HTTP_200_OK},
+        status=status.HTTP_200_OK,
+    )
+
+
+class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
+    """
+    Send friend request, Accept friend request, Reject friend request, Block friend
+    """
+
+    # serializer_class = FriendshipSerializer
+
+    def get_queryset(self):
+        return Friendship.objects.filter(Q(creator=self.request.user) | Q(friend=self.request.user))
+
+    def post(self, request, pk):
+        """
+        Send friend request
+        """
+        try:
+            friend = User.objects.get(id=pk)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if request.user == friend:
+            return Response(
+                {
+                    "error": "You can't send request to yourself",
+                    "status_code": status.HTTP_400_BAD_REQUEST,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if Friendship.objects.filter(
+            Q(creator=request.user, friend=friend) | Q(creator=friend, friend=request.user)
+        ).exists():
+            return Response(
+                {"error": "Friendship already exists", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        friendship = Friendship.objects.create(
+            creator=request.user, friend=friend, status="PENDING"
+        )
+        friendship.save()
+        return Response(
+            {"message": "Friend request sent successfully", "status_code": status.HTTP_200_OK},
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request, pk):
+        """
+        Reject friend request  / Delete friend request / delete friend
+        """
+        try:
+            friendship = Friendship.objects.get(id=pk)
+        except Friendship.DoesNotExist:
+            return Response(
+                {"error": "Friendship not found", "status_code": status.HTTP_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if friendship.creator == request.user or friendship.friend == request.user:
+            friendship.delete()
+            return Response(
+                {
+                    "message": "Friend request deleted successfully",
+                    "status_code": status.HTTP_200_OK,
+                },
+                status=status.HTTP_200_OK,
+            )

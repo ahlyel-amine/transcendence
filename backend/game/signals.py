@@ -1,9 +1,8 @@
-from django.contrib.auth.models import User
-from django.db.models import Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from game.models import Game, GameStat
-from ranking.models import Rank, push_to_arena_post
+from ranking.models import push_to_arena_post  # noqa
+
 
 @receiver(post_save, sender=Game)
 def create_stats(sender, instance, created, **kwargs):

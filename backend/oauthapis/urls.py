@@ -7,11 +7,11 @@ urlpatterns = [
     path(
         "api/oauth/<str:param>/login/",
         OauthProviderLoginView.as_view(),
-        name="github_login",
+        name="Oauth_login",
     ),
     path(
         "api/oauth/<str:param>/callback/",
         OauthProviderCallbackView.as_view(),
-        name="github_callback",
+        name="Oauth_callback",
     ),
 ]
