@@ -4,14 +4,16 @@ from django.urls import reverse
 from profiles.models import Profile, User
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
-
+from django.middleware.csrf import get_token
 
 class ProfileTestCase(APITestCase):
     def setUp(self) -> None:
         self.user = User.objects.create_user(
             email="user@test.me", username="testUser", password="testUser123"
         )
+        self.user.is_active = True
         self.profile = Profile.objects.get(user=self.user)
+        self.set_jwt_cookies()
 
     def set_jwt_cookies(self):
         refresh = RefreshToken.for_user(self.user)
@@ -22,13 +24,13 @@ class ProfileTestCase(APITestCase):
 
     def test_list_profiles(self) -> None:
         url = reverse("profiles")
-        self.set_jwt_cookies()
 
-        response = self.client.get(url, HTTP_X_CSRFTOKEN="fake_token")
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
 
     def test_profile_get(self) -> None:
-        response = self.client.get(f"/api/profile/{self.user.id}/")
+        response = self.client.get(f"/api/profile/")
+
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.data,
@@ -46,7 +48,7 @@ class ProfileTestCase(APITestCase):
 
     def test_profile_put(self) -> None:
         data: Dict[str, Any] = {"display_name": "New Name"}
-        url = reverse("profile", kwargs={"pk": self.user.id})
+        url = reverse("profile")
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -67,7 +69,7 @@ class ProfileTestCase(APITestCase):
 
     def test_profile_update_invalid(self) -> None:
         data: Dict[str, Any] = {"display_name": ""}
-        url = reverse("profile", kwargs={"pk": self.user.id})
+        url = reverse("profile")
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, 400)
 
@@ -94,10 +96,21 @@ class ProfileTestCase(APITestCase):
         # print(response.data)
         self.assertEqual(response.status_code, 400)
 
+    def test_account_activation(self) -> None:
+        data: Dict[str, Any] = {"email": self.user.email}
+        url = reverse("email_activation")
+        print(self.user.is_active)
+        response = self.client.post(url, data)
+        self.assertTrue(self.user.is_active)
+        self.assertEqual(response.status_code, 200)
+
+
     def test_profile_delete(self) -> None:
-        response = self.client.delete(f"/api/profile/{self.user.id}/")
+        response = self.client.delete(f"/api/profile/")
         response2 = self.client.delete("/api/profile/5/")
         self.assertEqual(response2.status_code, 404)
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Profile.objects.filter(user=self.user).exists())
         self.assertFalse(User.objects.filter(id=self.user.id).exists())
+
+        

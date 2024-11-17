@@ -10,7 +10,7 @@ class User(AbstractUser):
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
-
+    is_active = models.BooleanField(default=False)
     def profile(self):
         profile = Profile.objects.get(user=self)
         return profile

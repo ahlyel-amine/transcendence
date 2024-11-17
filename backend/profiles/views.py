@@ -58,6 +58,11 @@ class EmailActivationView(APIView):
         email = request.data.get('email')
         try:
             user = User.objects.get(email=email)
+            if user.is_active:
+                return Response(
+                    {"message": "User is already active", "status_code": status.HTTP_200_OK},
+                    status=status.HTTP_200_OK,
+                )
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},

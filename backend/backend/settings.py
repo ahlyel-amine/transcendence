@@ -182,7 +182,8 @@ OAUTH2_PROVIDER = {
 AUTH_USER_MODEL = "profiles.User"
 
 AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
+    "custom_auth.backends.EmailOrUsernameModelBackend",
+    # "django.contrib.auth.backends.ModelBackend",
     # "authapi.backends.EmailOrUsernameModelBackend",
 ]
 

@@ -35,9 +35,9 @@ class loginView(APIView):
         tags=["login"],
     )
     def post(self, request):
-        email = request.data["email"]
-
-        user = authenticate(email=email, password=request.data["password"])
+        email = request.data.get("email")
+        username = request.data.get("username")
+        user = authenticate(username=username, password=request.data["password"], email=email)
         if user:
             if user.is_active:
                 token = GenerateToken(user)
@@ -46,10 +46,9 @@ class loginView(APIView):
                     "message": "Login successfully",
                     "status_code": status.HTTP_201_CREATED,
                 }
-                # print("+"*52,"cookies", response.cookies, "+"*52, sep="\n")
                 return response
             else:
-                Response(
+                return Response(
                     {"error": "This account is not active!!"}, status=status.HTTP_404_NOT_FOUND
                 )
         else:
