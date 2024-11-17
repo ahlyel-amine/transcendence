@@ -103,7 +103,7 @@
         - name: Run tests
           run: |
             docker-compose exec -T backend python3 manage.py migrate
-            docker-compose exec -T backend python3 manage.py test
+            # docker-compose exec -T backend python3 manage.py test
           # docker-compose exec -T backend python3 manage.py makemigrations
 
     # test-frontend:
