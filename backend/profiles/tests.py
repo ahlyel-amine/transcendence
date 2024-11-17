@@ -9,7 +9,10 @@ from django.middleware.csrf import get_token
 class ProfileTestCase(APITestCase):
     def setUp(self) -> None:
         self.user = User.objects.create_user(
-            email="user@test.me", username="testUser", password="testUser123"
+            email="user@test.me",
+            username="testUser",
+            password="testUser123",
+            is_active=True,
         )
         self.user.is_active = True
         self.profile = Profile.objects.get(user=self.user)
@@ -93,13 +96,11 @@ class ProfileTestCase(APITestCase):
         }
         url = reverse("user_register")
         response = self.client.post(url, data)
-        # print(response.data)
         self.assertEqual(response.status_code, 400)
 
     def test_account_activation(self) -> None:
         data: Dict[str, Any] = {"email": self.user.email}
         url = reverse("email_activation")
-        print(self.user.is_active)
         response = self.client.post(url, data)
         self.assertTrue(self.user.is_active)
         self.assertEqual(response.status_code, 200)
@@ -113,4 +114,4 @@ class ProfileTestCase(APITestCase):
         self.assertFalse(Profile.objects.filter(user=self.user).exists())
         self.assertFalse(User.objects.filter(id=self.user.id).exists())
 
-        
+

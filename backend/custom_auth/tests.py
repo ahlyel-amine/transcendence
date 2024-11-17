@@ -13,6 +13,7 @@ class TestAuthViews(APITestCase):
             email="testUser@test.me",
             password="testUser123",
             username="testUser",
+            is_active=True,
         )
         self.profile = Profile.objects.get(user=self.user)
         self.token = default_token_generator.make_token(self.user)

@@ -11,7 +11,10 @@ from .routing import websocket_urlpatterns
 
 
 def create_user(user_name: str, mail: str):
-    user = User.objects.create_user(username=user_name, email=mail, password="password")
+    user = User.objects.create_user(username=user_name,
+                email=mail,
+                password="password",
+                is_active=True)
     profile = Profile.objects.get(user=user)
 
     return profile
