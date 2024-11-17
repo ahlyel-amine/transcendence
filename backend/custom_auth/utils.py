@@ -5,7 +5,7 @@ from django.utils.timezone import now
 from profiles.models import User
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
-
+from django.middleware.csrf import get_token
 
 def validate_token(token):
     """Check if token is valide"""
@@ -45,9 +45,11 @@ def set_cookie__(token, request):
         secure=False,
         samesite="Strict",
     )
+
     request.COOKIES.pop("csrftoken", None)
-    csrf_token = get_random_string(32)
+    csrf_token = get_token(request)
+
     response.set_cookie(
-        key="csrftoken", value=csrf_token, httponly=True, secure=False, samesite="Strict"
+        key="csrftoken", value=csrf_token, httponly=True, secure=False, samesite="lax"
     )
     return response

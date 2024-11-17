@@ -58,14 +58,16 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    # "django.middleware.csrf.CsrfViewMiddleware",
+    "custom_auth.middleware.CustomCsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# CSRF_COOKIE_SECURE = True
-# CSRF_TRUSTED_ORIGINS = ['http://0.0.0.0:8000']
+CSRF_COOKIE_SECURE = True
+# CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
+CSRF_TRUSTED_ORIGINS = ['http://0.0.0.0:8000']
 
 
 CORS_ALLOWED_ORIGINS = [
