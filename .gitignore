@@ -4,5 +4,5 @@
 
 .env
 .gitignore
-*.pyc
-*_initial.py
+# *.pyc
+# *_initial.py
