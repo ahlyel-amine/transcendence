@@ -1,5 +1,5 @@
-from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from profiles.models import Profile, User
 from rest_framework import status
 from rest_framework.generics import ListAPIView
@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from .serializer import ProfileSerializer, RegisterSerializer
 from .signals import activation_email_sent
+
 
 class RegisterView(APIView):
     permission_classes = (AllowAny,)
@@ -33,29 +34,40 @@ class RegisterView(APIView):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+
 class EmailActivationView(APIView):
     permission_classes = (AllowAny,)
-   
+
     @swagger_auto_schema(
         operation_description="Reactivate inactive user",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
             properties={
-                'email': openapi.Schema(type=openapi.TYPE_STRING, description='inactive user email'),
+                "email": openapi.Schema(
+                    type=openapi.TYPE_STRING, description="inactive user email"
+                ),
             },
-            required=['email'],
+            required=["email"],
         ),
         responses={
-            200: openapi.Response('Success', openapi.Schema(type=openapi.TYPE_OBJECT, properties={
-                'message': openapi.Schema(type=openapi.TYPE_STRING)
-            })),
-            404: openapi.Response('User Not Found', openapi.Schema(type=openapi.TYPE_OBJECT, properties={
-                'error': openapi.Schema(type=openapi.TYPE_STRING)
-            })),
-        }
+            200: openapi.Response(
+                "Success",
+                openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"message": openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+            404: openapi.Response(
+                "User Not Found",
+                openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"error": openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+        },
     )
     def post(self, request):
-        email = request.data.get('email')
+        email = request.data.get("email")
         try:
             user = User.objects.get(email=email)
             if user.is_active:
@@ -69,10 +81,13 @@ class EmailActivationView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         activation_email_sent.send(sender=self.__class__, user=user)
-        return Response({"message": "Please check your email to activate your account."}, status=status.HTTP_200_OK)
+        return Response(
+            {"message": "Please check your email to activate your account."},
+            status=status.HTTP_200_OK,
+        )
+
 
 class ProfileView(APIView):
-
     """
     retrieve update and delete profile
     """

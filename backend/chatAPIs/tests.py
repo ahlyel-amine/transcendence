@@ -26,10 +26,9 @@ class ApiChatTest(APITestCase):
 
     @staticmethod
     def setup_user(name: str, _password: str):
-        return User.objects.create_user(username=name,
-                    email="admin@test.me",
-                    password=_password,
-                    is_active=True)
+        return User.objects.create_user(
+            username=name, email="admin@test.me", password=_password, is_active=True
+        )
 
     def testAuthGetUsers(self):
         url: str = reverse("chat_users")

@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from rest_framework.authentication import CSRFCheck
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from django.middleware.csrf import get_token
+
 
 def enforce_csrf(request):
     """

@@ -4,7 +4,7 @@ from django.urls import reverse
 from profiles.models import Profile, User
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.middleware.csrf import get_token
+
 
 class ProfileTestCase(APITestCase):
     def setUp(self) -> None:
@@ -32,7 +32,7 @@ class ProfileTestCase(APITestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_profile_get(self) -> None:
-        response = self.client.get(f"/api/profile/")
+        response = self.client.get("/api/profile/")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -105,13 +105,10 @@ class ProfileTestCase(APITestCase):
         self.assertTrue(self.user.is_active)
         self.assertEqual(response.status_code, 200)
 
-
     def test_profile_delete(self) -> None:
-        response = self.client.delete(f"/api/profile/")
+        response = self.client.delete("/api/profile/")
         response2 = self.client.delete("/api/profile/5/")
         self.assertEqual(response2.status_code, 404)
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Profile.objects.filter(user=self.user).exists())
         self.assertFalse(User.objects.filter(id=self.user.id).exists())
-
-

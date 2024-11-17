@@ -1,11 +1,11 @@
 import jwt
 from django.conf import settings
-from django.utils.crypto import get_random_string
+from django.middleware.csrf import get_token
 from django.utils.timezone import now
 from profiles.models import User
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
-from django.middleware.csrf import get_token
+
 
 def validate_token(token):
     """Check if token is valide"""

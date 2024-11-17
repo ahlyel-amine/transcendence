@@ -1,8 +1,7 @@
 
 /.vscode/
 /vevn/
-/migrations/*
-/__pycache__
+
 .env
 .gitignore
 *.pyc

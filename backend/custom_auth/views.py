@@ -162,4 +162,3 @@ class RefreshTokenView(APIView):
             )
         else:
             return response
-
