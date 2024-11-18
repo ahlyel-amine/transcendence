@@ -1,3 +1,4 @@
+from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from profiles.models import Profile, User
 from rest_framework import status
@@ -34,16 +35,66 @@ class RegisterView(APIView):
         )
 
 
-class ProfileView(APIView):
+class EmailActivationView(APIView):
     permission_classes = (AllowAny,)
 
+    @swagger_auto_schema(
+        operation_description="Reactivate inactive user",
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                "email": openapi.Schema(
+                    type=openapi.TYPE_STRING, description="inactive user email"
+                ),
+            },
+            required=["email"],
+        ),
+        responses={
+            200: openapi.Response(
+                "Success",
+                openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"message": openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+            404: openapi.Response(
+                "User Not Found",
+                openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"error": openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+        },
+    )
+    def post(self, request):
+        email = request.data.get("email")
+        try:
+            user = User.objects.get(email=email)
+            if user.is_active:
+                return Response(
+                    {"message": "User is already active", "status_code": status.HTTP_200_OK},
+                    status=status.HTTP_200_OK,
+                )
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        activation_email_sent.send(sender=self.__class__, user=user)
+        return Response(
+            {"message": "Please check your email to activate your account."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProfileView(APIView):
     """
     retrieve update and delete profile
     """
 
-    def get(self, request, pk):
+    def get(self, request):
         try:
-            user = User.objects.get(id=pk)
+            user = User.objects.get(id=request.user.id)
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
@@ -57,9 +108,9 @@ class ProfileView(APIView):
         responses={200: ProfileSerializer},
         operation_description="update profile",
     )
-    def put(self, request, pk):
+    def put(self, request):
         try:
-            user = User.objects.get(pk=pk)
+            user = User.objects.get(id=request.user.id)
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
@@ -75,18 +126,20 @@ class ProfileView(APIView):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    def delete(self, request, pk):
+    def delete(self, request):
         try:
-            user = User.objects.get(pk=pk)
+            user = User.objects.get(id=request.user.id)
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        user.delete()
-        return Response(
-            {"messege": "Profile deleted successfuly"}, status=status.HTTP_204_NO_CONTENT
-        )
+        else:
+            user.delete()
+
+            return Response(
+                {"messege": "Profile deleted successfuly"}, status=status.HTTP_204_NO_CONTENT
+            )
 
 
 class ProfilesListView(ListAPIView):

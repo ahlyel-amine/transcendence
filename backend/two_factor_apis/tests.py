@@ -26,7 +26,7 @@ class TwoFaApiTest(APITestCase):
 
     @staticmethod
     def setup_user(name: str, _password: str):
-        return User.objects.create_user(username=name, password=_password)
+        return User.objects.create_user(username=name, password=_password, is_active=True)
 
     @staticmethod
     def setup_2fa(user):

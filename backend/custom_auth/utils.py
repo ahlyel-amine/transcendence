@@ -1,6 +1,6 @@
 import jwt
 from django.conf import settings
-from django.utils.crypto import get_random_string
+from django.middleware.csrf import get_token
 from django.utils.timezone import now
 from profiles.models import User
 from rest_framework.exceptions import AuthenticationFailed
@@ -45,9 +45,11 @@ def set_cookie__(token, request):
         secure=False,
         samesite="Strict",
     )
+
     request.COOKIES.pop("csrftoken", None)
-    csrf_token = get_random_string(32)
+    csrf_token = get_token(request)
+
     response.set_cookie(
-        key="csrftoken", value=csrf_token, httponly=True, secure=False, samesite="Strict"
+        key="csrftoken", value=csrf_token, httponly=True, secure=False, samesite="lax"
     )
     return response

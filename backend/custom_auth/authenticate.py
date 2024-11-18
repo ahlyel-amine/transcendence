@@ -10,6 +10,7 @@ def enforce_csrf(request):
     """
     Enforce CSRF validation.
     """
+
     check = CSRFCheck(lambda r: JsonResponse({"error": "Invalid CSRF token"}, status=403))
     check.process_request(request)
     reason = check.process_view(request, None, (), {})
@@ -46,5 +47,5 @@ class CustomJWTAuthentication(JWTAuthentication):
                 user = self.get_user(validated_token)
         except AuthenticationFailed:
             return None
-        # enforce_csrf(request)
+        enforce_csrf(request)
         return (user, None)

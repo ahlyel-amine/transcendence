@@ -68,6 +68,8 @@
                   POSTGRES_USER: ps_user
                   POSTGRES_DB: ps_db
                   POSTGRES_PASSWORD: ps_password
+                  SECRET_KEY: ${{ secrets.SECRET_KEY }}
+                  EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
                   GITHUB_CLIENT_ID: ${{ secrets.CLIENT_ID }}
                   GITHUB_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
                   GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -101,8 +103,8 @@
         - name: Run tests
           run: |
             docker-compose exec -T backend python3 manage.py test
-          # docker-compose exec -T backend python3 manage.py makemigrations
           # docker-compose exec -T backend python3 manage.py migrate
+          # docker-compose exec -T backend python3 manage.py makemigrations
 
     # test-frontend:
     #   runs-on: ubuntu-latest

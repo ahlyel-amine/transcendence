@@ -35,9 +35,9 @@ class loginView(APIView):
         tags=["login"],
     )
     def post(self, request):
-        email = request.data["email"]
-
-        user = authenticate(email=email, password=request.data["password"])
+        email = request.data.get("email")
+        username = request.data.get("username")
+        user = authenticate(username=username, password=request.data["password"], email=email)
         if user:
             if user.is_active:
                 token = GenerateToken(user)
@@ -48,7 +48,7 @@ class loginView(APIView):
                 }
                 return response
             else:
-                Response(
+                return Response(
                     {"error": "This account is not active!!"}, status=status.HTTP_404_NOT_FOUND
                 )
         else:
@@ -73,11 +73,11 @@ def logoutView(request):
             token = RefreshToken(refresh_token)
             # Blacklist the refresh token
             token.blacklist()
+
         response = Response({"message": "Logout successful"}, status=status.HTTP_205_RESET_CONTENT)
         response.delete_cookie("access_token")
         response.delete_cookie("refresh")
         response.delete_cookie("csrftoken")
-
         return response
 
     except Exception as e:

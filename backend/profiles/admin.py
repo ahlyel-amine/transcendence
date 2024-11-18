@@ -4,7 +4,8 @@ from .models import Friendship, MatchHistory, Profile, Stats, User
 
 
 class UserAdmin(admin.ModelAdmin):
-    list_display = ["username", "email"]
+    list_display = ["username", "email", "is_active", "is_staff"]
+    search_fields = ["username", "email"]
 
 
 admin.site.register(User, UserAdmin)

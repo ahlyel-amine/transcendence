@@ -10,7 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-z4tam#ejf9u=y5@x+et&_-7h142xfbcf60%4^obw&s#&#6@!t="
+SECRET_KEY = os.environ["SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -58,14 +58,16 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    # "django.middleware.csrf.CsrfViewMiddleware",
+    "custom_auth.middleware.CustomCsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# CSRF_COOKIE_SECURE = True
-# CSRF_TRUSTED_ORIGINS = ['http://0.0.0.0:8000']
+CSRF_COOKIE_SECURE = True
+# CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
+CSRF_TRUSTED_ORIGINS = ["http://0.0.0.0:8000"]
 
 
 CORS_ALLOWED_ORIGINS = [
@@ -180,7 +182,8 @@ OAUTH2_PROVIDER = {
 AUTH_USER_MODEL = "profiles.User"
 
 AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
+    "custom_auth.backends.EmailOrUsernameModelBackend",
+    # "django.contrib.auth.backends.ModelBackend",
     # "authapi.backends.EmailOrUsernameModelBackend",
 ]
 
@@ -247,7 +250,7 @@ EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = "bleuuone@gmail.com"
-EMAIL_HOST_PASSWORD = "qmijdvbpqnovntao"
+EMAIL_HOST_PASSWORD = os.environ["EMAIL_PASSWORD"]
 DEFAULT_FROM_EMAIL = "bleuuone@gmail.com"
 EMAIL_USE_SSL = False
 EMAIL_USE_TLS = True
@@ -261,7 +264,7 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": False,
     "ALGORITHM": "HS256",
-    "SIGNING_KEY": SECRET_KEY,
+    "SIGNING_KEY": os.environ["SECRET_KEY"],
     "VERIFYING_KEY": None,
     "AUDIENCE": None,
     "ISSUER": None,

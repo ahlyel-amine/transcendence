@@ -6,7 +6,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 class OauthTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            email="userTest@test.me", username="testUser", password="testUser123"
+            email="userTest@test.me",
+            username="testUser",
+            password="testUser123",
+            is_active=True,
         )
         self.profile = Profile.objects.get(user=self.user)
         self.set_jwt_cookies()
