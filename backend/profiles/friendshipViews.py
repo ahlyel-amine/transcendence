@@ -2,7 +2,7 @@ from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-
+from .serializer import FriendshipSerializer
 from .models import Friendship, User
 
 
@@ -11,7 +11,7 @@ class FriendshipListView(generics.ListAPIView):
     List friends
     """
 
-    # serializer_class = FriendshipSerializer
+    serializer_class = FriendshipSerializer
 
     def get_queryset(self):
 
@@ -190,7 +190,7 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
     Send friend request, Accept friend request, Reject friend request, Block friend
     """
 
-    # serializer_class = FriendshipSerializer
+    serializer_class = FriendshipSerializer
 
     def get_queryset(self):
         return Friendship.objects.filter(Q(creator=self.request.user) | Q(friend=self.request.user))
