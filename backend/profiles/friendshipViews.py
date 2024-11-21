@@ -100,7 +100,7 @@ def block_friend(request, pk):
 @api_view(["POST"])
 def unblock_friend(request, pk):
     """
-        Unblock user
+    Unblock user
     """
 
     try:
@@ -149,14 +149,14 @@ def unblock_friend(request, pk):
             else:
                 friendship.blocked_by_friend = False
                 friendship.save()
-    else: 
-            return Response(
-                {
-                    "error": "Not Found",
-                    "status_code": status.HTTP_404_NOT_FOUND,
-                },
-                status=status.HTTP_404_NOT_FOUND,
-            )
+    else:
+        return Response(
+            {
+                "error": "Not Found",
+                "status_code": status.HTTP_404_NOT_FOUND,
+            },
+            status=status.HTTP_404_NOT_FOUND,
+        )
     return Response(
         {"message": "User unblocked successfully", "status_code": status.HTTP_200_OK},
         status=status.HTTP_200_OK,
