@@ -1,7 +1,7 @@
 from typing import Any, Dict
 
 from django.urls import reverse
-from profiles.models import Profile, User
+from profiles.models import Profile, User, Friendship
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -112,3 +112,119 @@ class ProfileTestCase(APITestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Profile.objects.filter(user=self.user).exists())
         self.assertFalse(User.objects.filter(id=self.user.id).exists())
+
+class FriendshipTestCase(APITestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(
+            email="example@example.com",
+            username="example",
+            password="example123",
+            is_active=True,
+        )
+        self.friend = User.objects.create_user(
+            email="example2@example.com",
+            username="example2",
+            password="example123",
+            is_active=True,
+        )
+
+        self.set_jwt_cookies()
+    
+    def set_jwt_cookies(self):
+        refresh = RefreshToken.for_user(self.user)
+        access_token = str(refresh.access_token)
+        refresh_token = str(refresh)
+        self.client.cookies["access_token"] = access_token
+        self.client.cookies["refresh"] = refresh_token
+
+    def test_list_friends(self) -> None:
+        url = reverse("friends list")
+        Friendship.objects.create(creator=self.user, friend=self.friend, status="ACCEPTED")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        friendship = Friendship.objects.get(creator=self.user, friend=self.friend)
+        friendship.status = "PENDING"
+        friendship.save()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+    
+    def test_friendship_delete(self) -> None:
+        friendship = Friendship.objects.create(creator=self.user, friend=self.friend, status="PENDING")
+        url = reverse("send friend request / delete friend request", args=[friendship.id])
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"message": "Friend request deleted successfully", "status_code": 200})
+        self.assertFalse(Friendship.objects.filter(id=friendship.id).exists())
+
+    def test_friendship_accept(self) -> None:
+        friendship = Friendship.objects.create(creator=self.friend, friend=self.user, status="PENDING")
+        url = reverse("accept friend request", args=[self.friend.id])
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"message": "Friend request accepted successfully", "status_code": 200})
+        friendship.refresh_from_db()
+        self.assertEqual(friendship.status, "ACCEPTED")
+
+    def test_friendship_block(self) -> None:
+        url = reverse("block user", args=[self.friend.id])
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"message": "User blocked successfully", "status_code": 200})
+        friendship = Friendship.objects.get(creator=self.user, friend=self.friend)
+        self.assertTrue(friendship.blocked_by_creator)
+
+    def test_friendship_unblock(self) -> None:
+        friendship = Friendship.objects.create(creator=self.user, friend=self.friend, status="ACCEPTED", blocked_by_creator=True)
+        url = reverse("unblock user", args=[self.friend.id])
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"message": "User unblocked successfully", "status_code": 200})
+        self.assertFalse(Friendship.objects.filter(creator=self.user, friend=self.friend).exists())
+        friendship = Friendship.objects.create(creator=self.user, friend=self.friend, status="ACCEPTED", blocked_by_creator=True, blocked_by_friend=True)
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"message": "User unblocked successfully", "status_code": 200})
+        friendship.refresh_from_db()
+        self.assertFalse(friendship.blocked_by_creator)
+        self.assertTrue(friendship.blocked_by_friend)
+
+    def test_list_blocked(self) -> None:
+        url = reverse("blocked list")
+        Friendship.objects.create(creator=self.user, friend=self.friend, status="ACCEPTED", blocked_by_creator=True)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        friendship = Friendship.objects.get(creator=self.user, friend=self.friend)
+        friendship.blocked_by_creator = False
+        friendship.save()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+    
+    def test_list_sent_requests(self) -> None:
+        url = reverse("friend requests sent list")
+        Friendship.objects.create(creator=self.user, friend=self.friend, status="PENDING")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        friendship = Friendship.objects.get(creator=self.user, friend=self.friend)
+        friendship.status = "ACCEPTED"
+        friendship.save()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_list_received_requests(self) -> None:
+        url = reverse("friend requests recieved list")
+        Friendship.objects.create(creator=self.friend, friend=self.user, status="PENDING")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        friendship = Friendship.objects.get(creator=self.friend, friend=self.user)
+        friendship.status = "ACCEPTED"
+        friendship.save()
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
