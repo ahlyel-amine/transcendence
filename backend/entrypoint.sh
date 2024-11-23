@@ -29,6 +29,7 @@ done
 # Run migrations
 python manage.py makemigrations
 python manage.py migrate
+python manage.py loaddata admin
 
 if [ "$#" -eq 0 ]; then
     echo "No command provided, starting Django development server"
