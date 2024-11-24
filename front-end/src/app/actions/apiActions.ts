@@ -1,0 +1,93 @@
+import apiUrls from '../apiUrls';
+
+type ApiUrlCategory = keyof typeof apiUrls;
+type ApiUrlKeys<T extends ApiUrlCategory> = keyof typeof apiUrls[T];
+type ApiUrlFunction = (id?: string) => string;
+
+const defaultHeaders = {
+  'Content-Type': 'application/json',
+};
+
+/**
+ * Makes a GET request to the specified API endpoint.
+ * @param category - The category of the API endpoint.
+ * @param urlKey - The specific endpoint within the category.
+ * @param id - Optional identifier for the endpoint.
+ * @param params - Additional parameters for the request.
+ * @returns The JSON response from the API.
+ */
+export const apiGet = async <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, id?: string, params = {}) => {
+  const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const url = urlFunction(id);
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: defaultHeaders,
+    ...params,
+    credentials: 'include',
+  });
+  return response.json();
+};
+
+/**
+ * Makes a POST request to the specified API endpoint.
+ * @param category - The category of the API endpoint.
+ * @param urlKey - The specific endpoint within the category.
+ * @param data - The data to be sent in the request body.
+ * @param id - Optional identifier for the endpoint.
+ * @param params - Additional parameters for the request.
+ * @returns The JSON response from the API.
+ */
+export const apiPost = async <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, data = {}, id?: string, params = {}) => {
+  const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const url = urlFunction(id);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: defaultHeaders,
+    credentials: 'include',
+    body: JSON.stringify(data),
+    ...params,
+  });
+  return response.json();
+};
+
+/**
+ * Makes a PUT request to the specified API endpoint.
+ * @param category - The category of the API endpoint.
+ * @param urlKey - The specific endpoint within the category.
+ * @param data - The data to be sent in the request body.
+ * @param id - Optional identifier for the endpoint.
+ * @param params - Additional parameters for the request.
+ * @returns The JSON response from the API.
+ */
+export const apiPut = async <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, data = {}, id?: string, params = {}) => {
+  const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const url = urlFunction(id);
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: defaultHeaders,
+    credentials: 'include',
+    body: JSON.stringify(data),
+    ...params,
+  });
+  return response.json();
+};
+
+/**
+ * Makes a DELETE request to the specified API endpoint.
+ * @param category - The category of the API endpoint.
+ * @param urlKey - The specific endpoint within the category.
+ * @param id - Optional identifier for the endpoint.
+ * @param params - Additional parameters for the request.
+ * @returns The JSON response from the API.
+ */
+export const apiDelete = async <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, id?: string, params = {}) => {
+  const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const url = urlFunction(id);
+  const response = await fetch(url, {
+    method: 'DELETE',
+    headers: defaultHeaders,
+    credentials: 'include',
+    ...params,
+  });
+  return response.json();
+};

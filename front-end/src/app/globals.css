@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Pixelify Sans', sans-serif;
+}
+
+:root {
+  --background: #EBDBB2;
+  --foreground: #282828;
+  --yellow    : #FFB700;
+  --orange    : #F26434;
+  --gray      : #C4C4C4;
+  --red       : #F74202;
+  --green     : #73B06F;
+  --blue      : #0C8F8F;
+  --white     : #E6ECF0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background : #282828;
+    --foreground : #EBDBB2;
+    --orange     : #BE3C21; 
+    --gray       : #5A5A5A;
+    --red        : #C13402;
+    --green      : #4E8350;
+    --blue       : #076666;
+    --white      : #E6ECF0;
+  }
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: 'Pixelify Sans', sans-serif;
+}
+
+
+.dashboard-flag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 60px;
+  height: 100%;
+  content: '';
+  background: transparent;
+  box-shadow: 
+    60px 60px 0 0 var(--background), 
+    120px 60px 0 0 var(--background), 
+    60px 120px 0 0 var(--background), 
+    60px 180px 0 0 var(--background), 
+    120px 180px 0 0 var(--background), 
+    60px 240px 0 0 var(--background), 
+    180px 240px 0 0 var(--background), 
+    300px 240px 0 0 var(--background), 
+    60px 300px 0 0 var(--background), 
+    120px 300px 0 0 var(--background),
+    240px 300px 0 0 var(--background), 
+    60px 360px 0 0 var(--background), 
+    60px 420px 0 0 var(--background), 
+    120px 420px 0 0 var(--background), 
+    60px 480px 0 0 var(--background), 
+    180px 480px 0 0 var(--background), 
+    60px 540px 0 0 var(--background), 
+    120px 540px 0 0 var(--background), 
+    60px 600px 0 0 var(--background), 
+    180px 600px 0 0 var(--background), 
+    60px 660px 0 0 var(--background), 
+    120px 660px 0 0 var(--background), 
+    240px 660px 0 0 var(--background), 
+    60px 720px 0 0 var(--background), 
+    180px 720px 0 0 var(--background), 
+    60px 780px 0 0 var(--background), 
+    120px 780px 0 0 var(--background), 
+    60px 840px 0 0 var(--background), 
+    60px 900px 0 0 var(--background), 
+    120px 900px 0 0 var(--background), 
+    60px 960px 0 0 var(--background), 
+    180px 960px 0 0 var(--background), 
+    60px 1020px 0 0 var(--background), 
+    120px 1020px 0 0 var(--background), 
+    240px 1020px 0 0 var(--background), 
+    60px 1080px 0 0 var(--background), 
+    60px 1140px 0 0 var(--background), 
+    120px 1140px 0 0 var(--background), 
+    60px 1200px 0 0 var(--background), 
+    60px 1260px 0 0 var(--background), 
+    120px 1260px 0 0 var(--background), 
+    240px 1260px 0 0 var(--background), 
+    60px 1320px 0 0 var(--background), 
+    180px 1320px 0 0 var(--background), 
+    60px 1380px 0 0 var(--background), 
+    120px 1380px 0 0 var(--background), 
+    60px 1440px 0 0 var(--background), 
+    240px 1440px 0 0 var(--background);
+}
