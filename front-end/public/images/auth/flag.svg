@@ -1,0 +1,26 @@
+<svg width="200" height="1200" viewBox="0 0 200 1200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="50" height="50" fill="#282828"/>
+<rect y="300" width="50" height="50" fill="#282828"/>
+<rect y="100" width="50" height="50" fill="#282828"/>
+<rect y="400" width="50" height="50" fill="#282828"/>
+<rect y="200" width="50" height="50" fill="#282828"/>
+<rect y="500" width="50" height="50" fill="#282828"/>
+<path d="M150 150H200V200H150V150Z" fill="#282828"/>
+<path d="M50 350H100V400H50V350Z" fill="#282828"/>
+<path d="M50 150H100V200H50V150Z" fill="#282828"/>
+<path d="M50 450H100V500H50V450Z" fill="#282828"/>
+<path d="M100 200H150V250H100V200Z" fill="#282828"/>
+<path d="M100 500H150V550H100V500Z" fill="#282828"/>
+<rect y="600" width="50" height="50" fill="#282828"/>
+<rect y="900" width="50" height="50" fill="#282828"/>
+<rect y="700" width="50" height="50" fill="#282828"/>
+<rect y="1000" width="50" height="50" fill="#282828"/>
+<rect y="800" width="50" height="50" fill="#282828"/>
+<rect y="1100" width="50" height="50" fill="#282828"/>
+<path d="M48 550H98V600H48V550Z" fill="#282828"/>
+<path d="M100 1000H150V1050H100V1000Z" fill="#282828"/>
+<path d="M50 750H100V800H50V750Z" fill="#282828"/>
+<path d="M50 1050H100V1100H50V1050Z" fill="#282828"/>
+<path d="M100 800H150V850H100V800Z" fill="#282828"/>
+<path d="M100 1150H150V1200H100V1150Z" fill="#282828"/>
+</svg>

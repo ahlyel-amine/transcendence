@@ -1,0 +1,48 @@
+.input-pixelated {
+    width: 100%;
+    padding: 1rem;
+    font-size: 14px;
+    border: none;
+    outline: none;
+    padding-right: 2.5rem;
+}
+
+.input-pixelated::placeholder {
+    color: #282828;
+}
+
+.pixel-border {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    background-color: #fff;
+    display: block;
+    width: 20px;
+    background-image: linear-gradient(45deg, var(--background) 25%, #0000 25%), linear-gradient(-45deg, var(--background) 25%, #0000 25%), linear-gradient(45deg, #0000 75%, var(--background) 75%), linear-gradient(-45deg, #0000 75%, var(--background) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    transition: background-position 0.5s;
+}
+
+@keyframes pixel-border-animation {
+    0% {
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    25% {
+        background-position: 20px 20px, 30px 30px, 40px 40px, 50px 50px;
+    }
+    50% {
+        background-position: 40px 40px, 50px 50px, 60px 60px, 70px 70px;
+    }
+    75% {
+        background-position: 60px 60px, 70px 70px, 80px 80px, 90px 90px;
+    }
+    100% {
+        background-position: 80px 80px, 90px 90px, 100px 100px, 110px 110px;
+    }
+}
+
+.pixel-border.animated {
+    animation: pixel-border-animation 3s infinite;
+}
