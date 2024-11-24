@@ -14,7 +14,8 @@ class TwoFaApiTest(APITestCase):
     def setUp(self):
         self.user_name = "test_user"
         self.password = "testpassword123"
-        self.user = self.setup_user(self.user_name, self.password)
+        self.email = "user@test.me"
+        self.user = self.setup_user(self.email, self.user_name, self.password)
         self.set_jwt_cookies()
 
     def set_jwt_cookies(self):
@@ -25,8 +26,10 @@ class TwoFaApiTest(APITestCase):
         self.client.cookies["refresh"] = refresh_token
 
     @staticmethod
-    def setup_user(name: str, _password: str):
-        return User.objects.create_user(username=name, password=_password, is_active=True)
+    def setup_user(email: str, name: str, _password: str):
+        return User.objects.create_user(
+            email=email, username=name, password=_password, is_active=True
+        )
 
     @staticmethod
     def setup_2fa(user):
