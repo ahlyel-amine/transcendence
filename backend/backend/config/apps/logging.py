@@ -19,11 +19,6 @@ LOGGING = {
         },
         "logstash": {
             "()": "logstash.formatter.LogstashFormatterVersion1",
-            "format": '{"extra": {"@timestamp": "%(asctime)s", \
-                "module": "%(module)s", "function": "%(funcName)s", \
-                    "line": "%(lineno)d", "thread": "%(threadName)s", \
-                        "process": "%(processName)s", "level": "%(levelname)s", \
-                            "message": "%(message)s"}}',
         },
         "django.server": {
             "()": "django.utils.log.ServerFormatter",
