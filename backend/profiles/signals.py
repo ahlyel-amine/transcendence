@@ -6,7 +6,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from profiles.models import User
 
-from backend.settings import BACKEND_URL, EMAIL_HOST_USER
+from backend.config.apps.auth import BACKEND_URL, EMAIL_HOST_USER
 
 activation_email_sent = Signal()
 

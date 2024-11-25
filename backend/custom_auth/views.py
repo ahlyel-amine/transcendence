@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from backend.settings import EMAIL_HOST_USER
+from backend.config.apps.auth import EMAIL_HOST_USER
 
 from .serializer import signinSerializer, signoutSerializer
 from .utils import set_cookie__, validate_token
