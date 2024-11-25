@@ -106,22 +106,20 @@
         - name: Run tests
           run: |
             docker-compose exec -T backend python3 manage.py test
-          # docker-compose exec -T backend python3 manage.py migrate
-          # docker-compose exec -T backend python3 manage.py makemigrations
 
-    # test-frontend:
-    #   runs-on: ubuntu-latest
-    #   steps:
-    #     - name: Checkout code
-    #       uses: actions/checkout@v2
+    test-frontend:
+      runs-on: ubuntu-latest
+      steps:
+        - name: Checkout code
+          uses: actions/checkout@v2
   
-    #     - name: Set up Node.js
-    #       uses: actions/setup-node@v3
-    #       with:
-    #         node-version: 'latest'
+        - name: Set up Node.js
+          uses: actions/setup-node@v3
+          with:
+            node-version: 'latest'
   
-    #     - name: Install dependencies
-    #       run: cd Front-end/ &&  npm install
+        - name: Install dependencies
+          run: cd front-end/ &&  npm install
   
-    #     - name: Build frontend
-    #       run: cd Front-end/ && npm run build
+        - name: Build frontend
+          run: cd front-end/ && npm run build
