@@ -1,9 +1,10 @@
 import os
 from pathlib import Path
-from .apps.auth import *
-from .apps.oauth import *
-from .apps.rest_framework import *
-from .apps.logging import *
+
+from .apps.auth import *  # noqa
+from .apps.logging import *  # noqa
+from .apps.oauth import *  # noqa
+from .apps.rest_framework import *  # noqa
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -128,4 +129,3 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-

@@ -15,3 +15,5 @@ pillow==10.3.0
 django-oauth-toolkit==2.4.0
 django-cors-headers==4.6.0
 python-json-logger
+python-logstash
+django-debug-toolbar

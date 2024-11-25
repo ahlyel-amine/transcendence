@@ -1,8 +1,6 @@
 import os
-import logstash
-from pythonjsonlogger import jsonlogger
 
-LOGGING =  {
+LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "filters": {
@@ -19,8 +17,13 @@ LOGGING =  {
             "format": "%(asctime)s %(args)s %(funcName)s %(levelname)s  \
             %(message)s %(processName)s %(threadName)s",
         },
-        'logstash': {
-            '()': 'logstash.formatter.LogstashFormatterVersion1',
+        "logstash": {
+            "()": "logstash.formatter.LogstashFormatterVersion1",
+            "format": '{"extra": {"@timestamp": "%(asctime)s", \
+                "module": "%(module)s", "function": "%(funcName)s", \
+                    "line": "%(lineno)d", "thread": "%(threadName)s", \
+                        "process": "%(processName)s", "level": "%(levelname)s", \
+                            "message": "%(message)s"}}',
         },
         "django.server": {
             "()": "django.utils.log.ServerFormatter",
