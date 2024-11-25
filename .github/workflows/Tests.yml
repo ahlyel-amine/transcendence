@@ -107,7 +107,7 @@
           run: |
             docker-compose exec -T backend python3 manage.py test
 
-    test-frontend:
+    build-frontend:
       runs-on: ubuntu-latest
       steps:
         - name: Checkout code

@@ -47,6 +47,22 @@ services:
     tty: true
     networks:
       - app_network
+
+# - frontend ------------------------------------
+  frontend:
+    container_name: frontend
+    build: ./front-end
+    ports:
+      - "3000:3000"
+    environment:
+      - API_BASE_URL=http://backend:8000/api
+    volumes:
+      - ./frontend:/opt
+    depends_on:
+      - backend
+    networks:
+      - app_network
+
 # ELK stack
 
   logstash:
