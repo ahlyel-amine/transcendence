@@ -1,9 +1,37 @@
 from typing import Any, Dict
 
+from django.core.exceptions import ValidationError
+from django.test import TestCase
 from django.urls import reverse
 from profiles.models import Friendship, Profile, User
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
+
+
+class UsersManagersTests(TestCase):
+
+    def test_create_user(self):
+        user = User.objects.create_user(
+            email="normal@user.com", username="usertest", password="foo"
+        )
+        self.assertEqual(user.email, "normal@user.com")
+        self.assertFalse(user.is_active)
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+    def test_create_superuser(self):
+        try:
+            admin_user = User.objects.create_superuser(email="super@user.com", password="foo")
+        except ValidationError as e:
+            self.assertEqual(e.message, "Display name cannot be empty")
+        admin_user = User.objects.create_superuser(
+            email="super1@user.com", username="usertest", password="foo"
+        )
+
+        self.assertEqual(admin_user.email, "super1@user.com")
+        self.assertTrue(admin_user.is_active)
+        self.assertTrue(admin_user.is_staff)
+        self.assertTrue(admin_user.is_superuser)
 
 
 class ProfileTestCase(APITestCase):
