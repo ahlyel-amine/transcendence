@@ -76,6 +76,9 @@
                   GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
                   FORTYTWO_CLIENT_ID: ${{ secrets.FORTYTWO_CLIENT_ID }}
                   FORTYTWO_CLIENT_SECRET: ${{ secrets.FORTYTWO_CLIENT_SECRET }}
+                  HOST_URL:
+                  LOGSTASH_PORT:
+                  LOGSTASH_HOST:
                 depends_on:
                   backend_db:
                     condition: service_healthy
