@@ -108,7 +108,6 @@ class CustomJWTAuthentication(JWTAuthentication):
         else:
             raw_token = self.get_raw_token(header)
 
-        
         validator = JWTValidator(token=raw_token, refresh=refresh_token)
 
         if not validator.tokens_checker():
@@ -125,7 +124,7 @@ class CustomJWTAuthentication(JWTAuthentication):
             # request.META["CSRF_COOKIE_NEEDS_UPDATE"] = False
             # request.COOKIES["access_token"] = "HERE"
             # request.COOKIES["refresh"] = "HERE"
-            return (user, True)
+            return (user, False)
         enforce_csrf(request)
 
         return (user, True)

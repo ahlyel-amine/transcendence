@@ -1,5 +1,7 @@
 from django.middleware.csrf import CsrfViewMiddleware
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.conf import settings
+
 
 class CustomCsrfViewMiddleware(CsrfViewMiddleware):
     """ "
@@ -26,19 +28,21 @@ class CustomCsrfViewMiddleware(CsrfViewMiddleware):
         if "JWT_COOKIE_NEEDS_UPDATE" in request.META and refresh_token:
             refresh = RefreshToken(refresh_token)
             token = {"refresh": str(refresh), "access": str(refresh.access_token)}
+
             response.set_cookie(
-                key="access_token",
-                value=token.get("access"),
-                expires=request.COOKIES.get("access_token_expires"),
-                secure=True,
-                httponly=True,
-                samesite="lax",
+                key=settings.SIMPLE_JWT["AUTH_COOKIE"],
+                value=str(token.get("access")),
+                expires=settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"],
+                secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
+                httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
+                samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
             )
             response.set_cookie(
                 key="refresh",
-                value=token.get("refresh"),
+                value=str(token.get("refresh")),
                 httponly=True,
-                secure=False,
+                secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
                 samesite="Strict",
             )
+            request.META["JWT_COOKIE_NEEDS_UPDATE"] = False
         return response
