@@ -1,7 +1,7 @@
 from typing import Any, Dict
 
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from profiles.models import Friendship, Profile, User
 from rest_framework.test import APITestCase
@@ -134,8 +134,11 @@ class ProfileTestCase(APITestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_profile_delete(self) -> None:
-        response = self.client.delete("/api/profile/")
-        response2 = self.client.delete("/api/profile/5/")
+        client = Client(enforce_csrf_checks=True)
+        client.login(username=self.user.username, password="testUser123")
+        token = client.cookies["sessionid"].value
+        response = self.client.delete("/api/profile/", HTTP_X_CSRFTOKEN=token)
+        response2 = self.client.delete("/api/profile/5/", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(response2.status_code, 404)
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Profile.objects.filter(user=self.user).exists())
