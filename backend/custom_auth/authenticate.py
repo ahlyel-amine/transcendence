@@ -1,19 +1,21 @@
+from abc import ABC, abstractmethod
+
 import jwt
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
+from django.utils.timezone import now
+from profiles.models import User
 from rest_framework.authentication import CSRFCheck
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from abc import ABC, abstractmethod
-from django.middleware.csrf import get_token
-from profiles.models import User
-from django.utils.timezone import now
+
 
 class Validators(ABC):
     """
     Abstract class for validators.
     """
+
     @abstractmethod
     def __init__(self, token=None, **kwargs):
         self.token = token
@@ -22,15 +24,17 @@ class Validators(ABC):
     @abstractmethod
     def __refresh_validate__(self, value):
         return value
-    
+
     @abstractmethod
     def __access_validate__(self, obj, value):
         return obj(value)
+
 
 class JWTValidator(Validators):
     """
     Validator class for JWT token.
     """
+
     def __init__(self, token=None, **kwargs):
         super().__init__(token, **kwargs)
 
@@ -62,7 +66,7 @@ class JWTValidator(Validators):
         except jwt.InvalidTokenError:
             return None
         return user
-    
+
     def __access_validate__(self, obj, value):
         """
         Validate the access token.
@@ -115,14 +119,12 @@ class CustomJWTAuthentication(JWTAuthentication):
         try:
             validated_token = validator.__access_validate__(self.get_validated_token, raw_token)
             user = self.get_user(validated_token)
-        except AuthenticationFailed as msg:
+        except AuthenticationFailed:
             user = validator.__refresh_validate__(refresh_token)
             if not user:
                 return None
             request.META["JWT_COOKIE_NEEDS_UPDATE"] = True
             request.META["CSRF_COOKIE_NEEDS_UPDATE"] = True
-            # request.COOKIES["access_token"] = "HERE"
-            # request.COOKIES["refresh"] = "HERE"
             return (user, False)
         enforce_csrf(request)
 
