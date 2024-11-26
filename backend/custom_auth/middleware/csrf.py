@@ -18,3 +18,10 @@ class CustomCsrfViewMiddleware(CsrfViewMiddleware):
             request.COOKIES["csrftoken"] = csrf_token
         request.META["HTTP_X_CSRFTOKEN"] = csrf_token
         return super().process_view(request, callback, callback_args, callback_kwargs)
+
+    def process_response(self, request, response):
+        response = super().process_response(request, response)
+
+        response["X-CSRFToken"] = request.META["HTTP_X_CSRFTOKEN"]
+
+        return response
