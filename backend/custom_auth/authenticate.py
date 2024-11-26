@@ -50,7 +50,6 @@ class JWTValidator(Validators):
             return None
         try:
             validated_token = jwt.decode(value, settings.SECRET_KEY, algorithms=["HS256"])
-            print("%"*50, validated_token, "%"*50, sep="\n")
             user_id = validated_token["user_id"]
             user = User.objects.get(id=user_id)
             exp_timestamp = validated_token["exp"]
@@ -121,7 +120,7 @@ class CustomJWTAuthentication(JWTAuthentication):
             if not user:
                 return None
             request.META["JWT_COOKIE_NEEDS_UPDATE"] = True
-            # request.META["CSRF_COOKIE_NEEDS_UPDATE"] = False
+            request.META["CSRF_COOKIE_NEEDS_UPDATE"] = True
             # request.COOKIES["access_token"] = "HERE"
             # request.COOKIES["refresh"] = "HERE"
             return (user, False)
