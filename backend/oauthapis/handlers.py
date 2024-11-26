@@ -1,5 +1,5 @@
 import requests
-from django.contrib.auth.models import User
+from profiles.models import User
 from django.core.exceptions import ObjectDoesNotExist
 
 from .signals import oauth_token_obtained

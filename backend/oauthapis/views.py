@@ -6,7 +6,7 @@ from django.core.cache import cache
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from rest_framework.permissions import AllowAny
 from .signals import oauth_token_obtained
 from .utils import generate_code_challenge, generate_code_verifier
 
@@ -15,6 +15,7 @@ class OauthProviderLoginView(APIView):
     """
     Serves  42/google/github's authorization URL to client
     """
+    permission_classes = (AllowAny,)
 
     def get(self, request, param):
         provider = settings.AUTH_PROVIDERS.get(param, None)
@@ -38,6 +39,8 @@ class OauthProviderLoginView(APIView):
 
 
 class OauthProviderCallbackView(APIView):
+    permission_classes = (AllowAny,)
+
     def get(self, request, param):
         provider = settings.AUTH_PROVIDERS.get(param, None)
         if not provider:

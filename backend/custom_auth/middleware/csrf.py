@@ -21,7 +21,4 @@ class CustomCsrfViewMiddleware(CsrfViewMiddleware):
 
     def process_response(self, request, response):
         response = super().process_response(request, response)
-
-        response["X-CSRFToken"] = request.META["HTTP_X_CSRFTOKEN"]
-
         return response
