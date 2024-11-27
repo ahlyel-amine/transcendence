@@ -1,7 +1,7 @@
 .input-pixelated {
     width: 100%;
     padding: 1rem;
-    font-size: 14px;
+    font-size: 16px;
     border: none;
     outline: none;
     padding-right: 2.5rem;
@@ -46,3 +46,47 @@
 .pixel-border.animated {
     animation: pixel-border-animation 3s infinite;
 }
+
+.flag-input {
+    box-shadow: 11px 11px 0 0 #fff, 22px 22px 0 0 #fff, 11px 33px 0 0 #fff, 33px 33px 0 0 #fff, 22px 44px 0 0 #fff, 11px 55px 0 0 #fff;
+    height: 11px;
+    width: 11px;
+    position: absolute;
+    right: 0;
+    top: -11;
+  }
+
+  .flag-input.animated {
+    position: absolute;
+    animation: x 1s infinite;
+    -webkit-animation: x 1s infinite;
+    -moz-animation: x 1s infinite;
+    -o-animation: x 1s infinite;
+  }
+  
+  @keyframes x {
+    0%, 12.5%{
+      box-shadow: 11px 11px 0 0 #fff , 22px 22px 0 0 #fff , 11px 33px 0 0 #fff , 33px 33px 0 0 #fff , 22px 44px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    12.51%, 25%{
+      box-shadow: 11px 11px 0 0 #fff , 22px 22px 0 0 #fff , 33px 22px 0 0 #fff , 11px 33px 0 0 #fff , 22px 44px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    25.01%, 37.5%{
+      box-shadow: 11px 11px 0 0 #fff , 33px 11px 0 0 #fff , 22px 22px 0 0 #fff , 11px 33px 0 0 #fff , 22px 44px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    37.51%, 50%{
+      box-shadow: 11px 11px 0 0 #fff , 22px 22px 0 0 #fff , 11px 33px 0 0 #fff , 22px 44px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    50.01%, 62.5%{
+      box-shadow: 11px 11px 0 0 #fff , 11px 33px 0 0 #fff , 22px 33px 0 0 #fff , 22px 44px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    62.51%, 75%{
+      box-shadow: 11px 11px 0 0 #fff , 11px 33px 0 0 #fff , 22px 44px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    75.01%, 87.5%{
+      box-shadow: 11px 11px 0 0 #fff , 11px 33px 0 0 #fff , 11px 55px 0 0 #fff , 22px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    87.51%, 100%{
+      box-shadow: 11px 11px 0 0 #fff , 11px 33px 0 0 #fff , 11px 55px 0 0 #fff ;height: 11px; width: 11px;
+      }
+    }
