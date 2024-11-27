@@ -9,7 +9,8 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from .signals import oauth_token_obtained
 from .utils import generate_code_challenge, generate_code_verifier
-
+from rest_framework.test import APIRequestFactory
+from custom_auth.views import OauthloginView
 
 class OauthProviderLoginView(APIView):
     """
@@ -83,5 +84,9 @@ class OauthProviderCallbackView(APIView):
             email_suffix=param,
             results=results,
         )
-
+        factory = APIRequestFactory()
+        request = factory.post("/api/auth/oauthlogin/", {"email": results[0]["email"]}, format="json")
+        view = OauthloginView.as_view()
+        res = view(request)
+        print("/"*50, res.data, "/"*50, sep="\n")
         return Response({"user": results[0]}, status=200)

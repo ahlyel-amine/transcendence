@@ -162,3 +162,29 @@ class RefreshTokenView(APIView):
             )
         else:
             return response
+
+
+class OauthloginView(APIView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        email = request.data.get("email")
+        user = authenticate(request, username=email)
+        if user:
+            if user.is_active:
+                token = GenerateToken(user)
+                response = set_cookie__(token, request)
+                response.data = {
+                    "message": "Login successfully",
+                    "status_code": status.HTTP_201_CREATED,
+                }
+                return response
+            else:
+                return Response(
+                    {"error": "This account is not active!!"}, status=status.HTTP_404_NOT_FOUND
+                )
+        else:
+            return Response(
+                {"error": "Invalid email", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )

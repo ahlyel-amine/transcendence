@@ -8,6 +8,7 @@ from .views import OauthProviderCallbackView
 from string import ascii_uppercase, digits
 from random import choice, randint
 
+
 def filter_user_info(user_info, info_map=None, email_suffix="Test"):
     """
     Filter user info from the response data then map it to the required fields
