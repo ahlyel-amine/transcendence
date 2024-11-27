@@ -53,6 +53,8 @@ AUTH_PROVIDERS = {
             "client_id": os.environ["FORTYTWO_CLIENT_ID"],
             "redirect_uri": "/api/oauth/42/callback",
             "response_type": "code",
+            "scope": "public",
+            "state": "42"
         },
         "authoz_url": "https://api.intra.42.fr/oauth/authorize",
         "client_id": os.environ["FORTYTWO_CLIENT_ID"],

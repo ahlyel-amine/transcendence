@@ -30,7 +30,8 @@ class OauthProviderLoginView(APIView):
         url_params["redirect_uri"] = request.build_absolute_uri(url_params["redirect_uri"])
         if param != "42":
             url_params["code_challenge"] = generate_code_challenge(code_verifier)
-
+        else:
+            url_params["state"] = code_verifier
         # Store code verifier in cache
         cache.set("code_x", code_verifier, 60)
         return Response(
@@ -59,15 +60,17 @@ class OauthProviderCallbackView(APIView):
             "client_id": provider["LOGIN_URL_PARAMS"]["client_id"],
             "client_secret": provider["client_secret"],
             "code": code,
-            "code_verifier": code_verifier,
             "redirect_uri": redirect_uri,
             "grant_type": "authorization_code",
         }
+        if param != "42":
+            data["code_verifier"] = code_verifier
+        else:
+            data["state"] = code_verifier
         # Exchange code for access token
         headers = {"Accept": "application/json"}
         response = requests.post(token_url, data=data, headers=headers)
         access_token = response.json().get("access_token")
-
         if not access_token:
             return Response({"error": "Failed to obtain access token"}, status=400)
         results = []
@@ -77,6 +80,7 @@ class OauthProviderCallbackView(APIView):
             access_token=access_token,
             resource_url=provider.get("user_info_url"),
             p_map=provider["user_info"],
+            email_suffix=param,
             results=results,
         )
 

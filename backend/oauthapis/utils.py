@@ -16,6 +16,7 @@ def generate_code_verifier() -> str:
     return "".join(random.choice(characters) for _ in range(length))
 
 
+
 def generate_code_challenge(code_verifier: str) -> str:
     """
     Hash the given code_verifier using sha256
