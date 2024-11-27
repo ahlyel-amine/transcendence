@@ -22,9 +22,10 @@ class EmailOrUsernameModelBackend(ModelBackend):
 
 class OauthBackend(ModelBackend):
     def authenticate(self, request, email=None, **kwargs):
+        login_type = kwargs.get("l_type", None)
         if email is None:
             email = kwargs.get(User.USERNAME_FIELD)
-        if email is None:
+        if email is None or login_type is None:
             return None
         try:
             user = User.objects.get(email=email)

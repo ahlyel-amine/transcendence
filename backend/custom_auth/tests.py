@@ -5,7 +5,8 @@ from django.urls import reverse
 from profiles.models import Profile, User
 from rest_framework import status
 from rest_framework.test import APITestCase
-
+from django.middleware.csrf import get_token
+from django.test import Client
 
 class TestAuthViews(APITestCase):
     def setUp(self):
@@ -27,12 +28,13 @@ class TestAuthViews(APITestCase):
 
     def test_valid_login(self):
         url = reverse("login")
-
+        
+        # csrf_token = get_token(self.client)
         login_data: Dict[str, str] = {
             "email": "testUser@test.me",
             "password": "testUser123",
         }
-        response = self.client.post(url, login_data)
+        response = self.client.post(url, login_data, HTTP_X_CSRFTOKEN="csrftoken")
         access_token = self.client.cookies.get("access_token")
         self.assertIsNotNone(access_token)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -42,9 +44,9 @@ class TestAuthViews(APITestCase):
 
         login_data: Dict[str, str] = {
             "email": "testUser@test.me",
-            "password": "testUser13",
+            "password": "testUsertestUser",
         }
-        response = self.client.post(url, login_data)
+        response = self.client.post(url, login_data, HTTP_X_CSRFTOKEN="csrftoken")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_reset_password(self):

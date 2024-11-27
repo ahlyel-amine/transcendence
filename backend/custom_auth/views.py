@@ -169,7 +169,7 @@ class OauthloginView(APIView):
 
     def post(self, request):
         email = request.data.get("email")
-        user = authenticate(request, email=email)
+        user = authenticate(request, email=email, l_type="Checked")
         if user:
             if user.is_active:
                 token = GenerateToken(user)
