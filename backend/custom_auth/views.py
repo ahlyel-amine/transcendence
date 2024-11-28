@@ -70,16 +70,19 @@ def logoutView(request):
     try:
         refresh_token = request.COOKIES.get("refresh")
         if refresh_token:
+            print("*" * 50, "Logout successful", "*" * 50, sep="\n")
             token = RefreshToken(refresh_token)
             # Blacklist the refresh token
             token.blacklist()
-
-        response = Response({"message": "Logout successful"}, status=status.HTTP_205_RESET_CONTENT)
+        response = Response()
         response.delete_cookie("access_token")
         response.delete_cookie("refresh")
         response.delete_cookie("csrftoken")
+        response.data = {
+            "message": "Logout successful",
+            "status_code": status.HTTP_205_RESET_CONTENT,
+        }
         return response
-
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -162,3 +165,29 @@ class RefreshTokenView(APIView):
             )
         else:
             return response
+
+
+class OauthloginView(APIView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        email = request.data.get("email")
+        user = authenticate(request, email=email, l_type="Checked")
+        if user:
+            if user.is_active:
+                token = GenerateToken(user)
+                response = set_cookie__(token, request)
+                response.data = {
+                    "message": "Login successfully",
+                    "status_code": status.HTTP_201_CREATED,
+                }
+                return response
+            else:
+                return Response(
+                    {"error": "This account is not active!!"}, status=status.HTTP_404_NOT_FOUND
+                )
+        else:
+            return Response(
+                {"error": "Invalid email", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )

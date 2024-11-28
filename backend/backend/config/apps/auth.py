@@ -34,8 +34,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTHENTICATION_BACKENDS = [
     "custom_auth.backends.EmailOrUsernameModelBackend",
+    "custom_auth.backends.OauthBackend",
     # "django.contrib.auth.backends.ModelBackend",
-    # "authapi.backends.EmailOrUsernameModelBackend",
 ]
 
 SIMPLE_JWT = {
