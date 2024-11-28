@@ -7,6 +7,7 @@ import OAuthButton from "../../../components/buttons/oauthButton";
 import Button from "../../../components/buttons/Button";
 import InputField from "../../../components/Form/inputFields";
 import { handleRegister } from "../../actions/authActions";
+import PaddleAnim from "@/components/3dAnimations/PaddleAnim";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,11 +21,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col md:flex-row">
+    <div className="flex h-screen w-screen flex-nowrap">
       {/* Left Section for the form */}
-      <div className="w-full md:w-2/5 flex flex-col justify-center items-center p-6 space-y-6">
+      <div className="w-[90%] md:w-[40%] flex flex-col justify-center items-center p-6 space-y-6">
         {/* Logo */}
-        <div className="mb-12">
+        <div className="mb-12 justify-center items-center">
           <Image
             src="/images/Logo.svg"
             alt="Logo"
@@ -93,19 +94,20 @@ export default function RegisterPage() {
           name="Login"
           className="bg-orange border-yellow hover:bg-orange"
           showSpinner={true}
+          onClick={() => router.push('/login')}
         />
       </div>
 
-      {/* Pixelated Divider */}
-      <div className="md:w-[10vw] hidden md:flex items-center absolute md:left-[26vw] 2xl:left-[30vw] justify-center pixelart-to-css"></div>
 
       {/* Right Section with Full-Height Background Image */}
-      <div className="w-full md:w-9/12 bg-yellow h-full items-center justify-center hidden md:flex">
-        <div
-          className="w-full h-full bg-contain bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/auth/login.svg')" }}
+      <div className="w-[20%] md:w-[60%] bg-yellow flex">
+      {/* Pixelated Divider */}
+      <div className="flag-pixel flex z-50 items-start justify-start"></div>
+      <div
+          className="md:flex hidden justify-center  md:flex-1"
         >
-          <h1 className="text-background text-[120px] font-pixelify absolute bottom-10 right-11">
+          <PaddleAnim />
+          <h1 className="text-background text-[90px] lg:text-[120px] font-pixelify absolute bottom-10 right-11">
             REGISTER
           </h1>
         </div>

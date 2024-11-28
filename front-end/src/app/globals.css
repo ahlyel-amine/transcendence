@@ -41,61 +41,19 @@ body {
 }
 
 
-.dashboard-flag {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 60px;
-  height: 100%;
-  content: '';
-  background: transparent;
-  box-shadow: 
-    60px 60px 0 0 var(--background), 
-    120px 60px 0 0 var(--background), 
-    60px 120px 0 0 var(--background), 
-    60px 180px 0 0 var(--background), 
-    120px 180px 0 0 var(--background), 
-    60px 240px 0 0 var(--background), 
-    180px 240px 0 0 var(--background), 
-    300px 240px 0 0 var(--background), 
-    60px 300px 0 0 var(--background), 
-    120px 300px 0 0 var(--background),
-    240px 300px 0 0 var(--background), 
-    60px 360px 0 0 var(--background), 
-    60px 420px 0 0 var(--background), 
-    120px 420px 0 0 var(--background), 
-    60px 480px 0 0 var(--background), 
-    180px 480px 0 0 var(--background), 
-    60px 540px 0 0 var(--background), 
-    120px 540px 0 0 var(--background), 
-    60px 600px 0 0 var(--background), 
-    180px 600px 0 0 var(--background), 
-    60px 660px 0 0 var(--background), 
-    120px 660px 0 0 var(--background), 
-    240px 660px 0 0 var(--background), 
-    60px 720px 0 0 var(--background), 
-    180px 720px 0 0 var(--background), 
-    60px 780px 0 0 var(--background), 
-    120px 780px 0 0 var(--background), 
-    60px 840px 0 0 var(--background), 
-    60px 900px 0 0 var(--background), 
-    120px 900px 0 0 var(--background), 
-    60px 960px 0 0 var(--background), 
-    180px 960px 0 0 var(--background), 
-    60px 1020px 0 0 var(--background), 
-    120px 1020px 0 0 var(--background), 
-    240px 1020px 0 0 var(--background), 
-    60px 1080px 0 0 var(--background), 
-    60px 1140px 0 0 var(--background), 
-    120px 1140px 0 0 var(--background), 
-    60px 1200px 0 0 var(--background), 
-    60px 1260px 0 0 var(--background), 
-    120px 1260px 0 0 var(--background), 
-    240px 1260px 0 0 var(--background), 
-    60px 1320px 0 0 var(--background), 
-    180px 1320px 0 0 var(--background), 
-    60px 1380px 0 0 var(--background), 
-    120px 1380px 0 0 var(--background), 
-    60px 1440px 0 0 var(--background), 
-    240px 1440px 0 0 var(--background);
+.flag-pixel {
+  box-shadow: 0px 55px 0 0 var(--background), 0px 165px 0 0 var(--background),
+    55px 220px 0 0 var(--background), 165px 220px 0 0 var(--background),
+    0px 275px 0 0 var(--background), 110px 275px 0 0 var(--background),
+    0px 385px 0 0 var(--background), 55px 440px 0 0 var(--background),
+    0px 495px 0 0 var(--background), 55px 550px 0 0 var(--background),
+    0px 605px 0 0 var(--background), 110px 605px 0 0 var(--background),
+    55px 660px 0 0 var(--background), 0px 715px 0 0 var(--background),
+    0px 825px 0 0 var(--background), 55px 880px 0 0 var(--background),
+    0px 935px 0 0 var(--background), 110px 935px 0 0 var(--background),
+    0px 1045px 0 0 var(--background), 0px 1155px 0 0 var(--background),
+    110px 1155px 0 0 var(--background), 55px 1210px 0 0 var(--background),
+    0px 1265px 0 0 var(--background), 110px 1320px 0 0 var(--background);
+  height: 55px;
+  width: 55px;
 }

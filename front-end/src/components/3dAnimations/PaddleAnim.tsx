@@ -3,124 +3,96 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DotScreenPass, EffectComposer, GTAOPass, GlitchPass, OutputPass, RenderPixelatedPass } from "three/examples/jsm/Addons.js";
-
-
 type Props = {}
-
 export default function PaddleAnim({}: Props) {
-  const mountRef = useRef(null);
-
+  const mountRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     // Scene, Camera, Renderer
     const scene = new THREE.Scene()
-
     scene.background = new THREE.Color(0xFFB700);
-
-
     const camera = new THREE.PerspectiveCamera(
       75,
-      mountRef.current.clientWidth / mountRef.current.clientHeight,
+      (mountRef.current?.clientWidth ?? 1) / (mountRef.current?.clientHeight ?? 1),
       0.1,
       1000
     );
-
     const renderer = new THREE.WebGLRenderer({
       antialias: true
     });
-    renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
-    mountRef.current.appendChild(renderer.domElement);
-
+    renderer.setSize(mountRef.current?.clientWidth ?? 0, mountRef.current?.clientHeight ?? 0);
+    mountRef.current?.appendChild(renderer.domElement);
     // Orbit Controls
     // const controls = new OrbitControls( camera, renderer.domElement );
-
     // controls.enableDamping = true;
     // controls.dampingFactor = 0.25;
     // controls.enableZoom = true;
     // controls.update();
-
     // Geometry, Material, Mesh
     // const geometry = new THREE.BoxGeometry();
     // const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
     // const cube = new THREE.Mesh(geometry, material);
     // scene.add(cube);
-
     camera.position.z = 5;
-
     // Light
     const ambient = new THREE.AmbientLight( 0xffffff, 4 );
     scene.add(ambient);
-
     // const directional = new THREE.DirectionalLight( 0xffffff, 5 );
     // directional.position.set(0, 0, 5);
     // scene.add(directional);
-
     // Pixel Effect
     const composer = new EffectComposer( renderer );
     const renderPixelatedPass = new RenderPixelatedPass( 5, scene, camera );
     renderPixelatedPass.normalEdgeStrength = 0;
     renderPixelatedPass.depthEdgeStrength = 0;
     composer.addPass( renderPixelatedPass );
-
     // Glitch Effect
     // const glitchPass = new GlitchPass(10);
     // composer.addPass( glitchPass );
-
-
     const outputPass = new OutputPass();
     composer.addPass( outputPass );
-
     // Model Loading
-    let model: THREE.Group<THREE.Object3DEventMap> = null;
-
+    let model: THREE.Group<THREE.Object3DEventMap> | null = null;
     // Axis Helper
     // const axisHelper = new THREE.AxesHelper(5);
     // scene.add(axisHelper);
-
     const loader = new GLTFLoader();
     loader.load(
       "/models/Racketta.glb",
-      (gltf) => {
+      (gltf: any) => {
         model = gltf.scene;
-        scene.add(model);
-        model.position.set(0, 0, 0);
-        model.rotation.x = Math.PI / 2;
+        if (model) {
+          scene.add(model);
+          model.position.set(0, 0, 0);
+          model.rotation.x = Math.PI / 2;
+        }
       },
-      (xhr) => {
+      (xhr: any) => {
         console.log(`Model ${Math.round((xhr.loaded / xhr.total) * 100)}% loaded`);
       },
-      (error) => {
+      (error: any) => {
         console.error("An error occurred while loading the model:", error);
       }
     );
-
     // Raycaster
     const raycaster = new THREE.Raycaster();
-
     // Mouse
     const mouse = new THREE.Vector2();
-
     let adder = 0;
-
     window.addEventListener('resize', () => {
       // Update camera aspect ratio and projection matrix
-      camera.aspect = mountRef.current.clientWidth / mountRef.current.clientHeight;
+      camera.aspect = (mountRef.current?.clientWidth ?? 1) / (mountRef.current?.clientHeight ?? 1);
       camera.updateProjectionMatrix();
-
       // Update renderer size
-      renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
+      renderer.setSize(mountRef.current?.clientWidth ?? 0, mountRef.current?.clientHeight ?? 0);
     });
-
     window.addEventListener("mousedown", (event) => {
       // Convert mouse position to normalized device coordinates (-1 to +1)
       mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
       mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
       // Update the raycaster with the camera and mouse position
       raycaster.setFromCamera(mouse, camera);
-
       // Check for intersections with objects in the scene
       const intersects = raycaster.intersectObjects(scene.children);
-
       if (intersects.length > 0) {
         // If there's an intersection, log the first intersected object
         if (model) {
@@ -130,13 +102,11 @@ export default function PaddleAnim({}: Props) {
         // intersects[0].object.visible = false;
       }
     });
-
     window.addEventListener("mouseup", (event) => {
       if (model) {
         adder = 0;
       }
     });
-
     // Animation Loop
     const animate = () => {
       requestAnimationFrame(animate);
@@ -145,8 +115,6 @@ export default function PaddleAnim({}: Props) {
         model.rotation.y += 0.01;
         // axisHelper.rotation.x += 0.01;
         // axisHelper.rotation.y += 0.01;
-
-
         // on hover of the model rotate it in z
         model.rotation.z += adder;
       }
@@ -155,18 +123,17 @@ export default function PaddleAnim({}: Props) {
       // renderer.render(scene, camera);
     };
     animate();
-
     // Cleanup on unmount
     return () => {
-      mountRef.current.removeChild(renderer.domElement);
+      if (mountRef.current) {
+        mountRef.current.removeChild(renderer.domElement);
+      }
     };
   }, []);
-
   return (
     <div
       ref={mountRef}
-      className="w-full h-full"
+      className="md:w-[90%]"
     ></div>
   );
-
 }

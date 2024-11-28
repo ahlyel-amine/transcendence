@@ -3,10 +3,9 @@ import Image from 'next/image';
 
 interface DashboardPageProps {
   children: ReactNode;
-  title: string;
 }
 
-const DashboardPage: React.FC<DashboardPageProps> = ({ title ,children }) => {
+const DashboardPage: React.FC<DashboardPageProps> = ({children }) => {
   return (
     <div className="h-screen flex flex-col lg:flex-row bg-foreground">
     {/* Sidebar */}
@@ -26,7 +25,7 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ title ,children }) => {
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Header */}
       <header className="h-16 flex items-center justify-between px-4 bg-foreground border-b border-black">
-       <h1 className="text-2xl font-bold">{title}</h1>
+       <h1 className="text-2xl font-bold">Home</h1>
       </header>
 
       {/* Content */}
