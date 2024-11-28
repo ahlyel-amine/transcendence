@@ -1,12 +1,14 @@
 import os
+from random import choice, randint
+from string import ascii_uppercase, digits
+
 import requests
-from profiles.models import User, Profile
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.base import ContentFile
+from profiles.models import User
+
 from .signals import oauth_token_obtained
 from .views import OauthProviderCallbackView
-from string import ascii_uppercase, digits
-from random import choice, randint
 
 
 def filter_user_info(user_info, info_map=None, email_suffix="Test"):
@@ -22,7 +24,7 @@ def filter_user_info(user_info, info_map=None, email_suffix="Test"):
     if not username:
         characters = ascii_uppercase + digits
         length = randint(16, 32)
-        username =  "".join(choice(characters) for _ in range(length))
+        username = "".join(choice(characters) for _ in range(length))
     if not email:
         email = f"{username}@{email_suffix}.com"
     if not avatar:
@@ -54,6 +56,7 @@ def upload_avatar(image_url, username):
         return image_file_name, image_content
     return None
 
+
 def fetch_user_info(sender, **kwargs):
     """
     Signal handler to fetch user info from the resource server then create a user model
@@ -63,29 +66,17 @@ def fetch_user_info(sender, **kwargs):
     if access_token and resource_url:
         headers = {"Authorization": f"Bearer {access_token}"}
         data = requests.get(resource_url, headers=headers).json()
-        data = filter_user_info(
-            data,
-            kwargs.get("p_map"),
-            kwargs.get("email_suffix")
-        )
+        data = filter_user_info(data, kwargs.get("p_map"), kwargs.get("email_suffix"))
         results = kwargs.get("results")
         try:
             User.objects.get(username=data.get("username"))
         except ObjectDoesNotExist:
             user = User.objects.create_user(
-                username=data.get("username"),
-                email=data.get("email"),
-                is_active=True
+                username=data.get("username"), email=data.get("email"), is_active=True
             )
-            image_name, uploaded_avatar = upload_avatar(
-                data.get("avatar"), data.get("username")
-            )
+            image_name, uploaded_avatar = upload_avatar(data.get("avatar"), data.get("username"))
             if image_name:
-                user.profile.avatar.save(
-                    image_name,
-                    ContentFile(uploaded_avatar),
-                    save=True
-                )
+                user.profile.avatar.save(image_name, ContentFile(uploaded_avatar), save=True)
         results.append(data)
 
 

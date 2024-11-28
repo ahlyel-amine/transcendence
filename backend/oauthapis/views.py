@@ -1,23 +1,25 @@
 from urllib.parse import urlencode
 
 import requests
+from custom_auth.views import OauthloginView
 from django.conf import settings
 from django.core.cache import cache
+from profiles.models import User
 from rest_framework import status
-from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.test import APIRequestFactory
+from rest_framework.views import APIView
+
 from .signals import oauth_token_obtained
 from .utils import generate_code_challenge, generate_code_verifier
-from rest_framework.test import APIRequestFactory
-from custom_auth.views import OauthloginView
-from profiles.models import User
 
 
 class OauthProviderLoginView(APIView):
     """
     Serves  42/google/github's authorization URL to client
     """
+
     permission_classes = (AllowAny,)
 
     def get(self, request, param):
@@ -87,10 +89,12 @@ class OauthProviderCallbackView(APIView):
             results=results,
         )
         factory = APIRequestFactory()
-        request = factory.post("/api/auth/oauthlogin/", {"email": results[0]["email"]}, format="json")
+        request = factory.post(
+            "/api/auth/oauthlogin/", {"email": results[0]["email"]}, format="json"
+        )
         request.session = None
         view = OauthloginView.as_view()
         res = view(request)
         if res.status_code != 200:
-           User.objects.get(email=results[0]["email"]).delete()
+            User.objects.get(email=results[0]["email"]).delete()
         return res

@@ -1,20 +1,21 @@
 import jwt
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
-from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils.timezone import now
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+
 
 class JWTMiddleware(MiddlewareMixin):
     """
     Middleware to validate the JWT token.
     """
+
     def _validate_token(self, token):
         """Check if token is valide"""
         try:
             validated_token = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-            user_id = validated_token["user_id"]
             exp_timestamp = validated_token["exp"]
             if exp_timestamp < now().timestamp():
                 raise jwt.ExpiredSignatureError
@@ -36,7 +37,7 @@ class JWTMiddleware(MiddlewareMixin):
             refresh = RefreshToken(xrefresh_token)
         except TokenError:
             pass
-        else:    
+        else:
             token = {"refresh": str(refresh), "access": str(refresh.access_token)}
             response.set_cookie(
                 key=settings.SIMPLE_JWT["AUTH_COOKIE"],
@@ -55,8 +56,6 @@ class JWTMiddleware(MiddlewareMixin):
             )
         finally:
             request.META["JWT_COOKIE_NEEDS_UPDATE"] = False
-        
-            
 
     def process_response(self, request, response):
         if "JWT_COOKIE_NEEDS_UPDATE" in request.META:

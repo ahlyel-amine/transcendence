@@ -20,6 +20,7 @@ class EmailOrUsernameModelBackend(ModelBackend):
                 return user
         return None
 
+
 class OauthBackend(ModelBackend):
     def authenticate(self, request, email=None, **kwargs):
         login_type = kwargs.get("l_type", None)

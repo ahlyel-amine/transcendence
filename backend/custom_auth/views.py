@@ -70,7 +70,7 @@ def logoutView(request):
     try:
         refresh_token = request.COOKIES.get("refresh")
         if refresh_token:
-            print("*"*50, "Logout successful", "*"*50, sep="\n")
+            print("*" * 50, "Logout successful", "*" * 50, sep="\n")
             token = RefreshToken(refresh_token)
             # Blacklist the refresh token
             token.blacklist()
@@ -78,7 +78,10 @@ def logoutView(request):
         response.delete_cookie("access_token")
         response.delete_cookie("refresh")
         response.delete_cookie("csrftoken")
-        response.data = {"message": "Logout successful", "status_code": status.HTTP_205_RESET_CONTENT}
+        response.data = {
+            "message": "Logout successful",
+            "status_code": status.HTTP_205_RESET_CONTENT,
+        }
         return response
     except Exception as e:
         return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

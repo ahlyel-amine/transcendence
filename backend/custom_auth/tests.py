@@ -5,8 +5,7 @@ from django.urls import reverse
 from profiles.models import Profile, User
 from rest_framework import status
 from rest_framework.test import APITestCase
-from django.middleware.csrf import get_token
-from django.test import Client
+
 
 class TestAuthViews(APITestCase):
     def setUp(self):
@@ -28,7 +27,7 @@ class TestAuthViews(APITestCase):
 
     def test_valid_login(self):
         url = reverse("login")
-        
+
         # csrf_token = get_token(self.client)
         login_data: Dict[str, str] = {
             "email": "testUser@test.me",
