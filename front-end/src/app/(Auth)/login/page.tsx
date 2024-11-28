@@ -7,20 +7,16 @@ import Button from "../../../components/buttons/Button";
 import InputField from "../../../components/Form/inputFields";
 import { useRouter } from "next/navigation";
 import { handleLogin } from "../../actions/authActions";
+import PaddleAnim from "../../../components/3dAnimations/PaddleAnim";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
 
-  const handleRegisterRedirect = () => {
-    router.push("/register");
-  };
-
   const handleSignIn = () => {
     handleLogin(username, password, router)
       .then(() => {
-        router.push("/dashboard/home");
       })
       .catch((error) => {
         console.error("Login error:", error);
@@ -28,11 +24,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col md:flex-row">
+    <div className="flex h-screen w-screen flex-nowrap">
       {/* Left Section for the form */}
-      <div className="w-full md:w-2/5 flex flex-col justify-center items-center p-6 space-y-6">
+      <div className="w-[90%] md:w-[40%] flex flex-col justify-center items-center p-6 space-y-6">
         {/* Logo */}
-        <div className="mb-12">
+        <div className="mb-12 justify-center items-center">
           <Image
             src="/images/Logo.svg"
             alt="Logo"
@@ -62,8 +58,11 @@ export default function LoginPage() {
             onInput={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
           />
 
-          <a href="#" className="block text-sm text-orange hover:underline">
+          <a href="#" className="block text-sm text-orange hover:underline"
+             onClick={() => router.push('/resetpassword')}
+          >
             Forgot Password?
+            
           </a>
         </div>
 
@@ -86,20 +85,20 @@ export default function LoginPage() {
         <Button
           name="Register"
           className="bg-green border-yellow hover:bg-green"
-          onClick={handleRegisterRedirect}
+          onClick={() => router.push('/register')}
         />
       </div>
 
-      {/* Pixelated Divider */}
-      <div className="md:w-[10vw] hidden md:flex items-center absolute md:left-[26vw] 2xl:left-[30vw] justify-center pixelart-to-css"></div>
 
       {/* Right Section with Full-Height Background Image */}
-      <div className="w-full md:w-9/12 bg-yellow h-full items-center justify-center hidden md:flex">
+      <div className="w-[20%] md:w-[60%] bg-yellow flex">
+      {/* Pixelated Divider */}
+      <div className="flag-pixel flex z-50 items-start justify-start"></div>
         <div
-          className="w-full h-full bg-contain bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/auth/login.svg')" }}
+          className="md:flex hidden justify-center  md:flex-1"
         >
-          <h1 className="text-background text-[120px] font-pixelify absolute bottom-10 right-11">
+          <PaddleAnim />
+          <h1 className="text-background text-[90px] lg:text-[120px] font-pixelify absolute bottom-10 right-11">
             LOGIN
           </h1>
         </div>
