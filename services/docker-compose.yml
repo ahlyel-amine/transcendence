@@ -1,0 +1,75 @@
+services:
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.14.1
+    container_name: logstash
+    volumes:
+      - ./services/ELK/logstash/config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    environment:
+      - LOGSTASH_JAVA_OPTS=-Xms256m -Xmx256m
+    ports:
+      - "5044:5044"
+    command: logstash -f /usr/share/logstash/pipeline/logstash.conf
+    networks:
+      - app_network
+    depends_on:
+      backend:
+        condition: service_started
+      elasticsearch:
+        condition: service_healthy
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.1
+    container_name: elasticsearch
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data/
+      - ./services/ELK/elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+      - ./services/ELK/elasticsearch/config/jvm.options:/usr/share/elasticsearch/config/jvm.options
+      - ./services/ELK/elasticsearch/config/log4j2.properties:/usr/share/elasticsearch/config/log4j2.properties
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.14.1
+    container_name: kibana
+    volumes:
+      - ./services/ELK/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml
+      - kibana_data:/usr/share/kibana/data
+    ports:
+      - "5601:5601"
+    networks:
+      - app_network
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  promotheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./services/Prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - app_network
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "5484:5484"
+    networks:
+      - app_network
+
+volumes:
+  kibana_data:
+  elasticsearch_data:
