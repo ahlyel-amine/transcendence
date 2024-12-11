@@ -12,5 +12,4 @@ urlpatterns = [
         name="reset_password_confirm",
     ),
     path("refresh/", views.RefreshTokenView.as_view(), name="refresh"),
-    path("oauthlogin/", views.OauthloginView.as_view(), name="oauthlogin"),
 ]

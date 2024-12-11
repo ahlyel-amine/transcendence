@@ -5,7 +5,15 @@ from django.utils.timezone import now
 from profiles.models import User
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
 
+
+def GenerateToken(user):
+    refresh = RefreshToken.for_user(user)
+    return {
+        "refresh": str(refresh),
+        "access": str(refresh.access_token),
+    }
 
 def validate_token(token):
     """Check if token is valide"""
