@@ -1,16 +1,15 @@
 from urllib.parse import urlencode
 
 import requests
-from django.contrib.auth import authenticate
+from custom_auth.utils import GenerateToken, set_cookie__
 from django.conf import settings
+from django.contrib.auth import authenticate
 from django.core.cache import cache
-from profiles.models import User
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-
 from rest_framework.views import APIView
-from custom_auth.utils import GenerateToken, set_cookie__
+
 from .signals import oauth_token_obtained
 from .utils import generate_code_challenge, generate_code_verifier
 
@@ -51,30 +50,35 @@ class OauthProviderCallbackView(APIView):
         provider = settings.AUTH_PROVIDERS.get(param)
 
         if not provider:
-            return self._error_response(f"{param} authentication not supported",
-            status.HTTP_400_BAD_REQUEST)
-        
+            return self._error_response(
+                f"{param} authentication not supported", status.HTTP_400_BAD_REQUEST
+            )
+
         code = request.GET.get("code")
         if not code:
-            return self._error_response("Authorization code is required",
-                    status.HTTP_400_BAD_REQUEST)
+            return self._error_response(
+                "Authorization code is required", status.HTTP_400_BAD_REQUEST
+            )
 
         code_verifier = cache.get("code_x")
         if not code_verifier:
-            return self._error_response("Code verifier not found or expired",
-                status.HTTP_400_BAD_REQUEST)
+            return self._error_response(
+                "Code verifier not found or expired", status.HTTP_400_BAD_REQUEST
+            )
 
         access_token = self._get_access_token(provider, code, code_verifier, param, request)
         if not access_token:
-            return self._error_response("Failed to obtain access token",
-                status.HTTP_400_BAD_REQUEST)
+            return self._error_response(
+                "Failed to obtain access token", status.HTTP_400_BAD_REQUEST
+            )
 
         results = []
         self._send_oauth_token_signal(access_token, provider, param, results)
-        
+
         if not results:
-            return self._error_response("Failed to process user information",
-                status.HTTP_400_BAD_REQUEST)
+            return self._error_response(
+                "Failed to process user information", status.HTTP_400_BAD_REQUEST
+            )
 
         return self._handle_user_login(request, results)
 
@@ -99,7 +103,7 @@ class OauthProviderCallbackView(APIView):
             response = requests.post(token_url, data=data, headers={"Accept": "application/json"})
             response.raise_for_status()
             return response.json().get("access_token")
-        except requests.RequestException as e:
+        except requests.RequestException:
             return None
 
     def _send_oauth_token_signal(self, access_token, provider, param, results):

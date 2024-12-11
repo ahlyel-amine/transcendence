@@ -15,6 +15,7 @@ def GenerateToken(user):
         "access": str(refresh.access_token),
     }
 
+
 def validate_token(token):
     """Check if token is valide"""
     try:

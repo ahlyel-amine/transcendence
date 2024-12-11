@@ -34,7 +34,7 @@ class OauthTests(APITestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_oauth_provider_callback(self):
-        
+
         response = self.client.get("/api/oauth/42/callback/login/", HTTP_X_CSRFTOKEN="fake_token")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["error"], "Authorization code is required")
