@@ -34,11 +34,12 @@ class OauthTests(APITestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_oauth_provider_callback(self):
-        response = self.client.get("/api/oauth/42/callback/", HTTP_X_CSRFTOKEN="fake_token")
+
+        response = self.client.get("/api/oauth/42/callback/login/", HTTP_X_CSRFTOKEN="fake_token")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["error"], "Authorization code is required")
         response = self.client.get(
-            "/api/oauth/42/callback/?code=123", HTTP_X_CSRFTOKEN="fake_token"
+            "/api/oauth/42/callback/login/?code=123", HTTP_X_CSRFTOKEN="fake_token"
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["error"], "Code verifier not found or expired")
