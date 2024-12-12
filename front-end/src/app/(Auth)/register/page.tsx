@@ -106,7 +106,7 @@ export default function RegisterPage() {
       <div
           className="md:flex hidden justify-center  md:flex-1"
         >
-          <PaddleAnim />
+          <PaddleAnim className="w-full"/>
           <h1 className="text-background text-[90px] lg:text-[120px] font-pixelify absolute bottom-10 right-11">
             REGISTER
           </h1>

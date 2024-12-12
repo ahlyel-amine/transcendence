@@ -1,26 +1,28 @@
 "use client"
-import { useEffect, useRef } from "react";
+import { LegacyRef, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DotScreenPass, EffectComposer, GTAOPass, GlitchPass, OutputPass, RenderPixelatedPass } from "three/examples/jsm/Addons.js";
-type Props = {}
-export default function PaddleAnim({}: Props) {
-  const mountRef = useRef<HTMLDivElement | null>(null);
+import { EffectComposer, OutputPass, RenderPixelatedPass } from "three/examples/jsm/Addons.js";
+type Props = { className?: string }
+
+export default function PaddleAnim({ className }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>();
   useEffect(() => {
     // Scene, Camera, Renderer
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xFFB700);
     const camera = new THREE.PerspectiveCamera(
       75,
-      (mountRef.current?.clientWidth ?? 1) / (mountRef.current?.clientHeight ?? 1),
+      (canvasRef.current?.clientWidth ?? 1) / (canvasRef.current?.clientHeight ?? 1),
       0.1,
       1000
     );
     const renderer = new THREE.WebGLRenderer({
-      antialias: true
+      antialias: true,
+      canvas: canvasRef.current
     });
-    renderer.setSize(mountRef.current?.clientWidth ?? 0, mountRef.current?.clientHeight ?? 0);
-    mountRef.current?.appendChild(renderer.domElement);
+    renderer.setSize(canvasRef.current?.clientWidth ?? 0, canvasRef.current?.clientHeight ?? 0, false);
+    // canvasRef.current?.appendChild(renderer.domElement);
     // Orbit Controls
     // const controls = new OrbitControls( camera, renderer.domElement );
     // controls.enableDamping = true;
@@ -80,10 +82,10 @@ export default function PaddleAnim({}: Props) {
     let adder = 0;
     window.addEventListener('resize', () => {
       // Update camera aspect ratio and projection matrix
-      camera.aspect = (mountRef.current?.clientWidth ?? 1) / (mountRef.current?.clientHeight ?? 1);
+      camera.aspect = (canvasRef.current?.clientWidth ?? 1) / (canvasRef.current?.clientHeight ?? 1);
       camera.updateProjectionMatrix();
       // Update renderer size
-      renderer.setSize(mountRef.current?.clientWidth ?? 0, mountRef.current?.clientHeight ?? 0);
+      renderer.setSize(canvasRef.current?.clientWidth ?? 0, canvasRef.current?.clientHeight ?? 0, false);
     });
     window.addEventListener("mousedown", (event) => {
       // Convert mouse position to normalized device coordinates (-1 to +1)
@@ -124,16 +126,10 @@ export default function PaddleAnim({}: Props) {
     };
     animate();
     // Cleanup on unmount
-    return () => {
-      if (mountRef.current) {
-        mountRef.current.removeChild(renderer.domElement);
-      }
-    };
+    // return () => {
+    // };
   }, []);
   return (
-    <div
-      ref={mountRef}
-      className="md:w-[90%]"
-    ></div>
+    <canvas className={className} ref={canvasRef as LegacyRef<HTMLCanvasElement>}></canvas>
   );
 }
