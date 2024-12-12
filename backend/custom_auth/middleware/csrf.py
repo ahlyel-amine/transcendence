@@ -14,7 +14,13 @@ class CustomCsrfViewMiddleware(CsrfViewMiddleware):
         else:
             csrf_token = request.META["HTTP_X_CSRFTOKEN"]
 
-        if csrf_token:
-            request.COOKIES["csrftoken"] = csrf_token
+        if not csrf_token:
+            return None
+        request.COOKIES["csrftoken"] = csrf_token
         request.META["HTTP_X_CSRFTOKEN"] = csrf_token
+        request.META["CSRF_COOKIE"] = csrf_token
         return super().process_view(request, callback, callback_args, callback_kwargs)
+
+    def process_response(self, request, response):
+        response = super().process_response(request, response)
+        return response

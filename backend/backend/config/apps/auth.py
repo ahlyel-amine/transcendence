@@ -34,12 +34,12 @@ AUTH_PASSWORD_VALIDATORS = [
 
 AUTHENTICATION_BACKENDS = [
     "custom_auth.backends.EmailOrUsernameModelBackend",
+    "custom_auth.backends.OauthBackend",
     # "django.contrib.auth.backends.ModelBackend",
-    # "authapi.backends.EmailOrUsernameModelBackend",
 ]
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
+    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=10),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": True,

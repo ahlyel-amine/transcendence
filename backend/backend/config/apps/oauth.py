@@ -13,7 +13,7 @@ AUTH_PROVIDERS = {
     "github": {
         "LOGIN_URL_PARAMS": {
             "client_id": os.environ["GITHUB_CLIENT_ID"],
-            "redirect_uri": "/api/oauth/github/callback/",
+            "redirect_uri": "/api/oauth/github/callback/login",
             "response_type": "code",
             "scope": "openid profile email",
             "code_challenge": "",
@@ -32,7 +32,7 @@ AUTH_PROVIDERS = {
     "google": {
         "LOGIN_URL_PARAMS": {
             "client_id": os.environ["GOOGLE_CLIENT_ID"],
-            "redirect_uri": "/api/oauth/google/callback/",
+            "redirect_uri": "/api/oauth/google/callback/login",
             "response_type": "code",
             "scope": "openid profile email",
             "code_challenge": "",
@@ -51,8 +51,10 @@ AUTH_PROVIDERS = {
     "42": {
         "LOGIN_URL_PARAMS": {
             "client_id": os.environ["FORTYTWO_CLIENT_ID"],
-            "redirect_uri": "/api/oauth/42/callback",
+            "redirect_uri": "/api/oauth/42/callback/login",
             "response_type": "code",
+            "scope": "public",
+            "state": "42",
         },
         "authoz_url": "https://api.intra.42.fr/oauth/authorize",
         "client_id": os.environ["FORTYTWO_CLIENT_ID"],
