@@ -7,3 +7,5 @@
 .gitignore
 *.pyc
 *_initial.py
+front-end/node_modules
+front-end/.next
