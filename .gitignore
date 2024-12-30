@@ -4,8 +4,5 @@
 /migrations/*
 /__pycache__
 .env
-.gitignore
 *.pyc
 *_initial.py
-front-end/node_modules
-front-end/.next
