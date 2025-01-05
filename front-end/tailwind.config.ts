@@ -19,6 +19,13 @@ const config: Config = {
         blue: "var(--blue)",
         white : "var(--white)",
       },
+      boxShadow: {
+        "toplight": "inset 0 1em rgba(255, 255, 255, 0.5)",
+      },
+      fontFamily: {
+        "geist-sans": "var(--font-geist-sans)",
+        "geist-mono": "var(--font-geist-mono)"
+      },
     },
   },
   plugins: [],

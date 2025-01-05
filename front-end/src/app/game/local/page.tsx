@@ -1,5 +1,6 @@
 "use client"
-import React, { MutableRefObject, useEffect, useRef } from 'react'
+// import { geistSans } from '@/app/layout';
+import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
 import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
@@ -7,13 +8,28 @@ import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
 // Constants
 const paddleMaxOffset: number = 0.8;
 const paddleSpeed: number = 0.03;
+const ballInitialVelocity: number = 0.04;
+const paddleColliderWidth: number = 0.16;
+const leftPlayerColor: string = "#50ff80";
+const rightPlayerColor: string = "#8050ff";
 
 // Variables
 let playerLeftAxis: number = 0;
 let playerRightAxis: number = 0;
 
 // We not using y its just there lol
-let ballVelocity: THREE.Vector3 = new THREE.Vector3(0.05, 0, 0);
+let ballVelocity: THREE.Vector3 = new THREE.Vector3(ballInitialVelocity, 0, 0);
+
+type Data = {
+  scene: THREE.Scene,
+  cameraLeft: THREE.PerspectiveCamera,
+  cameraRight: THREE.PerspectiveCamera,
+  renderer: THREE.WebGLRenderer,
+  composer: EffectComposer,
+  canvasRef: MutableRefObject<HTMLCanvasElement>,
+  renderPass: RenderPixelatedPass,
+  setScores: React.Dispatch<React.SetStateAction<number[]>>
+}
 
 type Props = {}
 
@@ -59,8 +75,8 @@ const loadModels = (scene: THREE.Scene) => {
         // axisHelper.position.set(firstPaddle.position.x, firstPaddle.position.y, firstPaddle.position.z);
         firstPaddle.name = "firstPaddle";
 
-        const helper = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), firstPaddle.position, 0.15, 0xff0000);
-        scene.add(helper);
+        // const helper = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), firstPaddle.position, 0.15, 0xff0000);
+        // scene.add(helper);
 
         // const boxHelper = new THREE.BoxHelper(firstPaddle, 0xffff00);
         // firstPaddle.add(boxHelper);
@@ -129,7 +145,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     // directional.shadow.bias = -0.005;
     // scene.add(directional);
 
-    const pointLight = new THREE.PointLight( 0x50ff80, 15);
+    const pointLight = new THREE.PointLight( leftPlayerColor, 15);
     pointLight.castShadow = true;
     pointLight.shadow.bias = -0.0001;
     pointLight.position.set(2, 2, 0);
@@ -137,7 +153,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     // const helper = new THREE.PointLightHelper( pointLight );
     // scene.add(helper);
 
-    const pointLight2 = new THREE.PointLight( 0x8050ff, 15);
+    const pointLight2 = new THREE.PointLight( rightPlayerColor, 15);
     pointLight2.castShadow = true;
     pointLight2.shadow.bias = -0.0001;
     pointLight2.position.set(-2, 2, 0);
@@ -157,7 +173,11 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
 
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.03, 12, 12),
-      new THREE.MeshStandardMaterial({ color: 0xAAAAAA })
+      new THREE.MeshStandardMaterial({
+        color: 0xAAAAAA,
+        emissive: 0xAAAAAA,
+        emissiveIntensity: 1
+      })
     );
     ball.castShadow = true;
     ball.position.set(0, 1.2, 0);
@@ -224,7 +244,9 @@ const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.Perspect
     });
 }
 
-const animate = (scene: THREE.Scene, composer: EffectComposer, renderPass: RenderPixelatedPass, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera, canvasRef: MutableRefObject<HTMLCanvasElement>) => {
+const animate = (data: Data) => {
+  const { scene, cameraLeft, cameraRight, composer, renderPass, canvasRef, setScores } = data;
+
   renderPass.camera = cameraLeft;  // Set the render pass to use camera2 for the right side
   composer.renderer.setViewport(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
   composer.renderer.setScissor(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
@@ -236,10 +258,10 @@ const animate = (scene: THREE.Scene, composer: EffectComposer, renderPass: Rende
   composer.renderer.setViewport(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
   composer.renderer.setScissorTest(true);
   composer.renderer.setScissor(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
-  // composer.renderer.se
+
   composer.render();  // Render the scene with the composer and camera1
 
-  update(scene, cameraLeft, cameraRight);
+  update(data);
 
   // Render the right side (camera2) with viewport adjustment
   // composer.renderer.setViewport(window.innerWidth / 2, 0, window.innerWidth / 2, window.innerHeight);  // Right half
@@ -247,7 +269,7 @@ const animate = (scene: THREE.Scene, composer: EffectComposer, renderPass: Rende
   // composer.render();  // Render the scene with camera2
 
   requestAnimationFrame(() => {
-    animate(scene, composer, renderPass, cameraLeft, cameraRight, canvasRef);
+    animate(data);
   });
 }
 
@@ -263,36 +285,54 @@ const movement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPad
 
 let called = false;
 
-const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene) => {
+const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene, data: Data) => {
+  const { setScores } = data;
+
   const firstPaddle = scene.getObjectByName("firstPaddle");
   const secondPaddle = scene.getObjectByName("secondPaddle");
 
-  // TODO: check if hit the paddle
-  if (Math.abs(ball.position.x) > 1.3 - 0.06) {
+  // Check if ball reached the boundries
+  if (Math.abs(ball.position.x) > 1.3 - 0.1) {
 
     if (called)
       return;
 
-    // Check if hit the paddle
-    if (ball.position.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > 0.2) {
+    // Check if it didn't hit the first paddle
+    if (ball.position.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > paddleColliderWidth) {
       called = true;
       setTimeout(() => {
         called = false;
         ball.position.set(0, 1.2, 0);
+        firstPaddle.position.z = 0;
+        secondPaddle.position.z = 0;
         ballVelocity.x = 0;
         ballVelocity.z = 0;
-        setTimeout(() => {ballVelocity.x = -0.05}, 2000);
+        setScores((prev) => {
+          return [prev[0], prev[1] + 1];
+        });
+        setTimeout(() => {
+          ballVelocity.x = -ballInitialVelocity;
+        }, 2000);
       }, 2000);
       return;
     }
-    if (ball.position.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > 0.2) {
+
+    // Check if it didn't hit the second paddle
+    if (ball.position.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > paddleColliderWidth) {
       called = true;
       setTimeout(() => {
         called = false;
-        ball.position.set(0, 1.3, 0);
+        ball.position.set(0, 1.2, 0);
+        firstPaddle.position.z = 0;
+        secondPaddle.position.z = 0;
         ballVelocity.x = 0;
         ballVelocity.z = 0;
-        setTimeout(() => {ballVelocity.x = 0.05}, 2000);
+        setScores((prev) => {
+          return [prev[0] + 1, prev[1]];
+        });
+        setTimeout(() => {
+          ballVelocity.x = ballInitialVelocity;
+        }, 2000);
       }, 2000);
       return;
     }
@@ -371,30 +411,32 @@ const bouncingFunc = (x: number): number => {
   }
 };
 
-const update = (scene: THREE.Scene, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera) => {
-    const firstPaddle = scene.getObjectByName("firstPaddle");
-    const secondPaddle = scene.getObjectByName("secondPaddle");
+const update = (data: Data) => {
+  const { scene, cameraLeft, cameraRight } = data;
 
-    if (firstPaddle && secondPaddle && cameraLeft && cameraRight) {
-      // firstPaddle.rotation.x = (Math.abs(Math.abs(firstPaddle.position.z) - paddleMaxOffset)) * (Math.PI / 6);
-      firstPaddle.rotation.x = Math.PI/2 + (firstPaddle.position.z / paddleMaxOffset) * Math.PI/4;
-      secondPaddle.rotation.x = Math.PI/2 + (secondPaddle.position.z / paddleMaxOffset) * Math.PI/4;
+  const firstPaddle = scene.getObjectByName("firstPaddle");
+  const secondPaddle = scene.getObjectByName("secondPaddle");
 
-      firstPaddle.rotation.y = -Math.abs(firstPaddle.position.z / paddleMaxOffset) * Math.PI/8;
-      secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / paddleMaxOffset) * Math.PI/8;
+  if (firstPaddle && secondPaddle && cameraLeft && cameraRight) {
+    // firstPaddle.rotation.x = (Math.abs(Math.abs(firstPaddle.position.z) - paddleMaxOffset)) * (Math.PI / 6);
+    firstPaddle.rotation.x = Math.PI/2 + (firstPaddle.position.z / paddleMaxOffset) * Math.PI/4;
+    secondPaddle.rotation.x = Math.PI/2 + (secondPaddle.position.z / paddleMaxOffset) * Math.PI/4;
 
-      cameraLeft.position.z = (firstPaddle.position.z / paddleMaxOffset) * 0.1;
-      cameraRight.position.z = (secondPaddle.position.z / paddleMaxOffset) * 0.1;
-      cameraLeft.lookAt(0, 1, 0);
-      cameraRight.lookAt(0, 1, 0);
-      // cameraRight.position.x = 10;
+    firstPaddle.rotation.y = -Math.abs(firstPaddle.position.z / paddleMaxOffset) * Math.PI/8;
+    secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / paddleMaxOffset) * Math.PI/8;
 
-      movement(firstPaddle, secondPaddle);
-      ballMovement(scene.getObjectByName("ball"));
-      ballCollision(scene.getObjectByName("ball"), scene);
-      // scene.get
-    }
-    // secondPaddle.position.x -= 0.01;
+    cameraLeft.position.z = (firstPaddle.position.z / paddleMaxOffset) * 0.1;
+    cameraRight.position.z = (secondPaddle.position.z / paddleMaxOffset) * 0.1;
+    cameraLeft.lookAt(0, 1, 0);
+    cameraRight.lookAt(0, 1, 0);
+    // cameraRight.position.x = 10;
+
+    movement(firstPaddle, secondPaddle);
+    ballMovement(scene.getObjectByName("ball"));
+    ballCollision(scene.getObjectByName("ball"), scene, data);
+    // scene.get
+  }
+  // secondPaddle.position.x -= 0.01;
 }
 
 const setupCameras = (cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera,
@@ -446,8 +488,12 @@ const installKeyListeners = () => {
 function LocalGame({}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>();
 
+  const [scores, setScores] = useState([0, 0]);
+
   useEffect(() => {
     const { composer, cameraLeft, cameraRight, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
+
+
     fixResponsive(renderer, cameraLeft, cameraRight, canvasRef);
     loadModels(scene);
     setupCameras(cameraLeft, cameraRight, 2.2, 2);
@@ -458,11 +504,33 @@ function LocalGame({}: Props) {
 
     installKeyListeners();
 
-    animate(scene, composer, renderPixelatedPass, cameraLeft, cameraRight, canvasRef);
+    animate({
+      scene,
+      cameraLeft,
+      cameraRight,
+      renderer,
+      composer,
+      canvasRef,
+      renderPass: renderPixelatedPass,
+      setScores
+    });
   }, [])
 
   return (
-    <canvas className='w-screen h-screen' ref={canvasRef}></canvas>
+    <>
+      <div className={`fixed mt-5 w-full flex justify-center text-4xl text-background`}>
+        <div className='flex justify-center border-b-4 border-foreground bg-black'>
+          <div style={{backgroundColor: leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+            <div style={{textShadow: `0px 2px 0px #FFFFFF50`}}>{scores[0]}</div>
+          </div>
+          <div className='bg-foreground w-1'></div>
+          <div style={{backgroundColor: rightPlayerColor}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+            <div style={{textShadow: `0px 2px 0px #FFFFFF50`}}>{scores[1]}</div>
+          </div>
+        </div>
+      </div>
+      <canvas className='w-screen h-screen' ref={canvasRef}></canvas>
+    </>
   )
 }
 
