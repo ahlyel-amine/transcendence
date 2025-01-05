@@ -2,10 +2,18 @@
 import React, { MutableRefObject, useEffect, useRef } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
-import config from '../../../../tailwind.config';
+import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
 
+// Constants
 const paddleMaxOffset: number = 0.8;
-const paddleSpeed: number = 0.05;
+const paddleSpeed: number = 0.03;
+
+// Variables
+let playerLeftAxis: number = 0;
+let playerRightAxis: number = 0;
+
+// We not using y its just there lol
+let ballVelocity: THREE.Vector3 = new THREE.Vector3(0.05, 0, 0);
 
 type Props = {}
 
@@ -14,6 +22,14 @@ const loadModels = (scene: THREE.Scene) => {
     loader.load(
       "/models/Table.glb",
       (gltf) => {
+
+        gltf.scene.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+
         scene.add(gltf.scene);
       },
       (xhr) => {
@@ -27,21 +43,39 @@ const loadModels = (scene: THREE.Scene) => {
     loader.load(
       "/models/Racketta.glb",
       (gltf) => {
+
+        gltf.scene.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+
         const firstPaddle = gltf.scene;
         firstPaddle.scale.set(0.1, 0.1, 0.1);
-        firstPaddle.position.set(-1.3, 1, 0);
+        firstPaddle.position.set(-1.3, 1.1, 0);
         firstPaddle.rotateZ(Math.PI / 2);
         firstPaddle.rotateY(-Math.PI / 2);
         // axisHelper.position.set(firstPaddle.position.x, firstPaddle.position.y, firstPaddle.position.z);
         firstPaddle.name = "firstPaddle";
-        // firstPaddle.castShadow = true;
+
+        const helper = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), firstPaddle.position, 0.15, 0xff0000);
+        scene.add(helper);
+
+        // const boxHelper = new THREE.BoxHelper(firstPaddle, 0xffff00);
+        // firstPaddle.add(boxHelper);
+
+        // scene.add(boxHelper);
+
         scene.add(firstPaddle);
+        // firstPaddle.add(boxHelper);
+        // fix boxHelper scale and position
 
         // const axisHelper = new THREE.AxesHelper( 2 );
         // firstPaddle.add(axisHelper);
 
         const secondPaddle = firstPaddle.clone(true)
-        secondPaddle.position.set(1.3, 1, 0);
+        secondPaddle.position.set(1.3, 1.1, 0);
         secondPaddle.name = "secondPaddle";
         scene.add(secondPaddle);
       },
@@ -61,37 +95,106 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
       75,
       (canvasRef.current?.clientWidth / 2 ?? 1) / (canvasRef.current?.clientHeight ?? 1),
       0.1,
-      1000
+      50
     );
     const cameraRight = new THREE.PerspectiveCamera(
       75,
       (canvasRef.current?.clientWidth / 2 ?? 1) / (canvasRef.current?.clientHeight ?? 1),
       0.1,
-      1000
+      50
     );
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       canvas: canvasRef.current
     });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    // renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(canvasRef.current?.clientWidth / 2 ?? 0, canvasRef.current?.clientHeight ?? 0, false);// 
     
     // Light
-    const ambient = new THREE.AmbientLight( 0xffffff, 4 );
+    const ambient = new THREE.AmbientLight( 0xffffff, 3 );
     scene.add(ambient);
-    const pointLight = new THREE.PointLight( 0x50ff80, 25);
-    pointLight.position.set(8, 5, 0);
-    scene.add(pointLight);
 
-    const pointLight2 = new THREE.PointLight( 0x8050ff, 25);
-    pointLight2.position.set(-8, 5, 0);
+    // const directional = new THREE.DirectionalLight( 0xffffff, 10 );
+    // directional.position.set(10, 1, 0);
+    // directional.castShadow = true;
+    // directional.target.position.set(0, 10, 0);
+    // directional.shadow.camera.top = 170;
+    // directional.shadow.camera.bottom = -70;
+    // directional.shadow.camera.left = -150;
+    // directional.shadow.camera.right = 150;
+    // directional.shadow.camera.near = 25;
+    // directional.shadow.camera.far = 250;
+    // directional.shadow.bias = -0.005;
+    // scene.add(directional);
+
+    const pointLight = new THREE.PointLight( 0x50ff80, 15);
+    pointLight.castShadow = true;
+    pointLight.shadow.bias = -0.0001;
+    pointLight.position.set(2, 2, 0);
+    scene.add(pointLight);
+    // const helper = new THREE.PointLightHelper( pointLight );
+    // scene.add(helper);
+
+    const pointLight2 = new THREE.PointLight( 0x8050ff, 15);
+    pointLight2.castShadow = true;
+    pointLight2.shadow.bias = -0.0001;
+    pointLight2.position.set(-2, 2, 0);
     scene.add(pointLight2);
+
+    // Debug GUI
+    const gui = new GUI();
+
+    const group = gui.addFolder('Light');
+
+    group.add(pointLight.position, 'x', -2, 2);
+    group.add(pointLight.position, 'y', -2, 2);
+    group.add(pointLight.position, 'z', -2, 2);
+    group.add(pointLight.shadow.mapSize, 'width', 0, 1024);
+    group.add(pointLight.shadow.mapSize, 'height', 0, 1024);
+    group.add(pointLight.shadow, 'bias', -0.005, 0);
+
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.03, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xAAAAAA })
+    );
+    ball.castShadow = true;
+    ball.position.set(0, 1.2, 0);
+    ball.name = "ball";
+    scene.add(ball);
+
+    const ballGroup = gui.addFolder('Ball');
+
+    // ball controls
+    ballGroup.add(ball.position, 'x', -2, 2);
+    ballGroup.add(ball.position, 'y', -2, 2);
+    ballGroup.add(ball.position, 'z', -2, 2);
+    ballGroup.add(ball.geometry.parameters, 'radius', 0.01, 0.1).onChange((radius) => {
+      ball.geometry.dispose();
+      ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
+    });
+
+    // for (let x = -1.3; x <= 1.3; x += .05) {
+    //   let heh = new THREE.Mesh(
+    //     new THREE.SphereGeometry(0.03, 12, 12),
+    //     new THREE.MeshStandardMaterial({ color: 0xAAAAAA })
+    //   );
+    //   heh.position.set(x, 0.8 + bouncingFunc(x), 0);
+    //   scene.add(heh);
+    // }
+
+
+
+    // const helper2 = new THREE.PointLightHelper( pointLight2 );
+    // scene.add(helper2);
 
     // directional.rotateX(Math.PI / 2);
 
 
     // Pixel Effect
     const composer = new EffectComposer( renderer );
-    const renderPixelatedPass = new RenderPixelatedPass( 3, scene, cameraLeft );
+    const renderPixelatedPass = new RenderPixelatedPass( 1, scene, cameraLeft );
     renderPixelatedPass.normalEdgeStrength = 0;
     renderPixelatedPass.depthEdgeStrength = 0;
     composer.addPass( renderPixelatedPass );
@@ -149,6 +252,124 @@ const animate = (scene: THREE.Scene, composer: EffectComposer, renderPass: Rende
 }
 
 
+const movement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>) => {
+  // TODO: add delta time
+  firstPaddle.position.z += playerLeftAxis * paddleSpeed;
+  secondPaddle.position.z += -playerRightAxis * paddleSpeed;
+
+  firstPaddle.position.z = THREE.MathUtils.clamp(firstPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
+  secondPaddle.position.z = THREE.MathUtils.clamp(secondPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
+};
+
+let called = false;
+
+const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene) => {
+  const firstPaddle = scene.getObjectByName("firstPaddle");
+  const secondPaddle = scene.getObjectByName("secondPaddle");
+
+  // TODO: check if hit the paddle
+  if (Math.abs(ball.position.x) > 1.3 - 0.06) {
+
+    if (called)
+      return;
+
+    // Check if hit the paddle
+    if (ball.position.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > 0.2) {
+      called = true;
+      setTimeout(() => {
+        called = false;
+        ball.position.set(0, 1.2, 0);
+        ballVelocity.x = 0;
+        ballVelocity.z = 0;
+        setTimeout(() => {ballVelocity.x = -0.05}, 2000);
+      }, 2000);
+      return;
+    }
+    if (ball.position.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > 0.2) {
+      called = true;
+      setTimeout(() => {
+        called = false;
+        ball.position.set(0, 1.3, 0);
+        ballVelocity.x = 0;
+        ballVelocity.z = 0;
+        setTimeout(() => {ballVelocity.x = 0.05}, 2000);
+      }, 2000);
+      return;
+    }
+
+    ballVelocity.x = -ballVelocity.x;
+
+    // Velocity increase overtime
+    ballVelocity.x += Math.sign(ballVelocity.x) * 0.001;
+
+
+    let stepsCountX = 2 * 1.3 / Math.abs(ballVelocity.x);
+    let offsetToRightCorner = 0.8 - ball.position.z;
+    let offsetToLeftCorner = -0.8 - ball.position.z;
+
+    let min = Math.min(offsetToRightCorner, offsetToLeftCorner);
+    let max = Math.max(offsetToRightCorner, offsetToLeftCorner);
+
+    // const copy = new THREE.Vector3(0, 0, offsetToLeftCorner);
+    
+    // const arrHelperLeft = new THREE.ArrowHelper(copy, new THREE.Vector3(0, 0, 0), copy.length(), 0xff0000);
+    // copy.z = offsetToRightCorner;
+    // const arrHelperRight = new THREE.ArrowHelper(copy, new THREE.Vector3(0, 0, 0), copy.length(), 0x00ff00);
+
+    // ball.add(arrHelperLeft);
+    // ball.add(arrHelperRight);
+
+    // setTimeout(() => {
+    //   // Remove the arrow helper
+    //   ball.remove(arrHelperLeft);
+    //   ball.remove(arrHelperRight);
+
+    // }, 500)
+
+
+    // ball.add();
+
+    // console.log("min", min, ", max", max);
+
+    const randZ = (min + Math.random() * (max - min));
+    // console.log(randZ)
+    // const arrVec = new THREE.Vector3(ballVelocity.x * stepsCountX, 0, randZ)
+    // const randZHelper = new THREE.ArrowHelper(arrVec, new THREE.Vector3(0, 0, 0), arrVec.length(), 0x0000ff);
+
+    // ball.add(randZHelper);
+
+    // setTimeout(() => {
+    //   // Remove the arrow helper
+    //   ball.remove(randZHelper);
+
+    // }, 500)
+
+    ballVelocity.z = randZ / stepsCountX;
+
+  }
+
+};
+
+const ballMovement = (ball: THREE.Object3D<THREE.Object3DEventMap>) => {
+  ball.position.x += ballVelocity.x;
+  ball.position.z += ballVelocity.z;
+
+  // Just pure animation no gameplay lol
+  ball.position.y = 0.8 + bouncingFunc(ball.position.x);
+}
+
+const bouncingFunc = (x: number): number => {
+  let h = 0.4;
+  let bouncePoint = 0.8;
+  let sign = ballVelocity.x > 0 ? 1 : -1;
+
+  if (sign * x < bouncePoint - 1.3) {
+    return h - (h / (bouncePoint * bouncePoint)) * (x - (- sign * 1.3)) * (x - (- sign * 1.3));
+  } else {
+    bouncePoint += 2 * (1.3 - bouncePoint);
+    return h - (h / (bouncePoint * bouncePoint)) * (x - sign * 1.3) * (x - sign * 1.3);
+  }
+};
 
 const update = (scene: THREE.Scene, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera) => {
     const firstPaddle = scene.getObjectByName("firstPaddle");
@@ -159,19 +380,22 @@ const update = (scene: THREE.Scene, cameraLeft: THREE.PerspectiveCamera, cameraR
       firstPaddle.rotation.x = Math.PI/2 + (firstPaddle.position.z / paddleMaxOffset) * Math.PI/4;
       secondPaddle.rotation.x = Math.PI/2 + (secondPaddle.position.z / paddleMaxOffset) * Math.PI/4;
 
+      firstPaddle.rotation.y = -Math.abs(firstPaddle.position.z / paddleMaxOffset) * Math.PI/8;
+      secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / paddleMaxOffset) * Math.PI/8;
+
       cameraLeft.position.z = (firstPaddle.position.z / paddleMaxOffset) * 0.1;
       cameraRight.position.z = (secondPaddle.position.z / paddleMaxOffset) * 0.1;
       cameraLeft.lookAt(0, 1, 0);
       cameraRight.lookAt(0, 1, 0);
       // cameraRight.position.x = 10;
 
+      movement(firstPaddle, secondPaddle);
+      ballMovement(scene.getObjectByName("ball"));
+      ballCollision(scene.getObjectByName("ball"), scene);
       // scene.get
     }
     // secondPaddle.position.x -= 0.01;
 }
-
-
-
 
 const setupCameras = (cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera,
   far: number,
@@ -179,14 +403,45 @@ const setupCameras = (cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.Pe
 ) => {
     cameraLeft.position.x = -far;
     cameraLeft.position.y = rise;
-    cameraLeft.rotateY(-Math.PI / 2);
-    cameraLeft.rotateX(-Math.PI / 6);
 
     cameraRight.position.x = far;
     cameraRight.position.y = rise;
-    cameraRight.rotateY(Math.PI / 2);
-    cameraRight.rotateX(-Math.PI / 6);
 }
+
+const installKeyListeners = () => {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === "ArrowLeft") {
+        playerRightAxis = -1;
+      } else if (e.key === "ArrowRight") {
+        playerRightAxis = 1;
+      }
+
+      if (e.key === "a") {
+        playerLeftAxis = -1;
+      } else if (e.key === "d") {
+        playerLeftAxis = 1;
+      }
+    });
+
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === "ArrowLeft" && playerRightAxis === -1) {
+        playerRightAxis = 0;
+      }
+
+      if (e.key === "ArrowRight" && playerRightAxis === 1) {
+        playerRightAxis = 0;
+      }
+
+      if (e.key === "a" && playerLeftAxis === -1) {
+        playerLeftAxis = 0;
+      }
+
+      if (e.key === "d" && playerLeftAxis === 1) {
+        playerLeftAxis = 0;
+      }
+    });
+};
 
 function LocalGame({}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>();
@@ -201,23 +456,7 @@ function LocalGame({}: Props) {
     // axisHelper.position.set(-1, 1, paddleMaxOffset);
     // scene.add(axisHelper);
 
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === "ArrowLeft") {
-        scene.getObjectByName("secondPaddle").position.z += paddleSpeed;
-      } else if (e.key === "ArrowRight") {
-        scene.getObjectByName("secondPaddle").position.z -= paddleSpeed;
-      }
-
-      if (e.key === "a") {
-        scene.getObjectByName("firstPaddle").position.z -= paddleSpeed;
-      } else if (e.key === "d") {
-        scene.getObjectByName("firstPaddle").position.z += paddleSpeed;
-      }
-
-      scene.getObjectByName("firstPaddle").position.z = THREE.MathUtils.clamp(scene.getObjectByName("firstPaddle").position.z, -paddleMaxOffset, paddleMaxOffset);
-      scene.getObjectByName("secondPaddle").position.z = THREE.MathUtils.clamp(scene.getObjectByName("secondPaddle").position.z, -paddleMaxOffset, paddleMaxOffset);
-    });
+    installKeyListeners();
 
     animate(scene, composer, renderPixelatedPass, cameraLeft, cameraRight, canvasRef);
   }, [])
