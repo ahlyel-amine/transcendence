@@ -16,6 +16,11 @@ const rightPlayerColor: string = "#8050ff";
 // Variables
 let playerLeftAxis: number = 0;
 let playerRightAxis: number = 0;
+// let gamePaused: boolean = false;
+
+const GameState = {
+  gamePaused: false
+};
 
 // We not using y its just there lol
 let ballVelocity: THREE.Vector3 = new THREE.Vector3(ballInitialVelocity, 0, 0);
@@ -28,7 +33,8 @@ type Data = {
   composer: EffectComposer,
   canvasRef: MutableRefObject<HTMLCanvasElement>,
   renderPass: RenderPixelatedPass,
-  setScores: React.Dispatch<React.SetStateAction<number[]>>
+  setScores: React.Dispatch<React.SetStateAction<number[]>>,
+  setTimer: React.Dispatch<React.SetStateAction<number>>
 }
 
 type Props = {}
@@ -162,6 +168,8 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     // Debug GUI
     const gui = new GUI();
 
+    gui.add(GameState, 'gamePaused').name('Pause Game');
+
     const group = gui.addFolder('Light');
 
     group.add(pointLight.position, 'x', -2, 2);
@@ -283,10 +291,38 @@ const movement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPad
   secondPaddle.position.z = THREE.MathUtils.clamp(secondPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
 };
 
-let called = false;
+let ballIsOut = false;
+
+
+const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
+  if (timer <= 0) {
+    ballVelocity.x = initialVelocity;
+    setTimer(0);
+    setTimeout(() => {
+      setTimer(-1);
+    }, 1000);
+    return
+  }
+
+  setTimer(timer);
+
+  setTimeout(() => {
+    startGameTimer(initialVelocity, timer - 1, setTimer);
+  }, 1000);
+}
+
+const ResetRound = (ball: THREE.Object3D, firstPaddle: THREE.Object3D, secondPaddle: THREE.Object3D, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
+  startGameTimer(Math.sign(ball.position.x) * ballInitialVelocity, 3, setTimer);
+  ballIsOut = false;
+  ball.position.set(0, 1.2, 0);
+  firstPaddle.position.z = 0;
+  secondPaddle.position.z = 0;
+  ballVelocity.x = 0;
+  ballVelocity.z = 0;
+}
 
 const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene, data: Data) => {
-  const { setScores } = data;
+  const { setScores, setTimer } = data;
 
   const firstPaddle = scene.getObjectByName("firstPaddle");
   const secondPaddle = scene.getObjectByName("secondPaddle");
@@ -294,45 +330,39 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
   // Check if ball reached the boundries
   if (Math.abs(ball.position.x) > 1.3 - 0.1) {
 
-    if (called)
+    if (ballIsOut)
       return;
 
     // Check if it didn't hit the first paddle
     if (ball.position.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > paddleColliderWidth) {
-      called = true;
+      ballIsOut = true;
       setTimeout(() => {
-        called = false;
-        ball.position.set(0, 1.2, 0);
-        firstPaddle.position.z = 0;
-        secondPaddle.position.z = 0;
-        ballVelocity.x = 0;
-        ballVelocity.z = 0;
+        ResetRound(ball, firstPaddle, secondPaddle, setTimer);
         setScores((prev) => {
-          return [prev[0], prev[1] + 1];
+          const newArr = [prev[0], prev[1] + 1];
+          if (newArr[1] >= 11) {
+            GameState.gamePaused = true;
+            // TODO: show that the right player is the winner
+          }
+          return newArr;
         });
-        setTimeout(() => {
-          ballVelocity.x = -ballInitialVelocity;
-        }, 2000);
       }, 2000);
       return;
     }
 
     // Check if it didn't hit the second paddle
     if (ball.position.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > paddleColliderWidth) {
-      called = true;
+      ballIsOut = true;
       setTimeout(() => {
-        called = false;
-        ball.position.set(0, 1.2, 0);
-        firstPaddle.position.z = 0;
-        secondPaddle.position.z = 0;
-        ballVelocity.x = 0;
-        ballVelocity.z = 0;
+        ResetRound(ball, firstPaddle, secondPaddle, setTimer);
         setScores((prev) => {
-          return [prev[0] + 1, prev[1]];
+          const newArr = [prev[0] + 1, prev[1]];
+          if (newArr[0] >= 11) {
+            GameState.gamePaused = true;
+            // TODO: show that the left player is the winner
+          }
+          return newArr;
         });
-        setTimeout(() => {
-          ballVelocity.x = ballInitialVelocity;
-        }, 2000);
       }, 2000);
       return;
     }
@@ -412,6 +442,11 @@ const bouncingFunc = (x: number): number => {
 };
 
 const update = (data: Data) => {
+
+  if (GameState.gamePaused) {
+    return;
+  }
+
   const { scene, cameraLeft, cameraRight } = data;
 
   const firstPaddle = scene.getObjectByName("firstPaddle");
@@ -487,6 +522,7 @@ const installKeyListeners = () => {
 
 function LocalGame({}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>();
+  const [timer, setTimer] = useState(-1);
 
   const [scores, setScores] = useState([0, 0]);
 
@@ -512,7 +548,8 @@ function LocalGame({}: Props) {
       composer,
       canvasRef,
       renderPass: renderPixelatedPass,
-      setScores
+      setScores,
+      setTimer
     });
   }, [])
 
@@ -521,11 +558,18 @@ function LocalGame({}: Props) {
       <div className={`fixed mt-5 w-full flex justify-center text-4xl text-background`}>
         <div className='flex justify-center border-b-4 border-foreground bg-black'>
           <div style={{backgroundColor: leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
-            <div style={{textShadow: `0px 2px 0px #FFFFFF50`}}>{scores[0]}</div>
+            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scores[0]}</div>
           </div>
           <div className='bg-foreground w-1'></div>
           <div style={{backgroundColor: rightPlayerColor}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
-            <div style={{textShadow: `0px 2px 0px #FFFFFF50`}}>{scores[1]}</div>
+            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scores[1]}</div>
+          </div>
+        </div>
+      </div>
+      <div className='fixed w-screen h-screen flex justify-center items-center'>
+        <div>
+          <div style={{textShadow: `0px 4px 0px #FFFFFF50`}} className='text-background text-5xl'>
+            {timer < 0 ? "" : timer === 0 ? "Go!" : timer}
           </div>
         </div>
       </div>
