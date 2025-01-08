@@ -12,6 +12,7 @@ const ballInitialVelocity: number = 0.04;
 const paddleColliderWidth: number = 0.16;
 const leftPlayerColor: string = "#50ff80";
 const rightPlayerColor: string = "#8050ff";
+const timerBetweenRounds: number = 0;
 
 // Variables
 let playerLeftAxis: number = 0;
@@ -34,7 +35,9 @@ type Data = {
   canvasRef: MutableRefObject<HTMLCanvasElement>,
   renderPass: RenderPixelatedPass,
   setScores: React.Dispatch<React.SetStateAction<number[]>>,
-  setTimer: React.Dispatch<React.SetStateAction<number>>
+  setTimer: React.Dispatch<React.SetStateAction<number>>,
+  setWinner: React.Dispatch<React.SetStateAction<string>>,
+  setShowPanel: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 type Props = {}
@@ -131,7 +134,6 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     });
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.shadowMap.enabled = true;
-    // renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setSize(canvasRef.current?.clientWidth / 2 ?? 0, canvasRef.current?.clientHeight ?? 0, false);// 
     
     // Light
@@ -253,28 +255,24 @@ const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.Perspect
 }
 
 const animate = (data: Data) => {
-  const { scene, cameraLeft, cameraRight, composer, renderPass, canvasRef, setScores } = data;
+  const { cameraLeft, cameraRight, composer, renderPass, canvasRef } = data;
 
-  renderPass.camera = cameraLeft;  // Set the render pass to use camera2 for the right side
-  composer.renderer.setViewport(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
-  composer.renderer.setScissor(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
+  // Render Left half of screen
+  renderPass.camera = cameraLeft;
+  composer.renderer.setViewport(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
+  composer.renderer.setScissor(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
   composer.renderer.setScissorTest(true);
-  composer.render();  // Render the scene with the composer and camera1
+  composer.render();
 
 
-  renderPass.camera = cameraRight;  // Set the render pass to use camera2 for the right side
-  composer.renderer.setViewport(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
+  // Render Right half of screen
+  renderPass.camera = cameraRight;
+  composer.renderer.setViewport(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
+  composer.renderer.setScissor(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
   composer.renderer.setScissorTest(true);
-  composer.renderer.setScissor(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);  // Left half of the screen
-
-  composer.render();  // Render the scene with the composer and camera1
+  composer.render();
 
   update(data);
-
-  // Render the right side (camera2) with viewport adjustment
-  // composer.renderer.setViewport(window.innerWidth / 2, 0, window.innerWidth / 2, window.innerHeight);  // Right half
-  // renderPass.camera = cameraRight;  // Set the render pass to use camera2 for the right side
-  // composer.render();  // Render the scene with camera2
 
   requestAnimationFrame(() => {
     animate(data);
@@ -282,7 +280,7 @@ const animate = (data: Data) => {
 }
 
 
-const movement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>) => {
+const playerMovement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>) => {
   // TODO: add delta time
   firstPaddle.position.z += playerLeftAxis * paddleSpeed;
   secondPaddle.position.z += -playerRightAxis * paddleSpeed;
@@ -293,10 +291,10 @@ const movement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPad
 
 let ballIsOut = false;
 
-
 const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
   if (timer <= 0) {
     ballVelocity.x = initialVelocity;
+    console.log(ballVelocity);
     setTimer(0);
     setTimeout(() => {
       setTimer(-1);
@@ -312,17 +310,28 @@ const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.
 }
 
 const ResetRound = (ball: THREE.Object3D, firstPaddle: THREE.Object3D, secondPaddle: THREE.Object3D, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
-  startGameTimer(Math.sign(ball.position.x) * ballInitialVelocity, 3, setTimer);
+  const nextThrowDir = ball.position.x >= 0 ? 1 : -1;
   ballIsOut = false;
   ball.position.set(0, 1.2, 0);
   firstPaddle.position.z = 0;
   secondPaddle.position.z = 0;
   ballVelocity.x = 0;
   ballVelocity.z = 0;
+
+  startGameTimer(nextThrowDir * ballInitialVelocity, timerBetweenRounds, setTimer);
+}
+
+const declareWinner = (scores: number[], setWinner: React.Dispatch<React.SetStateAction<string>>, setShowPanel: React.Dispatch<React.SetStateAction<boolean>>) => {
+  if (scores[0] >= 11) {
+    setWinner("Left Player");
+  } else {
+    setWinner("Right Player");
+  }
+  setShowPanel(true);
 }
 
 const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene, data: Data) => {
-  const { setScores, setTimer } = data;
+  const { setScores, setTimer, setWinner, setShowPanel } = data;
 
   const firstPaddle = scene.getObjectByName("firstPaddle");
   const secondPaddle = scene.getObjectByName("secondPaddle");
@@ -342,7 +351,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
           const newArr = [prev[0], prev[1] + 1];
           if (newArr[1] >= 11) {
             GameState.gamePaused = true;
-            // TODO: show that the right player is the winner
+            declareWinner(newArr, setWinner, setShowPanel);
           }
           return newArr;
         });
@@ -359,7 +368,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
           const newArr = [prev[0] + 1, prev[1]];
           if (newArr[0] >= 11) {
             GameState.gamePaused = true;
-            // TODO: show that the left player is the winner
+            declareWinner(newArr, setWinner, setShowPanel);
           }
           return newArr;
         });
@@ -371,7 +380,6 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
 
     // Velocity increase overtime
     ballVelocity.x += Math.sign(ballVelocity.x) * 0.001;
-
 
     let stepsCountX = 2 * 1.3 / Math.abs(ballVelocity.x);
     let offsetToRightCorner = 0.8 - ball.position.z;
@@ -421,6 +429,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
 };
 
 const ballMovement = (ball: THREE.Object3D<THREE.Object3DEventMap>) => {
+  // console.log("ballVelocity", ballVelocity);
   ball.position.x += ballVelocity.x;
   ball.position.z += ballVelocity.z;
 
@@ -451,27 +460,27 @@ const update = (data: Data) => {
 
   const firstPaddle = scene.getObjectByName("firstPaddle");
   const secondPaddle = scene.getObjectByName("secondPaddle");
+  const ball = scene.getObjectByName("ball");
 
-  if (firstPaddle && secondPaddle && cameraLeft && cameraRight) {
-    // firstPaddle.rotation.x = (Math.abs(Math.abs(firstPaddle.position.z) - paddleMaxOffset)) * (Math.PI / 6);
+  if (ball && firstPaddle && secondPaddle && cameraLeft && cameraRight) {
+
+    // Paddle animation
     firstPaddle.rotation.x = Math.PI/2 + (firstPaddle.position.z / paddleMaxOffset) * Math.PI/4;
     secondPaddle.rotation.x = Math.PI/2 + (secondPaddle.position.z / paddleMaxOffset) * Math.PI/4;
 
     firstPaddle.rotation.y = -Math.abs(firstPaddle.position.z / paddleMaxOffset) * Math.PI/8;
     secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / paddleMaxOffset) * Math.PI/8;
 
+    // Camera animation
     cameraLeft.position.z = (firstPaddle.position.z / paddleMaxOffset) * 0.1;
     cameraRight.position.z = (secondPaddle.position.z / paddleMaxOffset) * 0.1;
     cameraLeft.lookAt(0, 1, 0);
     cameraRight.lookAt(0, 1, 0);
-    // cameraRight.position.x = 10;
 
-    movement(firstPaddle, secondPaddle);
-    ballMovement(scene.getObjectByName("ball"));
-    ballCollision(scene.getObjectByName("ball"), scene, data);
-    // scene.get
+    playerMovement(firstPaddle, secondPaddle);
+    ballMovement(ball);
+    ballCollision(ball, scene, data);
   }
-  // secondPaddle.position.x -= 0.01;
 }
 
 const setupCameras = (cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera,
@@ -520,27 +529,39 @@ const installKeyListeners = () => {
     });
 };
 
+const restartGame = (data: Data) => {
+  const { setScores, setTimer, setWinner, setShowPanel } = data;
+  setScores([0, 0]);
+  setTimer(-1);
+  setWinner("");
+  setShowPanel(false);
+
+  ResetRound(data.scene.getObjectByName("ball"), data.scene.getObjectByName("firstPaddle"), data.scene.getObjectByName("secondPaddle"), setTimer);
+  GameState.gamePaused = false;
+}
+
 function LocalGame({}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>();
   const [timer, setTimer] = useState(-1);
 
   const [scores, setScores] = useState([0, 0]);
 
+  const [winner, setWinner] = useState("");
+
+  const [showPanel, setShowPanel] = useState(false);
+
+  const [data, setData] = useState<Data>();
+
   useEffect(() => {
     const { composer, cameraLeft, cameraRight, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
-
 
     fixResponsive(renderer, cameraLeft, cameraRight, canvasRef);
     loadModels(scene);
     setupCameras(cameraLeft, cameraRight, 2.2, 2);
 
-    // const axisHelper = new THREE.AxesHelper( 0.5 );
-    // axisHelper.position.set(-1, 1, paddleMaxOffset);
-    // scene.add(axisHelper);
-
     installKeyListeners();
 
-    animate({
+    let dataTemp = ({
       scene,
       cameraLeft,
       cameraRight,
@@ -549,8 +570,14 @@ function LocalGame({}: Props) {
       canvasRef,
       renderPass: renderPixelatedPass,
       setScores,
-      setTimer
+      setTimer,
+      setWinner,
+      setShowPanel
     });
+
+    setData(dataTemp);
+
+    animate(dataTemp);
   }, [])
 
   return (
@@ -572,6 +599,17 @@ function LocalGame({}: Props) {
             {timer < 0 ? "" : timer === 0 ? "Go!" : timer}
           </div>
         </div>
+      </div>
+      <div className='fixed w-screen h-screen flex justify-center items-center'>
+        {showPanel && 
+          <div className='shadow-toplightPx border-b-[5px] border-black/50 w-80 h-96 bg-blue text-foreground text-4xl flex flex-col gap-10 justify-center items-center'>
+            <div className='flex flex-col justify-around items-center'>
+              <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{winner}</div>
+              <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>Wins !</div>
+            </div>
+            <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='text-2xl' onClick={() => restartGame(data)}>Play again</button>
+          </div>
+        }
       </div>
       <canvas className='w-screen h-screen' ref={canvasRef}></canvas>
     </>

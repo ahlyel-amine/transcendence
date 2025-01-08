@@ -21,6 +21,8 @@ const config: Config = {
       },
       boxShadow: {
         "toplight": "inset 0 1em rgba(255, 255, 255, 0.5)",
+        "toplightPx": "inset 0 5px rgba(255, 255, 255, 0.5)",
+        "bottomPx": "0 5px rgba(255, 255, 255, 0.5)"
       },
       fontFamily: {
         "geist-sans": "var(--font-geist-sans)",
