@@ -12,12 +12,11 @@ const ballInitialVelocity: number = 0.04;
 const paddleColliderWidth: number = 0.16;
 const leftPlayerColor: string = "#50ff80";
 const rightPlayerColor: string = "#8050ff";
-const timerBetweenRounds: number = 0;
+const timerBetweenRounds: number = 3;
 
 // Variables
 let playerLeftAxis: number = 0;
 let playerRightAxis: number = 0;
-// let gamePaused: boolean = false;
 
 const GameState = {
   gamePaused: false
@@ -42,75 +41,42 @@ type Data = {
 
 type Props = {}
 
-const loadModels = (scene: THREE.Scene) => {
+const loadModels = async (scene: THREE.Scene) => {
     const loader = new GLTFLoader();
-    loader.load(
-      "/models/Table.glb",
-      (gltf) => {
+    const tableScene = await loader.loadAsync("/models/Table.glb");
 
-        gltf.scene.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
-
-        scene.add(gltf.scene);
-      },
-      (xhr) => {
-        console.log(`Model ${Math.round((xhr.loaded / xhr.total) * 100)}% loaded`);
-      },
-      (error) => {
-        console.error("An error occurred while loading the model:", error);
+    tableScene.scene.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
       }
-    );
+    });
 
-    loader.load(
-      "/models/Racketta.glb",
-      (gltf) => {
+    scene.add(tableScene.scene);
 
-        gltf.scene.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-          }
-        });
+    const rackettaScene = await loader.loadAsync("/models/Racketta.glb");
 
-        const firstPaddle = gltf.scene;
-        firstPaddle.scale.set(0.1, 0.1, 0.1);
-        firstPaddle.position.set(-1.3, 1.1, 0);
-        firstPaddle.rotateZ(Math.PI / 2);
-        firstPaddle.rotateY(-Math.PI / 2);
-        // axisHelper.position.set(firstPaddle.position.x, firstPaddle.position.y, firstPaddle.position.z);
-        firstPaddle.name = "firstPaddle";
-
-        // const helper = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), firstPaddle.position, 0.15, 0xff0000);
-        // scene.add(helper);
-
-        // const boxHelper = new THREE.BoxHelper(firstPaddle, 0xffff00);
-        // firstPaddle.add(boxHelper);
-
-        // scene.add(boxHelper);
-
-        scene.add(firstPaddle);
-        // firstPaddle.add(boxHelper);
-        // fix boxHelper scale and position
-
-        // const axisHelper = new THREE.AxesHelper( 2 );
-        // firstPaddle.add(axisHelper);
-
-        const secondPaddle = firstPaddle.clone(true)
-        secondPaddle.position.set(1.3, 1.1, 0);
-        secondPaddle.name = "secondPaddle";
-        scene.add(secondPaddle);
-      },
-      (xhr) => {
-        console.log(`Model ${Math.round((xhr.loaded / xhr.total) * 100)}% loaded`);
-      },
-      (error) => {
-        console.error("An error occurred while loading the model:", error);
+    rackettaScene.scene.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
       }
-    );
+    });
+
+    const firstPaddle = rackettaScene.scene;
+    firstPaddle.scale.set(0.1, 0.1, 0.1);
+    firstPaddle.position.set(-1.3, 1.1, 0);
+    firstPaddle.rotateZ(Math.PI / 2);
+    firstPaddle.rotateY(-Math.PI / 2);
+    firstPaddle.name = "firstPaddle";
+
+    scene.add(firstPaddle);
+
+    const secondPaddle = firstPaddle.clone(true)
+    secondPaddle.position.set(1.3, 1.1, 0);
+    secondPaddle.name = "secondPaddle";
+    scene.add(secondPaddle);
+
 }
 
 const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
@@ -556,7 +522,7 @@ function LocalGame({}: Props) {
     const { composer, cameraLeft, cameraRight, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
 
     fixResponsive(renderer, cameraLeft, cameraRight, canvasRef);
-    loadModels(scene);
+
     setupCameras(cameraLeft, cameraRight, 2.2, 2);
 
     installKeyListeners();
@@ -575,9 +541,14 @@ function LocalGame({}: Props) {
       setShowPanel
     });
 
-    setData(dataTemp);
+    loadModels(scene).then(() => {
 
-    animate(dataTemp);
+      setData(dataTemp);
+      ResetRound(scene.getObjectByName("ball"), scene.getObjectByName("firstPaddle"), scene.getObjectByName("secondPaddle"), setTimer);
+      animate(dataTemp);
+
+    });
+
   }, [])
 
   return (
