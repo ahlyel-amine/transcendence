@@ -4,15 +4,27 @@ import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
 import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
+import { deltaTime } from 'three/webgpu';
 
 // Constants
-const paddleMaxOffset: number = 0.8;
-const paddleSpeed: number = 0.03;
-const ballInitialVelocity: number = 0.04;
-const paddleColliderWidth: number = 0.16;
-const leftPlayerColor: string = "#50ff80";
-const rightPlayerColor: string = "#8050ff";
-const timerBetweenRounds: number = 3;
+
+const config = {
+  paddleMaxOffset: 0.8,
+  paddleSpeed: 1.2,
+  ballInitialVelocity: 1.8,
+  paddleColliderWidth: 0.16,
+  leftPlayerColor: "#50ff80",
+  rightPlayerColor: "#8050ff",
+  timerBetweenRounds: 3,     
+}
+
+// let { paddleMaxOffset, paddleSpeed, ballInitialVelocity, paddleColliderWidth, leftPlayerColor, rightPlayerColor, timerBetweenRounds } = config;
+
+
+// const paddleColliderWidth: number = 0.16;
+// const leftPlayerColor: string = "#50ff80";
+// const rightPlayerColor: string = "#8050ff";
+// const timerBetweenRounds: number = 3;
 
 // Variables
 let playerLeftAxis: number = 0;
@@ -23,7 +35,7 @@ const GameState = {
 };
 
 // We not using y its just there lol
-let ballVelocity: THREE.Vector3 = new THREE.Vector3(ballInitialVelocity, 0, 0);
+let ballVelocity: THREE.Vector3 = new THREE.Vector3(config.ballInitialVelocity, 0, 0);
 
 type Data = {
   scene: THREE.Scene,
@@ -36,7 +48,8 @@ type Data = {
   setScores: React.Dispatch<React.SetStateAction<number[]>>,
   setTimer: React.Dispatch<React.SetStateAction<number>>,
   setWinner: React.Dispatch<React.SetStateAction<string>>,
-  setShowPanel: React.Dispatch<React.SetStateAction<boolean>>
+  setShowPanel: React.Dispatch<React.SetStateAction<boolean>>,
+  clock: THREE.Clock
 }
 
 type Props = {}
@@ -119,18 +132,18 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     // directional.shadow.bias = -0.005;
     // scene.add(directional);
 
-    const pointLight = new THREE.PointLight( leftPlayerColor, 15);
+    const pointLight = new THREE.PointLight( config.leftPlayerColor, 15);
     pointLight.castShadow = true;
     pointLight.shadow.bias = -0.0001;
-    pointLight.position.set(2, 2, 0);
+    pointLight.position.set(1, 2, 0);
     scene.add(pointLight);
     // const helper = new THREE.PointLightHelper( pointLight );
     // scene.add(helper);
 
-    const pointLight2 = new THREE.PointLight( rightPlayerColor, 15);
+    const pointLight2 = new THREE.PointLight( config.rightPlayerColor, 15);
     pointLight2.castShadow = true;
     pointLight2.shadow.bias = -0.0001;
-    pointLight2.position.set(-2, 2, 0);
+    pointLight2.position.set(-1, 2, 0);
     scene.add(pointLight2);
 
     // Debug GUI
@@ -138,21 +151,43 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
 
     gui.add(GameState, 'gamePaused').name('Pause Game');
 
-    const group = gui.addFolder('Light');
+    const configGroup = gui.addFolder('Config');
 
-    group.add(pointLight.position, 'x', -2, 2);
-    group.add(pointLight.position, 'y', -2, 2);
-    group.add(pointLight.position, 'z', -2, 2);
-    group.add(pointLight.shadow.mapSize, 'width', 0, 1024);
-    group.add(pointLight.shadow.mapSize, 'height', 0, 1024);
-    group.add(pointLight.shadow, 'bias', -0.005, 0);
+    // configGroup.add(config, 'paddleMaxOffset', 0.1, 1);
+    configGroup.add(config, 'paddleSpeed', 1, 2);
+    configGroup.add(config, 'ballInitialVelocity', 1, 2);
+    // configGroup.add(config, 'paddleColliderWidth', 0.01, 0.2);
+    configGroup.addColor(config, 'leftPlayerColor').onChange((val) => {
+      pointLight.color.set(val);
+    });
+
+    configGroup.addColor(config, 'rightPlayerColor').onChange((val) => {
+      pointLight2.color.set(val);
+    });
+    configGroup.add(config, 'timerBetweenRounds', 1, 10,1);
+
+
+    const lightGroup = gui.addFolder('Light');
+
+    lightGroup.add(pointLight.position, 'x', -2, 2).onChange((val) => {
+      pointLight2.position.x = -val;
+    });
+    lightGroup.add(pointLight.position, 'y', -2, 2).onChange((val) => {
+      pointLight2.position.y = val;
+    });
+    lightGroup.add(pointLight.position, 'z', -2, 2).onChange((val) => {
+      pointLight2.position.z = val;
+    });
+    // lightGroup.add(pointLight.shadow.mapSize, 'width', 0, 1024);
+    // lightGroup.add(pointLight.shadow.mapSize, 'height', 0, 1024);
+    // lightGroup.add(pointLight.shadow, 'bias', -0.005, 0);
 
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.03, 12, 12),
       new THREE.MeshStandardMaterial({
         color: 0xAAAAAA,
-        emissive: 0xAAAAAA,
-        emissiveIntensity: 1
+        emissive: 0xFFFFFF,
+        emissiveIntensity: 0.25
       })
     );
     ball.castShadow = true;
@@ -182,8 +217,9 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
 
 
 
-    // const helper2 = new THREE.PointLightHelper( pointLight2 );
-    // scene.add(helper2);
+    const helper1 = new THREE.PointLightHelper( pointLight, 0.1 );
+    const helper2 = new THREE.PointLightHelper( pointLight2, 0.1 );
+    scene.add(helper1,helper2);
 
     // directional.rotateX(Math.PI / 2);
 
@@ -191,6 +227,29 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     // Pixel Effect
     const composer = new EffectComposer( renderer );
     const renderPixelatedPass = new RenderPixelatedPass( 1, scene, cameraLeft );
+
+    gui.add(renderPixelatedPass, 'pixelSize', 1, 16, 1).name('Pixel Size').onChange((val) => {
+      renderPixelatedPass.setPixelSize(val);
+    });
+
+    const saveBool = {value: false};
+    gui.add(saveBool, 'value').name('Save Data').onChange((val) => {
+      if (val) {
+        const newConf = gui.save();
+        const newConfStr = JSON.stringify(newConf);
+
+        // download json
+        const a = document.createElement('a');
+        const file = new Blob([newConfStr], {type: 'application/json'});
+        a.href = URL.createObjectURL(file);
+        a.download = 'config.json';
+        a.click();
+        a.remove();
+
+        saveBool.value = false;
+      }
+    })
+
     renderPixelatedPass.normalEdgeStrength = 0;
     renderPixelatedPass.depthEdgeStrength = 0;
     composer.addPass( renderPixelatedPass );
@@ -221,7 +280,10 @@ const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.Perspect
 }
 
 const animate = (data: Data) => {
-  const { cameraLeft, cameraRight, composer, renderPass, canvasRef } = data;
+  const { cameraLeft, cameraRight, composer, renderPass, canvasRef, clock } = data;
+
+  const deltaTime = clock.getDelta();
+
 
   // Render Left half of screen
   renderPass.camera = cameraLeft;
@@ -238,7 +300,7 @@ const animate = (data: Data) => {
   composer.renderer.setScissorTest(true);
   composer.render();
 
-  update(data);
+  update(data, deltaTime);
 
   requestAnimationFrame(() => {
     animate(data);
@@ -246,10 +308,11 @@ const animate = (data: Data) => {
 }
 
 
-const playerMovement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>) => {
-  // TODO: add delta time
-  firstPaddle.position.z += playerLeftAxis * paddleSpeed;
-  secondPaddle.position.z += -playerRightAxis * paddleSpeed;
+const playerMovement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>, deltaTime: number) => {
+  const { paddleSpeed, paddleMaxOffset } = config;
+
+  firstPaddle.position.z += playerLeftAxis * paddleSpeed * deltaTime;
+  secondPaddle.position.z += -playerRightAxis * paddleSpeed * deltaTime;
 
   firstPaddle.position.z = THREE.MathUtils.clamp(firstPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
   secondPaddle.position.z = THREE.MathUtils.clamp(secondPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
@@ -276,6 +339,8 @@ const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.
 }
 
 const ResetRound = (ball: THREE.Object3D, firstPaddle: THREE.Object3D, secondPaddle: THREE.Object3D, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
+  const { ballInitialVelocity, timerBetweenRounds } = config;
+
   const nextThrowDir = ball.position.x >= 0 ? 1 : -1;
   ballIsOut = false;
   ball.position.set(0, 1.2, 0);
@@ -309,7 +374,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
       return;
 
     // Check if it didn't hit the first paddle
-    if (ball.position.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > paddleColliderWidth) {
+    if (ballVelocity.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > config.paddleColliderWidth) {
       ballIsOut = true;
       setTimeout(() => {
         ResetRound(ball, firstPaddle, secondPaddle, setTimer);
@@ -326,7 +391,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     }
 
     // Check if it didn't hit the second paddle
-    if (ball.position.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > paddleColliderWidth) {
+    if (ballVelocity.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > config.paddleColliderWidth) {
       ballIsOut = true;
       setTimeout(() => {
         ResetRound(ball, firstPaddle, secondPaddle, setTimer);
@@ -345,7 +410,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     ballVelocity.x = -ballVelocity.x;
 
     // Velocity increase overtime
-    ballVelocity.x += Math.sign(ballVelocity.x) * 0.001;
+    ballVelocity.x += Math.sign(ballVelocity.x) * 0.01;
 
     let stepsCountX = 2 * 1.3 / Math.abs(ballVelocity.x);
     let offsetToRightCorner = 0.8 - ball.position.z;
@@ -394,10 +459,9 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
 
 };
 
-const ballMovement = (ball: THREE.Object3D<THREE.Object3DEventMap>) => {
-  // console.log("ballVelocity", ballVelocity);
-  ball.position.x += ballVelocity.x;
-  ball.position.z += ballVelocity.z;
+const ballMovement = (ball: THREE.Object3D<THREE.Object3DEventMap>, deltaTime: number) => {
+  ball.position.x += ballVelocity.x * deltaTime;
+  ball.position.z += ballVelocity.z * deltaTime;
 
   // Just pure animation no gameplay lol
   ball.position.y = 0.8 + bouncingFunc(ball.position.x);
@@ -416,7 +480,7 @@ const bouncingFunc = (x: number): number => {
   }
 };
 
-const update = (data: Data) => {
+const update = (data: Data, deltaTime: number) => {
 
   if (GameState.gamePaused) {
     return;
@@ -431,20 +495,20 @@ const update = (data: Data) => {
   if (ball && firstPaddle && secondPaddle && cameraLeft && cameraRight) {
 
     // Paddle animation
-    firstPaddle.rotation.x = Math.PI/2 + (firstPaddle.position.z / paddleMaxOffset) * Math.PI/4;
-    secondPaddle.rotation.x = Math.PI/2 + (secondPaddle.position.z / paddleMaxOffset) * Math.PI/4;
+    firstPaddle.rotation.x = Math.PI/2 + (firstPaddle.position.z / config.paddleMaxOffset) * Math.PI/4;
+    secondPaddle.rotation.x = Math.PI/2 + (secondPaddle.position.z / config.paddleMaxOffset) * Math.PI/4;
 
-    firstPaddle.rotation.y = -Math.abs(firstPaddle.position.z / paddleMaxOffset) * Math.PI/8;
-    secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / paddleMaxOffset) * Math.PI/8;
+    firstPaddle.rotation.y = -Math.abs(firstPaddle.position.z / config.paddleMaxOffset) * Math.PI/8;
+    secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / config.paddleMaxOffset) * Math.PI/8;
 
     // Camera animation
-    cameraLeft.position.z = (firstPaddle.position.z / paddleMaxOffset) * 0.1;
-    cameraRight.position.z = (secondPaddle.position.z / paddleMaxOffset) * 0.1;
+    cameraLeft.position.z = (firstPaddle.position.z / config.paddleMaxOffset) * 0.1;
+    cameraRight.position.z = (secondPaddle.position.z / config.paddleMaxOffset) * 0.1;
     cameraLeft.lookAt(0, 1, 0);
     cameraRight.lookAt(0, 1, 0);
 
-    playerMovement(firstPaddle, secondPaddle);
-    ballMovement(ball);
+    playerMovement(firstPaddle, secondPaddle, deltaTime);
+    ballMovement(ball, deltaTime);
     ballCollision(ball, scene, data);
   }
 }
@@ -501,9 +565,9 @@ const restartGame = (data: Data) => {
   setTimer(-1);
   setWinner("");
   setShowPanel(false);
+  GameState.gamePaused = false;
 
   ResetRound(data.scene.getObjectByName("ball"), data.scene.getObjectByName("firstPaddle"), data.scene.getObjectByName("secondPaddle"), setTimer);
-  GameState.gamePaused = false;
 }
 
 function LocalGame({}: Props) {
@@ -517,6 +581,8 @@ function LocalGame({}: Props) {
   const [showPanel, setShowPanel] = useState(false);
 
   const [data, setData] = useState<Data>();
+
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const { composer, cameraLeft, cameraRight, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
@@ -538,32 +604,47 @@ function LocalGame({}: Props) {
       setScores,
       setTimer,
       setWinner,
-      setShowPanel
+      setShowPanel,
+      clock: new THREE.Clock()
     });
 
-    loadModels(scene).then(() => {
+    const clock = new THREE.Clock();
 
+    loadModels(scene).then(() => {
+      setLoading(false);
       setData(dataTemp);
       ResetRound(scene.getObjectByName("ball"), scene.getObjectByName("firstPaddle"), scene.getObjectByName("secondPaddle"), setTimer);
-      animate(dataTemp);
 
+      clock.start();
+
+      animate(dataTemp);
     });
 
   }, [])
 
   return (
     <>
+      {/* Loading Screen */}
+      {loading && 
+        <div className='fixed w-screen h-screen flex justify-center items-center bg-yellow'>
+          <div style={{textShadow: `0px 4px 0px #FFFFFF50`}} className='text-5xl text-background'>Loading...</div>
+        </div>
+      }
+
+      {/* Score */}
       <div className={`fixed mt-5 w-full flex justify-center text-4xl text-background`}>
         <div className='flex justify-center border-b-4 border-foreground bg-black'>
-          <div style={{backgroundColor: leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+          <div style={{backgroundColor: config.leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
             <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scores[0]}</div>
           </div>
           <div className='bg-foreground w-1'></div>
-          <div style={{backgroundColor: rightPlayerColor}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+          <div style={{backgroundColor: config.rightPlayerColor}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
             <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scores[1]}</div>
           </div>
         </div>
       </div>
+
+      {/* Round Timer */}
       <div className='fixed w-screen h-screen flex justify-center items-center'>
         <div>
           <div style={{textShadow: `0px 4px 0px #FFFFFF50`}} className='text-background text-5xl'>
@@ -571,6 +652,8 @@ function LocalGame({}: Props) {
           </div>
         </div>
       </div>
+
+      {/* Finish Panel */}
       <div className='fixed w-screen h-screen flex justify-center items-center'>
         {showPanel && 
           <div className='shadow-toplightPx border-b-[5px] border-black/50 w-80 h-96 bg-blue text-foreground text-4xl flex flex-col gap-10 justify-center items-center'>
