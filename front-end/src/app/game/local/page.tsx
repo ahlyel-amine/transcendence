@@ -408,6 +408,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     }
 
     ballVelocity.x = -ballVelocity.x;
+    ball.position.x = THREE.MathUtils.clamp(ball.position.x, -(1.3 - 0.1), (1.3 - 0.1));
 
     // Velocity increase overtime
     ballVelocity.x += Math.sign(ballVelocity.x) * 0.01;
