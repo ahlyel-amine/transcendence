@@ -7,3 +7,4 @@
 *.pyc
 *_initial.py
 /backend/.venv
+backend/.venv
