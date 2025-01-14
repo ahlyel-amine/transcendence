@@ -16,7 +16,6 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
         user_from_id = await sync_to_async(get_user_id)(user_from)
         if user_from and user_from_obj.is_authenticated:
             self.room_group_name = f"user_{user_from_id}"
-            print(self.room_group_name, user_from)
             await self.channel_layer.group_add(self.room_group_name, self.channel_name)
             await self.accept()
         else:
