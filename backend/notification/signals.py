@@ -20,9 +20,8 @@ def notify_friendship_status(sender, instance, created, **kwargs):
             title="Friendship Request",
             message=notification_message,
         )
-        
+
         channel_layer = get_channel_layer()
-        print(f"user_{instance.friend.id}")
         async_to_sync(channel_layer.group_send)(
             f"user_{instance.friend.id}",
             {
