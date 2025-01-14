@@ -12,7 +12,7 @@ class PingPongGame:
     def __init__(self):
         self.ball_position = {'x': 0, 'z': 0}
         self.ball_velocity = {'x': config['ballInitialVelocity'], 'z': 0}  # Ball speed
-        self.paddles = {'player1': {'z': 0}, 'player2': {'z': 0}}  # Y positions for paddles
+        self.paddles = {'player1': {'z': 0, 'axis': 0}, 'player2': {'z': 0, 'axis': 0}}  # Y positions for paddles
         self.scores = {'player1': 0, 'player2': 0}
         self.game_state = 'waiting'  # waiting, playing, game_over
         self.ball_is_out = False
@@ -33,6 +33,7 @@ class PingPongGame:
                 self.ball_is_out = True
                 self.scores['player2'] += 1
                 self.reset_round(1)
+                self.ball_is_out = False
                 # TODO: game over
                 return
 
@@ -41,11 +42,12 @@ class PingPongGame:
                 self.ball_is_out = True
                 self.scores['player1'] += 1
                 self.reset_round(-1)
+                self.ball_is_out = False
                 # TODO: game over
                 return
 
             self.ball_velocity['x'] = -self.ball_velocity['x']
-            self.ball_position['x'] = min((1.3 - 0.1), max(-(1.3 - 0.1), self.ball_position['x']))
+            self.ball_position['x'] = self.clamp(self.ball_position['x'], -(1.3 - 0.1), (1.3 - 0.1))
 
             # Velocity increase overtime
             self.ball_velocity['x'] += (1 if self.ball_velocity['x'] > 0 else -1) * 0.01
@@ -60,30 +62,41 @@ class PingPongGame:
             # rand_z = uniform(min_offset, max_offset)
 
             # self.ball_velocity['z'] = rand_z / steps_count_x
+    
+    def clamp(self, val, low, high):
+        if val < low:
+            return low
+        if val > high:
+            return high
+        return val
 
-    def move_paddle(self, player, direction):
+    def move_paddle(self, player, axis):
         if player not in ['player1', 'player2']:
             print('Invalid player')
             return
 
-        if player == 'player2':
-            direction *= -1
+        # if self.paddles[player]['axis']
+        self.paddles[player]['axis'] = axis
 
-        self.paddles[player]['z'] += direction * config['paddleSpeed'] * 1/60
+    def move_paddles(self):
+        if self.paddles['player1']['axis'] != 0:
+            self.paddles['player1']['z'] += self.paddles['player1']['axis'] * config['paddleSpeed'] * 1/60
+            self.paddles['player1']['z'] = self.clamp(self.paddles['player1']['z'], -config['paddleMaxOffset'], config['paddleMaxOffset'])
 
-        if self.paddles[player]['z'] > config['paddleMaxOffset']:
-            self.paddles[player]['z'] = config['paddleMaxOffset']
-        if self.paddles[player]['z'] < -config['paddleMaxOffset']:
-            self.paddles[player]['z'] = -config['paddleMaxOffset']
+        if self.paddles['player2']['axis'] != 0:
+            self.paddles['player2']['z'] += self.paddles['player2']['axis'] * config['paddleSpeed'] * 1/60
+            self.paddles['player2']['z'] = self.clamp(self.paddles['player2']['z'], -config['paddleMaxOffset'], config['paddleMaxOffset'])
+
 
     def update(self):
 
+        self.move_paddles()
         self.ball_movement()
-
         self.ball_collision()
 
     def reset_round(self, sign):
         """Reset the ball to the center after a point is scored."""
         self.ball_position = {'x': 0, 'z': 0}
         self.ball_velocity = {'x': sign * config['ballInitialVelocity'], 'z': 0}
-        self.paddles = {'player1': {'z': 0}, 'player2': {'z': 0}}
+        self.paddles['player1']['z'] = 0
+        self.paddles['player2']['z'] = 0

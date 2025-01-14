@@ -44,11 +44,11 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         if action == 'move_paddle':
             # TODO: get user_id from self and figure out which player is moving the paddle
-            player = data.get('player')
-            direction = data.get('direction')
+            player = 'player1'
+            axis = data.get('axis')
 
-            if player and direction in [-1, 1]:
-                self.game.move_paddle(player, direction)
+            if player and axis in [-1, 0, 1]:
+                self.game.move_paddle(player, axis)
 
     async def game_loop(self):
         print("Game loop started")
@@ -60,12 +60,13 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
             await self.send_game_state()
 
-            await asyncio.sleep(1)
+            await asyncio.sleep(1/60)
 
     async def send_game_state(self):
         """Sends the current game state to the clients."""
         game_state = {
             'ball_position': self.game.ball_position,
+            'ball_velocity': self.game.ball_velocity,
             'paddles': self.game.paddles,
             'scores': self.game.scores,
         }
