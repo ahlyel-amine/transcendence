@@ -1,5 +1,5 @@
 "use client"
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
@@ -557,6 +557,8 @@ function RemoteGame({}: Props) {
 
   const { id } = useParams<{id: string}>();
 
+  const user_id = useSearchParams().get("user_id");
+
   const [connected, setConnected] = useState(false);
 
   const socketRef = useRef<WebSocket>(null);
@@ -582,23 +584,27 @@ function RemoteGame({}: Props) {
 
     ws.onmessage = (msg) => {
       const data = JSON.parse(msg.data)
+      // console.log("Received data: ", data);
       const game_state = data.game_state;
-      const ball = game_data.scene.getObjectByName("ball");
-      const firstPaddle = game_data.scene.getObjectByName("firstPaddle");
-      const secondPaddle = game_data.scene.getObjectByName("secondPaddle");
+      if (game_state) {
+        const ball = game_data.scene.getObjectByName("ball");
+        const firstPaddle = game_data.scene.getObjectByName("firstPaddle");
+        const secondPaddle = game_data.scene.getObjectByName("secondPaddle");
 
-      firstPaddle.position.z = game_state.paddles['player1'].z;
-      secondPaddle.position.z = game_state.paddles['player2'].z;
-      
-      ballVelocity.x = game_state.ball_velocity.x;
-      ballVelocity.z = game_state.ball_velocity.z;
+        firstPaddle.position.z = game_state.paddles['player1'].z;
+        secondPaddle.position.z = game_state.paddles['player2'].z;
+        
+        ballVelocity.x = game_state.ball_velocity.x;
+        ballVelocity.z = game_state.ball_velocity.z;
 
-      // game_data
-      // game_data.setScores()
-
-      ball.position.x = game_state.ball_position.x;
-      ball.position.y = 0.8 + bouncingFunc(game_state.ball_position.x);
-      ball.position.z = game_state.ball_position.z;
+        ball.position.x = game_state.ball_position.x;
+        ball.position.y = 0.8 + bouncingFunc(game_state.ball_position.x);
+        ball.position.z = game_state.ball_position.z;
+      }
+      const scores = data.scores;
+      if (scores) {
+        setScores([scores['player1'], scores['player2']]);
+      }
     }
 
     ws.onclose = () => {
@@ -642,7 +648,7 @@ function RemoteGame({}: Props) {
       setLoading(false);
       setData(dataTemp);
 
-      socketRef.current = new WebSocket("ws://" + window.location.hostname + ":8000/ws/game/");
+      socketRef.current = new WebSocket("ws://" + window.location.hostname + ":8000/ws/game/?user_id=" + user_id);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners(socketRef.current);
 

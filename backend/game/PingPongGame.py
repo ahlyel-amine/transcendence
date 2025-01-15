@@ -9,13 +9,16 @@ config = {
 }
 
 class PingPongGame:
-    def __init__(self):
+    def __init__(self, player1_id, player2_id):
         self.ball_position = {'x': 0, 'z': 0}
         self.ball_velocity = {'x': config['ballInitialVelocity'], 'z': 0}  # Ball speed
         self.paddles = {'player1': {'z': 0, 'axis': 0}, 'player2': {'z': 0, 'axis': 0}}  # Y positions for paddles
         self.scores = {'player1': 0, 'player2': 0}
         self.game_state = 'waiting'  # waiting, playing, game_over
         self.ball_is_out = False
+        self.player1_id = player1_id
+        self.player2_id = player2_id
+        self.id_to_player = {player1_id: 'player1', player2_id: 'player2'}
 
     def ball_movement(self):
         self.ball_position['x'] += self.ball_velocity['x'] / 60
