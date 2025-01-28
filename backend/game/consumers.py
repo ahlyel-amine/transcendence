@@ -3,57 +3,126 @@ import asyncio
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .PingPongGame import PingPongGame
 from datetime import datetime
+from asyncio import Queue
+# from uuid import uuid4
+from .models import Game
+from asgiref.sync import sync_to_async
+from channels.db import database_sync_to_async
 
-# games = []
-players = []
+games = {}
 
 class GameConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
-        self.user_id = self.scope["query_string"].decode("utf-8").split("=")[1]
-        print(self.user_id)
+        # TODO: change this with user from auth context
+        self.user_id = int(self.scope["query_string"].decode("utf-8").split("=")[1])
         if not self.user_id:
             await self.close()
             return
+        # self.user_id = self.scope["user"].id
 
-        self.room_name = "game"
+        self.game_id = self.scope["url_route"]["kwargs"]["game_id"]
+        if not self.user_id or not self.game_id:
+            await self.close()
+            return
+
+        print("User with id = ", self.user_id, " trying to connect to game with id = ", self.game_id)
+
+        game = await sync_to_async(Game.objects.get)(id=self.game_id)
+
+        # Game not found
+        if not game:
+            print("Game not found")
+            await self.close(403)
+            return
+
+        # Game already finished
+        if game.is_finished:
+            print("Game already finished")
+            # Maybe show the game result
+            await self.close()
+            return
+
+        # User is not part of the game (Maybe handle spectators)
+        if game.player_1_id != self.user_id and game.player_2_id != self.user_id:
+            print("User is not part of the game")
+            await self.close(403)
+            return
+
+        self.room_name = "game_" + self.game_id
         self.room_group_name = f"game_{self.room_name}"
-        print("Connected to game")
+
+        await self.accept()
+
         await self.channel_layer.group_add(
             self.room_group_name,
             self.channel_name
         )
 
-        # just tests
-        players.append(self)
-        print("Players: ", len(players))
+        print(f"User {self.user_id} connected to game")
 
-        if len(players) != 2:
-            self.game_message({"message": "Waiting for another player"})
-            return await self.accept()
+        # Check if in memory game doesn't exist
+        if not games.get(self.game_id):
+            self.game = PingPongGame(game.player_1_id, game.player_2_id, self.send_timer, self.announce_winner)
+            self.game.set_player_state(self.user_id, True);
+            games[self.game_id] = self.game
+            print(f"On user {self.user_id} creating game {self.game_id}")
+            await self.game_message({"message": "Waiting for the player"})
+            await self.send_which_player()
+            return
 
-        if len(players) >= 2:
-            player1 = players.pop()
-            player2 = players.pop()
-            self.game = PingPongGame(player1.user_id, player2.user_id)
-            player2.game = self.game
-            self.running = True
-            await self.accept()
+
+        self.game = games[self.game_id]
+        self.game.set_player_state(self.user_id, True);
+        await self.send_which_player()
+
+        # Check if the game is already running
+        if self.game.game_state == "playing":
+            await self.send_scores()
+            return
+
+        if self.game.player_state["player1"] and self.game.player_state["player2"]:
+            self.game.game_state = "playing"
             asyncio.create_task(self.game_loop())
+        else:
+            # print("Unexpected O_o")
+            return await self.close()
+
+        # just tests...
+        # players.append(self)
+        # print("Players: ", len(players))
+
+        # if len(players) != 2:
+        #     self.game_message({"message": "Waiting for another player"})
+        #     return await self.accept()
+
+        # if len(players) >= 2:
+        #     player1 = players.pop()
+        #     player2 = players.pop()
+        #     self.game = PingPongGame(player1.user_id, player2.user_id)
+        #     player2.game = self.game
+        #     await self.accept()
+        #     asyncio.create_task(self.game_loop())
 
         # self.game = PingPongGame()
         # games.append(self.game)
         # await self.accept()
 
-        # self.running = True
-
-
     async def disconnect(self, close_code):
         print("Disconnected from game")
-        self.running = False
-        await self.channel_layer.group_discard(
-            self.room_group_name,
-            self.channel_name
-        )
+        if hasattr(self, "game"):
+            self.game.set_player_state(self.user_id, False)
+
+            if not self.game.player_state["player1"] and not self.game.player_state["player2"]:
+                await self.channel_layer.group_discard(
+                    self.room_group_name,
+                    self.channel_name
+                )
+
+        # if hasattr(self, "room_group_name") and hasattr(self, "channel_name"):
+        #     await self.channel_layer.group_discard(
+        #         self.room_group_name,
+        #         self.channel_name
+        #     )
 
     async def receive(self, text_data):
         """Handles incoming data from the client."""
@@ -68,39 +137,61 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 self.game.move_paddle(player, axis)
 
     async def game_loop(self):
-        print("Game loop started")
+        print("Game loop started / user_id = ", self.user_id)
 
         self.old_scores = self.game.scores.copy()
 
-        while self.running:
-            # message = "Game loop message"
-
-            self.game.update()
-
-            await self.send_game_state()
-
-            await asyncio.sleep(1/60)
+        try:
+            while self.game.game_state == 'playing':
+                self.game.update()
+                await self.send_game_state()
+                await asyncio.sleep(1 / 60)
+        except asyncio.CancelledError:
+            print("Game loop was cancelled.")
+        except Exception as e:
+            print(f"Error in game loop: {e}")
+        
+        print("Game loop ended")
 
     async def send_game_state(self):
         """Sends the current game state to the clients."""
-        game_state = {
-            'ball_position': self.game.ball_position,
-            'ball_velocity': self.game.ball_velocity,
-            'paddles': self.game.paddles,
-        }
-
-        await self.channel_layer.group_send(
-            self.room_group_name,
-            {
-                'type': 'game_update',
-                'game_state': game_state,
+        try:
+            game_state = {
+                'ball_position': self.game.ball_position,
+                'ball_velocity': self.game.ball_velocity,
+                'paddles': self.game.paddles,
             }
-        )
 
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'game_update',
+                    'game_state': game_state,
+                }
+            )
 
-        if self.old_scores != self.game.scores:
-            await self.send_scores()
-            self.old_scores = self.game.scores.copy()
+            if self.old_scores != self.game.scores:
+                await self.send_scores()
+                self.old_scores = self.game.scores.copy()
+        except Exception as e:
+            print(f"Error in send_game_state: {e}")
+        
+    @database_sync_to_async
+    def announce_winner(self):
+        """Announces the winner of the game."""
+        print("Announcing winner...")
+        game = Game.objects.get(id=self.game_id)
+
+        if self.game.scores['player1'] > self.game.scores['player2']:
+            game.winner_id = self.game.player1_id
+            game.loser_id = self.game.player2_id
+        else:
+            game.winner_id = self.game.player2_id
+            game.loser_id = self.game.player1_id
+
+        game.is_finished = True
+        game.end_time = datetime.now()
+        game.save()
     
     async def send_scores(self):
         """Sends the current scores to the clients."""
@@ -112,6 +203,28 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 'scores': self.game.scores,
             }
         )
+    
+    async def send_which_player(self):
+        """Sends the player number to the clients."""
+        player = self.game.id_to_player.get(self.user_id)
+        await self.send(json.dumps({"youare": player}))
+    
+    async def send_timer(self):
+        """Sends the current timer to the clients."""
+
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'timer_update',
+                'timer': self.game.timer,
+            }
+        )
+    
+    async def timer_update(self, event):
+        """Receives the timer update from the server and sends it to the client."""
+        await self.send(json.dumps({
+            'timer': event['timer']
+        }))
 
     async def game_message(self, event):
         message = event['message']

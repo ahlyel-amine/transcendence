@@ -4,7 +4,6 @@ import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
 import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
-import { deltaTime } from 'three/webgpu';
 
 // Constants
 
@@ -497,7 +496,7 @@ const update = (data: Data, deltaTime: number) => {
     secondPaddle.rotation.y = Math.abs(secondPaddle.position.z / config.paddleMaxOffset) * Math.PI/8;
 
     // Camera animation
-    camera.position.z = (firstPaddle.position.z / config.paddleMaxOffset) * 0.1;
+    camera.position.z = ((camera.position.x < 0 ? firstPaddle : secondPaddle).position.z / config.paddleMaxOffset) * 0.1;
     // cameraRight.position.z = (secondPaddle.position.z / config.paddleMaxOffset) * 0.1;
     // cameraLeft.lookAt(0, 1, 0);
     camera.lookAt(0, 1, 0);
@@ -512,8 +511,7 @@ const setupCameras = (camera: THREE.PerspectiveCamera,
   far: number,
   rise: number
 ) => {
-  // TODO: -far for Player1 and far for Player2
-  camera.position.x = -far;
+  camera.position.x = far;
   camera.position.y = rise;
 }
 
@@ -583,10 +581,10 @@ function RemoteGame({}: Props) {
     }
 
     ws.onmessage = (msg) => {
-      const data = JSON.parse(msg.data)
+      const response = JSON.parse(msg.data)
       // console.log("Received data: ", data);
-      const game_state = data.game_state;
-      if (game_state) {
+      const game_state = response.game_state;
+      if (game_state != undefined) {
         const ball = game_data.scene.getObjectByName("ball");
         const firstPaddle = game_data.scene.getObjectByName("firstPaddle");
         const secondPaddle = game_data.scene.getObjectByName("secondPaddle");
@@ -601,9 +599,20 @@ function RemoteGame({}: Props) {
         ball.position.y = 0.8 + bouncingFunc(game_state.ball_position.x);
         ball.position.z = game_state.ball_position.z;
       }
-      const scores = data.scores;
-      if (scores) {
+      const scores = response.scores;
+      if (scores != undefined) {
         setScores([scores['player1'], scores['player2']]);
+      }
+
+      const whoami = response.youare;
+      if (whoami != undefined) {
+        const mult = whoami === "player1" ? -1 : 1;
+        setupCameras(game_data.camera, mult * 2.2, 2);
+      }
+
+      const timer = response.timer;
+      if (timer != undefined) {
+        setTimer(timer);
       }
     }
 
@@ -625,7 +634,7 @@ function RemoteGame({}: Props) {
 
     fixResponsive(renderer, camera, canvasRef);
 
-    setupCameras(camera, 2.2, 2);
+    setupCameras(camera, 0, 3.5);
 
 
     let dataTemp = ({
@@ -648,17 +657,21 @@ function RemoteGame({}: Props) {
       setLoading(false);
       setData(dataTemp);
 
-      socketRef.current = new WebSocket("ws://" + window.location.hostname + ":8000/ws/game/?user_id=" + user_id);
+      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}?user_id=${user_id}`);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners(socketRef.current);
 
       // ResetRound(scene.getObjectByName("ball"), scene.getObjectByName("firstPaddle"), scene.getObjectByName("secondPaddle"), setTimer);
-
       clock.start();
 
       animate(dataTemp);
     });
 
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.close();
+      }
+    }
   }, [])
 
   return (
@@ -685,10 +698,12 @@ function RemoteGame({}: Props) {
 
       {/* Round Timer */}
       <div className='fixed w-screen h-screen flex justify-center items-center'>
-        <div>
+        <div className='h-1/2'>
           <div style={{textShadow: `0px 4px 0px #FFFFFF50`}} className='text-background text-5xl'>
             {timer < 0 ? "" : timer === 0 ? "Go!" : timer}
           </div>
+        </div>
+        <div className='h-1/2'>
         </div>
       </div>
 
