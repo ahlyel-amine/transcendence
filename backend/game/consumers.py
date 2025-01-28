@@ -132,3 +132,122 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             'scores': event['scores']
         }))
 
+
+# Queues for normal games and tournaments
+normal_game_queue = Queue()
+connected_ids = []
+# tournament_queue = []
+
+class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
+    async def connect(self):
+        self.connected = False
+
+        # TODO: change this with user from auth context
+        self.user_id = self.scope["query_string"].decode("utf-8").split("=")[1]
+        if self.user_id == "null":
+            await self.close()
+            return
+        # self.user_id = self.scope["user"].id
+
+        self.game_mode = self.scope["url_route"]["kwargs"]["game_mode"]
+        print("user trying to connect = ", self.user_id)
+        if not self.user_id or self.game_mode not in ["normal", "tournament"]:
+            return await self.close()
+        
+        await self.accept()
+
+        if self.user_id in connected_ids:
+            await self.send(json.dumps({"status": "error", "message": "User is already connected"}))
+            return await self.close()
+        
+        self.connected = True
+
+        connected_ids.append(self.user_id)
+        await self.matchmake()
+
+
+    async def disconnect(self, close_code):
+        if self.connected:
+            if self.user_id in connected_ids:
+                connected_ids.remove(self.user_id)
+
+            if self.game_mode == "normal":
+                await self.remove_from_queue(normal_game_queue)
+            elif self.game_mode == "tournament":
+                pass
+                # self.remove_from_tournament_queue()
+
+    async def matchmake(self):
+        if self.game_mode == "normal":
+            await self.handle_normal_game()
+        elif self.game_mode == "tournament":
+            await self.send(json.dumps({"status": "error", "message": "Tournament mode is not implemented yet"}))
+            connected_ids.remove(self.user_id)
+            await self.close()
+            # await self.handle_tournament()
+
+
+    # async def receive(self, text_data):
+    #     data = json.loads(text_data)
+    #     mode = data.get("mode")
+        
+    #     if mode == "normal":
+    #         self.game_mode = "normal"
+    #         await self.handle_normal_game()
+    #     elif mode == "tournament":
+    #         self.game_mode = "tournament"
+    #         await self.handle_tournament()
+
+    async def handle_normal_game(self):
+        if normal_game_queue.empty():
+            # Add user to the queue
+            await normal_game_queue.put(self)
+            await self.send(json.dumps({"status": "waiting"}))
+        else:
+            # Match the user with another player
+            other_user = await normal_game_queue.get()
+
+            # Create the game
+            game = await sync_to_async(Game.objects.create)(player_1_id=self.user_id, player_2_id=other_user.user_id)
+            game_id = game.id
+            await sync_to_async(game.save)()
+
+            # Notify both users
+            await self.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+            await other_user.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+
+    # async def handle_tournament(self):
+    #     # Add user to the tournament queue
+    #     tournament_queue.append(self)
+    #     await self.send(json.dumps({"status": "waiting", "queue_size": len(tournament_queue)}))
+
+    #     if len(tournament_queue) >= 8:
+    #         # Create a tournament bracket
+    #         await self.create_tournament()
+
+    # async def create_tournament(self):
+    #     players = tournament_queue[:8]
+    #     del tournament_queue[:8]  # Remove the first 8 players from the queue
+    #     tournament_id = str(uuid4())
+
+    #     games = []
+    #     for i in range(0, 8, 2):
+    #         game_id = str(uuid4())
+    #         games.append(game_id)
+
+    #         # Notify players
+    #         await players[i].send(json.dumps({"status": "matched", "game_id": game_id, "tournament_id": tournament_id, "url": f"/game/remote/{game_id}"}))
+    #         await players[i + 1].send(json.dumps({"status": "matched", "game_id": game_id, "tournament_id": tournament_id, "url": f"/game/remote/{game_id}"}))
+
+    async def remove_from_queue(self, queue):
+        new_queue = Queue()
+        while not queue.empty():
+            player = await queue.get()
+            if player != self:
+                await new_queue.put(player)
+        while not new_queue.empty():
+            await queue.put(await new_queue.get())
+
+    # def remove_from_tournament_queue(self):
+    #     if self in tournament_queue:
+    #         tournament_queue.remove(self)
