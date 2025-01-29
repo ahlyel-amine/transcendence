@@ -5,7 +5,7 @@ from .PingPongGame import PingPongGame
 from datetime import datetime
 from asyncio import Queue
 # from uuid import uuid4
-from .models import Game
+from .models import Game, GameStat
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 
@@ -38,7 +38,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         # Game already finished
         if game.is_finished:
             print("Game already finished")
-            # Maybe show the game result
+            # TODO: Maybe show the game result
             await self.close()
             return
 
@@ -62,14 +62,15 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         # Check if in memory game doesn't exist
         if not games.get(self.game_id):
-            self.game = PingPongGame(game.player_1_id, game.player_2_id, self.send_timer, self.announce_winner)
+            self.game = PingPongGame(game.player_1_id, game.player_2_id, self)
+            game.is_started = True
+            await sync_to_async(game.save)()
             self.game.set_player_state(self.user_id, True);
             games[self.game_id] = self.game
             print(f"On user {self.user_id} creating game {self.game_id}")
             await self.game_message({"message": "Waiting for the player"})
             await self.send_which_player()
             return
-
 
         self.game = games[self.game_id]
         self.game.set_player_state(self.user_id, True);
@@ -139,8 +140,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def game_loop(self):
         print("Game loop started / user_id = ", self.user_id)
 
-        self.old_scores = self.game.scores.copy()
-
         try:
             while self.game.game_state == 'playing':
                 self.game.update()
@@ -169,13 +168,9 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                     'game_state': game_state,
                 }
             )
-
-            if self.old_scores != self.game.scores:
-                await self.send_scores()
-                self.old_scores = self.game.scores.copy()
         except Exception as e:
             print(f"Error in send_game_state: {e}")
-        
+
     @database_sync_to_async
     def announce_winner(self):
         """Announces the winner of the game."""
@@ -189,9 +184,15 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             game.winner_id = self.game.player2_id
             game.loser_id = self.game.player1_id
 
+        # Update the game in db
         game.is_finished = True
         game.end_time = datetime.now()
         game.save()
+
+        # Set the Game stat
+        GameStat.objects.create(game_id=self.game_id, player_id=self.game.player1_id, points_scored=self.game.scores['player1'], role="Attacker")
+        GameStat.objects.create(game_id=self.game_id, player_id=self.game.player2_id, points_scored=self.game.scores['player2'], role="Defender")
+
     
     async def send_scores(self):
         """Sends the current scores to the clients."""

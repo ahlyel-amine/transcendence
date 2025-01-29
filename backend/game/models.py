@@ -75,4 +75,4 @@ class GameStat(models.Model):
     )
 
     def __str__(self):
-        return f"{self.player.display_name} : {self.points_scored}"
+        return f"{self.player.display_name} {"won" if self.game.winner == self.player else "lost"} with {self.points_scored} goals"

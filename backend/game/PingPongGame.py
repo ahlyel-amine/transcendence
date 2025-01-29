@@ -1,12 +1,16 @@
 from random import uniform
 import asyncio
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from .consumers import GameConsumer
 
 config = {
     "paddleMaxOffset": 0.8,
     "paddleSpeed": 1.2,
     "ballInitialVelocity": 1.8,
     "paddleColliderWidth": 0.16,
-    "timerBetweenRounds": 1
+    "timerBetweenRounds": 1,
+    "winningCondition": 2
 }
 
 async def set_timeout(delay, func, *args):
@@ -17,22 +21,16 @@ async def set_timeout(delay, func, *args):
         await func()
 
 class PingPongGame:
-    def __init__(self, player1_id, player2_id, send_timer, announce_winner):
-        self.send_timer = send_timer
-        self.announce_winner = announce_winner
-        # self.ball_position = {'x': 0, 'z': 0}
-        # self.ball_velocity = {'x': config['ballInitialVelocity'], 'z': 0}  # Ball speed
-        # self.paddles = {'player1': {'z': 0, 'axis': 0}, 'player2': {'z': 0, 'axis': 0}}  # Y positions for paddles
+    def __init__(self, player1_id, player2_id, game_consumer: 'GameConsumer'):
+        self.game_consumer = game_consumer
         self.scores = {'player1': 0, 'player2': 0}
         self.game_state = 'waiting'  # waiting, playing, game_over
-        # self.ball_is_out = False
         self.player1_id = player1_id
         self.player2_id = player2_id
         self.id_to_player = {player1_id: 'player1', player2_id: 'player2'}
         self.player_state = {'player1': False, 'player2': False}
 
         self.reset_round(1)
-        # self.timer = config['timerBetweenRounds']
     
     def set_player_state(self, player_id, state):
         self.player_state[self.id_to_player[player_id]] = state
@@ -43,13 +41,17 @@ class PingPongGame:
 
     async def player1_scored(self):
         self.scores['player1'] += 1
+        await self.game_consumer.send_scores()
+        if await self.check_winner():
+            return
         self.reset_round(1)
-        await self.check_winner()
 
     async def player2_scored(self):
         self.scores['player2'] += 1
+        await self.game_consumer.send_scores()
+        if await self.check_winner():
+            return
         self.reset_round(-1)
-        await self.check_winner()
 
     def ball_collision(self):
 
@@ -99,7 +101,6 @@ class PingPongGame:
             print('Invalid player')
             return
 
-        # if self.paddles[player]['axis']
         self.paddles[player]['axis'] = axis
 
     def move_paddles(self):
@@ -121,10 +122,10 @@ class PingPongGame:
     
     async def stop_timer(self):
         self.timer = -1
-        await self.send_timer()
+        await self.game_consumer.send_timer()
 
     async def start_game_timer(self, sign):
-        await self.send_timer()
+        await self.game_consumer.send_timer()
 
         if self.timer <= 0:
             self.ball_velocity = {'x': sign * config['ballInitialVelocity'], 'z': 0}
@@ -136,10 +137,16 @@ class PingPongGame:
 
 
     async def check_winner(self):
-        if self.scores['player1'] >= 2 or self.scores['player2'] >= 2:
+        """
+        Checks if there is a winner
+        @returns `True` if the game is over `False` otherwise
+        """
+        if self.scores['player1'] >= config['winningCondition'] or self.scores['player2'] >= config['winningCondition']:
             self.game_state = 'game_over'
             print("Game Over")
-            await self.announce_winner()
+            await self.game_consumer.announce_winner()
+            return True
+        return False
 
     def reset_round(self, sign):
         """Reset the ball to the center after a point is scored."""
