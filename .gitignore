@@ -8,3 +8,5 @@
 *_initial.py
 /backend/.venv
 backend/.venv
+front-end/node_modules
+front-end/.next
