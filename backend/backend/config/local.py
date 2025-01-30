@@ -3,6 +3,7 @@ from .base import *  # noqa: F401, F403
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 CSRF_COOKIE_SECURE = False
+DEBUG = True
 
 INSTALLED_APPS += [  # noqa: F405
     "debug_toolbar",

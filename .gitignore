@@ -8,3 +8,5 @@
 *.pyc
 *_initial.py
 backend/.venv
+front-end/node_modules
+front-end/.next
