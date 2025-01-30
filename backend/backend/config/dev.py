@@ -4,6 +4,7 @@ from .base import *  # noqa: F401, F403
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+DEBUG = True
 
 CSRF_COOKIE_SECURE = False
 CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
