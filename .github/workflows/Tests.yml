@@ -82,7 +82,7 @@
                 depends_on:
                   backend_db:
                     condition: service_healthy
-                command: ["python", "manage.py", "runserver", "0.0.0.0:8888"]
+                command: ["python", "dev.py", "runserver", "0.0.0.0:8888"]
               backend_db:
                 image: postgres:16
                 container_name: backend_db
