@@ -1,4 +1,5 @@
 "use client"
+import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
@@ -27,6 +28,8 @@ const config = {
 
 // Variables
 let playerAxis: number = 0;
+
+let gui: GUI = null;
 
 const GameState = {
   gamePaused: false,
@@ -140,7 +143,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     scene.add(pointLightLeft);
 
     // Debug GUI
-    const gui = new GUI();
+    gui = new GUI();
 
     gui.add(GameState, 'gamePaused').name('Pause Game');
 
@@ -614,6 +617,18 @@ function RemoteGame({}: Props) {
       if (timer != undefined) {
         setTimer(timer);
       }
+
+      const status = response.status;
+      if (status != undefined) {
+        console.error(response.message);
+      }
+
+      const game_over = response.game_over
+      if (game_over != undefined) {
+        // TODO: show xp gained
+        setWinner(response.you_won ? "You Won!" : "You Lost!");
+        setShowPanel(true);
+      }
     }
 
     ws.onclose = () => {
@@ -622,7 +637,7 @@ function RemoteGame({}: Props) {
     }
 
     ws.onerror = (err) => {
-      console.error("WebSocket Error: ", err);
+      // console.error("WebSocket Error: ", err);
     }
   }
 
@@ -671,6 +686,10 @@ function RemoteGame({}: Props) {
       if (socketRef.current) {
         socketRef.current.close();
       }
+
+      if (gui) {
+        gui.destroy()
+      }
     }
   }, [])
 
@@ -713,9 +732,10 @@ function RemoteGame({}: Props) {
           <div className='shadow-toplightPx border-b-[5px] border-black/50 w-80 h-96 bg-blue text-foreground text-4xl flex flex-col gap-10 justify-center items-center'>
             <div className='flex flex-col justify-around items-center'>
               <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{winner}</div>
-              <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>Wins !</div>
             </div>
-            <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='text-2xl' onClick={() => restartGame(data)}>Play again</button>
+            <Link href='/game'>
+              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='text-2xl'>Play again</button>
+            </Link>
           </div>
         }
       </div>

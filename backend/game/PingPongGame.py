@@ -144,7 +144,8 @@ class PingPongGame:
         if self.scores['player1'] >= config['winningCondition'] or self.scores['player2'] >= config['winningCondition']:
             self.game_state = 'game_over'
             print("Game Over")
-            await self.game_consumer.announce_winner()
+            game = await self.game_consumer.announce_winner()
+            await self.game_consumer.send_game_over(game)
             return True
         return False
 

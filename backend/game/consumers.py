@@ -1,5 +1,6 @@
 import json
 import asyncio
+from profiles.models import MatchHistory, Stats
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .PingPongGame import PingPongGame
 from datetime import datetime
@@ -38,6 +39,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         # Game already finished
         if game.is_finished:
             print("Game already finished")
+            await self.accept()
+            await self.send(json.dumps({"status": "error", "message": "Game already finished"}))
             # TODO: Maybe show the game result
             await self.close()
             return
@@ -63,8 +66,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         # Check if in memory game doesn't exist
         if not games.get(self.game_id):
             self.game = PingPongGame(game.player_1_id, game.player_2_id, self)
-            game.is_started = True
-            await sync_to_async(game.save)()
             self.game.set_player_state(self.user_id, True);
             games[self.game_id] = self.game
             print(f"On user {self.user_id} creating game {self.game_id}")
@@ -83,6 +84,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         if self.game.player_state["player1"] and self.game.player_state["player2"]:
             self.game.game_state = "playing"
+            game.is_started = True
+            await sync_to_async(game.save)()
             asyncio.create_task(self.game_loop())
         else:
             # print("Unexpected O_o")
@@ -193,7 +196,69 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         GameStat.objects.create(game_id=self.game_id, player_id=self.game.player1_id, points_scored=self.game.scores['player1'], role="Attacker")
         GameStat.objects.create(game_id=self.game_id, player_id=self.game.player2_id, points_scored=self.game.scores['player2'], role="Defender")
 
+        self.handle_game_result(game)
+
+        return game
     
+
+    def handle_game_result(self, game: Game):
+        print("handling result...")
+
+        game_result = f"{self.game.scores['player1']} : {self.game.scores['player2']}"
+
+        MatchHistory.objects.create(user_id=game.player_1_id, game=game, is_winner=(game.winner == game.player_1), result=game_result)
+        MatchHistory.objects.create(user_id=game.player_2_id, game=game, is_winner=(game.winner == game.player_2), result=game_result)
+
+        player1_stats = Stats.objects.get(user_id=game.player_1_id)
+        player1_stats.wins += 1 if game.winner == game.player_1 else 0
+        player1_stats.losses += 1 if game.winner == game.player_2 else 0
+        player1_stats.save()
+
+        player2_stats = Stats.objects.get(user_id=game.player_2_id)
+        player2_stats.wins += 1 if game.winner == game.player_2 else 0
+        player2_stats.losses += 1 if game.winner == game.player_1 else 0
+        player2_stats.save()
+        
+        if game.game_type == "Unranked":
+            winner = game.winner
+            # +50 xp
+            winner.xp += 50
+            winner.save()
+            pass
+        elif game.game_type == "Ranked":
+
+            pass
+        elif game.game_type == "Tournament":
+            pass
+    
+    async def send_game_over(self, game: Game):
+        """Sends the game over data to the clients."""
+
+        await self.channel_layer.group_send(
+            self.room_group_name,
+            {
+                'type': 'game_over',
+                'game': game,
+            }
+        )
+    
+    async def game_over(self, event):
+        game = event['game']
+        if game.game_type == "Unranked":
+            you_won = self.user_id == game.winner_id
+            await self.send(json.dumps({
+                'game_over': True,
+                'you_won': you_won,
+                'added_xp': 50 if you_won else 0
+            }))
+        elif game.game_type == "Ranked":
+            pass
+        elif game.game_type == "Tournament":
+            pass
+
+        await self.close()
+
+
     async def send_scores(self):
         """Sends the current scores to the clients."""
 
