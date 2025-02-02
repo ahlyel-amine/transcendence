@@ -20,7 +20,8 @@ from chat_app.middleware import AlwaysAuthMiddleware  # noqa
 from chat_app.routing import websocket_urlpatterns  # noqa
 from django.core.asgi import get_asgi_application  # noqa
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.settings")
+# os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.config.production")
 
 application = get_asgi_application()
 

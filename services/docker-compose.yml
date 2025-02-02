@@ -57,6 +57,7 @@ services:
     container_name: prometheus
     volumes:
       - ./services/Prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./services/Prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml
     ports:
       - "9090:9090"
     networks:
@@ -65,8 +66,55 @@ services:
   grafana:
     image: grafana/grafana
     container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
+    volumes:
+      - ./services/Grafana/grafana.ini:/etc/grafana/grafana.ini
+      - ./services/Grafana/cert/:/etc/grafana/cert/
     ports:
-      - "5484:5484"
+      - "3000:3000"
+    networks:
+      - app_network
+
+  nginx_exporter:
+    image: nginx/nginx-prometheus-exporter:0.9.0
+    container_name: nginx-exporter
+    command: -nginx.scrape-uri http://nginx:5484/stub_status
+    depends_on:
+      - nginx
+    networks:
+      - app_network
+
+  postgres-exporter:
+    image: wrouesnel/postgres_exporter
+    container_name: postgres-exporter
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@backend-db:5432/${POSTGRES_DB}?sslmode=disable"
+    networks:
+      - app_network
+
+  alert-manager:
+    image: quay.io/prometheus/alertmanager
+    container_name: alert-manager
+    volumes:
+      - ./services/Prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+    networks:
+      - app_network
+
+  discord-alert:
+    image: benjojo/alertmanager-discord
+    container_name: discord-alert
+    environment:
+      DISCORD_WEBHOOK: ${PROMEETEUS_ALERT_DISCORD_WEBHOOK_URL}
+    networks:
+      - app_network
+
+  node-exporter:
+    image: prom/node-exporter
+    container_name: node-exporter
     networks:
       - app_network
 

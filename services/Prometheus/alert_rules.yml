@@ -1,0 +1,46 @@
+groups:
+  - name: alert_rules
+    interval: 10s
+    rules:
+      - alert: exporte down
+        expr: up == 0
+        for: 1s
+        labels:
+          severity: critical
+        annotations:
+          summary:  exporte is down.
+          description: 'The  exporte on instance  -->> {{ $labels.job }} <<-- is down.'
+
+      - alert: nginx status
+        expr: nginx_up == 0
+        for: 1s
+        labels:
+          severity: critical
+        annotations:
+          summary:  nginx is down.
+
+      - alert: RAM is almost full
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 1s
+        labels:
+          severity: warning
+        annotations:
+          summary:  Ram is almost full.
+          description: ' The RAM usage on instance is almost full at {{ $value }}%.'
+
+      - alert: Disk is almost full
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 90
+        for: 1s
+        labels:
+          severity: warning
+        annotations:
+          summary:  Disk is almost full.
+          description: ' The Disk usage on instance is almost full at {{ $value }}%.'
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"

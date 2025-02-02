@@ -4,10 +4,20 @@ from .base import *  # noqa: F401, F403
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
+CSRF_TRUSTED_ORIGINS = [
+    os.environ["HOST_URL"], "https://localhost", "http://localhost", "http://localhost:3000"
+]
+
+CORS_ALLOWED_ORIGINS = [
+    os.environ["HOST_URL"], "https://localhost", "http://localhost", "http://localhost:3000"
+]
+
+CORS_ALLOW_CREDENTIALS = True
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_SSL_REDIRECT = True
+# SECURE_SSL_REDIRECT = True
 DEBUG = False
 
 SECURE_HSTS_SECONDS = 1209600
