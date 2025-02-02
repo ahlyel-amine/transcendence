@@ -18,14 +18,6 @@ const config = {
   timerBetweenRounds: 3
 }
 
-// let { paddleMaxOffset, paddleSpeed, ballInitialVelocity, paddleColliderWidth, leftPlayerColor, rightPlayerColor, timerBetweenRounds } = config;
-
-
-// const paddleColliderWidth: number = 0.16;
-// const leftPlayerColor: string = "#50ff80";
-// const rightPlayerColor: string = "#8050ff";
-// const timerBetweenRounds: number = 3;
-
 // Variables
 let playerAxis: number = 0;
 
@@ -115,26 +107,11 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     const ambient = new THREE.AmbientLight( 0xffffff, 3 );
     scene.add(ambient);
 
-    // const directional = new THREE.DirectionalLight( 0xffffff, 10 );
-    // directional.position.set(10, 1, 0);
-    // directional.castShadow = true;
-    // directional.target.position.set(0, 10, 0);
-    // directional.shadow.camera.top = 170;
-    // directional.shadow.camera.bottom = -70;
-    // directional.shadow.camera.left = -150;
-    // directional.shadow.camera.right = 150;
-    // directional.shadow.camera.near = 25;
-    // directional.shadow.camera.far = 250;
-    // directional.shadow.bias = -0.005;
-    // scene.add(directional);
-
     const pointLightRight = new THREE.PointLight( config.rightPlayerColor, 15);
     pointLightRight.castShadow = true;
     pointLightRight.shadow.bias = -0.0001;
     pointLightRight.position.set(1, 2, 0);
     scene.add(pointLightRight);
-    // const helper = new THREE.PointLightHelper( pointLight );
-    // scene.add(helper);
 
     const pointLightLeft = new THREE.PointLight( config.leftPlayerColor, 15);
     pointLightLeft.castShadow = true;
@@ -174,9 +151,6 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     lightGroup.add(pointLightRight.position, 'z', -2, 2).onChange((val) => {
       pointLightLeft.position.z = val;
     });
-    // lightGroup.add(pointLight.shadow.mapSize, 'width', 0, 1024);
-    // lightGroup.add(pointLight.shadow.mapSize, 'height', 0, 1024);
-    // lightGroup.add(pointLight.shadow, 'bias', -0.005, 0);
 
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.03, 12, 12),
@@ -255,15 +229,8 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     return {composer, scene, camera, renderer, renderPixelatedPass};
 }
 
-// const addCube = (scene: THREE.Scene) => {
-//   const geometry = new THREE.BoxGeometry();
-//   const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-//   const cube = new THREE.Mesh(geometry, material);
-//   scene.add(cube);
-// }
-
 const fixResponsive = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, canvasRef: MutableRefObject<HTMLCanvasElement>) => {
-    window.addEventListener('resize', (e) => {
+    window.addEventListener('resize', (_) => {
       // Update camera aspect ratio and projection matrix
       camera.aspect = (canvasRef.current?.clientWidth) / (canvasRef.current?.clientHeight);
       camera.updateProjectionMatrix();
@@ -274,24 +241,10 @@ const fixResponsive = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveC
 }
 
 const animate = (data: Data) => {
-  const { camera, composer, renderPass, canvasRef, clock } = data;
+  const { composer, clock } = data;
 
   const deltaTime = clock.getDelta();
 
-
-  // Render Left half of screen
-  // renderPass.camera = cameraLeft;
-  // composer.renderer.setViewport(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
-  // composer.renderer.setScissor(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
-  // composer.renderer.setScissorTest(true);
-  // composer.render();
-
-
-  // Render Right half of screen
-  // renderPass.camera = cameraRight;
-  // composer.renderer.setViewport(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
-  // composer.renderer.setScissor(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
-  // composer.renderer.setScissorTest(true);
   composer.render();
 
   update(data, deltaTime);
@@ -529,6 +482,8 @@ const installKeyListeners = (ws: WebSocket) => {
       }
     });
 
+    // window.removeEventListener(())
+
 
     window.addEventListener('keyup', (e) => {
       if (e.key === "ArrowLeft" && playerAxis === -1) {
@@ -594,7 +549,7 @@ function RemoteGame({}: Props) {
 
         firstPaddle.position.z = game_state.paddles['player1'].z;
         secondPaddle.position.z = game_state.paddles['player2'].z;
-        
+
         ballVelocity.x = game_state.ball_velocity.x;
         ballVelocity.z = game_state.ball_velocity.z;
 
@@ -642,15 +597,12 @@ function RemoteGame({}: Props) {
   }
 
   useEffect(() => {
-    
-    // console.log(window.location);
 
     const { composer, camera, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
 
     fixResponsive(renderer, camera, canvasRef);
 
     setupCameras(camera, 0, 3.5);
-
 
     let dataTemp = ({
       scene,
@@ -734,7 +686,7 @@ function RemoteGame({}: Props) {
               <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{winner}</div>
             </div>
             <Link href='/game'>
-              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='text-2xl'>Play again</button>
+              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='border-b-[5px] border-white/50 bg-background shadow-toplightPx h-20 w-20 text-2xl'>Menu</button>
             </Link>
           </div>
         }
