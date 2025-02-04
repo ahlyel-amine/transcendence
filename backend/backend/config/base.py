@@ -45,6 +45,7 @@ INSTALLED_APPS += [
     "drf_yasg",
     "channels",
     "oauth2_provider",
+    "django_prometheus",
 ]
 
 # Local apps
@@ -62,6 +63,7 @@ INSTALLED_APPS += [
 ]
 
 MIDDLEWARE = [
+    "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -72,17 +74,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_prometheus.middleware.PrometheusAfterMiddleware",
 ]
-
-# CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
-CSRF_TRUSTED_ORIGINS = [os.environ["HOST_URL"]]
-
-
-CORS_ALLOWED_ORIGINS = [
-    os.environ["HOST_URL"],
-]
-
-CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = "backend.urls"
 

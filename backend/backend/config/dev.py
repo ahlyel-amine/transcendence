@@ -9,6 +9,7 @@ DEBUG = True
 CSRF_COOKIE_SECURE = False
 CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
 CSRF_COOKIE_NAME = "csrftoken"
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
