@@ -1,0 +1,56 @@
+groups:
+  - name: alert_rules
+    interval: 10s
+    rules:
+
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: page
+        annotations:
+          summary: "Instance {{ $labels.instance }} down"
+          description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 10 seconds."
+
+      - alert: APIHighRequestLatency
+        expr: api_http_request_latencies_second{quantile="0.5"} > 1
+        for: 3m
+        annotations:
+          summary: "High request latency on {{ $labels.instance }}"
+          description: "{{ $labels.instance }} has a median request latency above 1s (current value: {{ $value }}s)"
+
+      - alert: RAMMemoryFull
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 1s
+        labels:
+          severity: warning
+        annotations:
+          summary:  "Instance {{ $labels.instance }} RAM usage is almost full."
+          description: ' {{ $labels.instance }} RAM usage is full at {{ $value }}%.'
+
+      - alert: DiskMemoryFull
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 90
+        for: 1s
+        labels:
+          severity: warning
+        annotations:
+          summary:  "Instance {{ $labels.instance }} Disk usage is almost full."
+          description: ' {{ $labels.instance }} Disk usage is full at {{ $value }}%.'
+
+      - alert: nginx status
+        expr: nginx_up == 0
+        for: 1s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nginx is down"
+          description: "Nginx is down on {{ $labels.instance }}"
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL is down on {{ $labels.instance }}"

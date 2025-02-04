@@ -1,0 +1,14 @@
+global:
+  resolve_timeout: 1s
+
+route:
+  receiver: 'discord_slave'
+  group_by: ['alertname']
+  group_wait: 1s
+  group_interval: 1s
+  repeat_interval: 15m
+
+receivers:
+- name: 'discord_slave'
+  webhook_configs:
+    - url: 'http://discord-alert:9094'
