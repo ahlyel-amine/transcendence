@@ -6,11 +6,17 @@ from .base import *  # noqa: F401, F403
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
 CSRF_TRUSTED_ORIGINS = [
-    os.environ["HOST_URL"], "https://localhost", "http://localhost", "http://localhost:3000"
+    os.environ["HOST_URL"],
+    "https://localhost",
+    "http://localhost",
+    "http://localhost:3000",
 ]
 
 CORS_ALLOWED_ORIGINS = [
-    os.environ["HOST_URL"], "https://localhost", "http://localhost", "http://localhost:3000"
+    os.environ["HOST_URL"],
+    "https://localhost",
+    "http://localhost",
+    "http://localhost:3000",
 ]
 
 CORS_ALLOW_CREDENTIALS = True
