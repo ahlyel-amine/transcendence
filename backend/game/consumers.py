@@ -16,13 +16,11 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         # TODO: change this with user from auth context
         self.user_id = int(self.scope["query_string"].decode("utf-8").split("=")[1])
-        if not self.user_id:
-            await self.close()
-            return
         # self.user_id = self.scope["user"].id
 
         self.game_id = self.scope["url_route"]["kwargs"]["game_id"]
         if not self.user_id or not self.game_id:
+            print("[CLOSING] User_id and game_id are required")
             await self.close()
             return
 
@@ -32,14 +30,17 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         # Game not found
         if not game:
-            print("Game not found")
+            print("[CLOSING] Game not found")
             await self.close(403)
             return
 
         # Game already finished
         if game.is_finished:
-            print("Game already finished")
+            print("[CLOSING] Game already finished")
             await self.accept()
+            stat_p1 = await sync_to_async(GameStat.objects.get)(game_id=self.game_id, player=game.player_1_id)
+            stat_p2 = await sync_to_async(GameStat.objects.get)(game_id=self.game_id, player=game.player_2_id)
+            await self.score_update({"scores": {"player1": stat_p1.points_scored, "player2": stat_p2.points_scored}})
             await self.send(json.dumps({"status": "error", "message": "Game already finished"}))
             # TODO: Maybe show the game result
             await self.close()
@@ -47,7 +48,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         # User is not part of the game (Maybe handle spectators)
         if game.player_1_id != self.user_id and game.player_2_id != self.user_id:
-            print("User is not part of the game")
+            print("[CLOSING] User is not part of the game")
             await self.close(403)
             return
 
@@ -87,40 +88,24 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             game.is_started = True
             await sync_to_async(game.save)()
             asyncio.create_task(self.game_loop())
-        else:
-            # print("Unexpected O_o")
-            return await self.close()
 
-        # just tests...
-        # players.append(self)
-        # print("Players: ", len(players))
-
-        # if len(players) != 2:
-        #     self.game_message({"message": "Waiting for another player"})
-        #     return await self.accept()
-
-        # if len(players) >= 2:
-        #     player1 = players.pop()
-        #     player2 = players.pop()
-        #     self.game = PingPongGame(player1.user_id, player2.user_id)
-        #     player2.game = self.game
-        #     await self.accept()
-        #     asyncio.create_task(self.game_loop())
-
-        # self.game = PingPongGame()
-        # games.append(self.game)
-        # await self.accept()
 
     async def disconnect(self, close_code):
-        print("Disconnected from game")
+        if self.user_id:
+            print("User", self.user_id, "disconnected from game")
+        else:
+            print("Disconnected from the game")
+
         if hasattr(self, "game"):
             self.game.set_player_state(self.user_id, False)
 
-            if not self.game.player_state["player1"] and not self.game.player_state["player2"]:
-                await self.channel_layer.group_discard(
-                    self.room_group_name,
-                    self.channel_name
-                )
+            # What to do when both disconnected
+
+            # if not self.game.player_state["player1"] and not self.game.player_state["player2"]:
+            #     await self.channel_layer.group_discard(
+            #         self.room_group_name,
+            #         self.channel_name
+            #     )
 
         # if hasattr(self, "room_group_name") and hasattr(self, "channel_name"):
         #     await self.channel_layer.group_discard(
@@ -199,7 +184,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         self.handle_game_result(game)
 
         return game
-    
+
 
     def handle_game_result(self, game: Game):
         print("handling result...")
@@ -248,6 +233,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             you_won = self.user_id == game.winner_id
             await self.send(json.dumps({
                 'game_over': True,
+                'type': 'game_over',
+                'game_type': game.game_type,
                 'you_won': you_won,
                 'added_xp': 50 if you_won else 0
             }))
@@ -256,6 +243,11 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         elif game.game_type == "Tournament":
             pass
 
+        # if self.game_id in games:
+        #     games.pop(self.game_id)
+        # print("games:", games)
+        # games.pop(int(self.game_id))
+        # games.keys
         await self.close()
 
 
@@ -273,7 +265,10 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def send_which_player(self):
         """Sends the player number to the clients."""
         player = self.game.id_to_player.get(self.user_id)
-        await self.send(json.dumps({"youare": player}))
+        await self.send(json.dumps({
+            'type': 'whoami',
+            "youare": player
+        }))
     
     async def send_timer(self):
         """Sends the current timer to the clients."""
@@ -289,6 +284,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def timer_update(self, event):
         """Receives the timer update from the server and sends it to the client."""
         await self.send(json.dumps({
+            'type': 'timer_update',
             'timer': event['timer']
         }))
 
@@ -302,12 +298,14 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def game_update(self, event):
         """Receives the game state from the server and sends it to the client."""
         await self.send(text_data=json.dumps({
+            'type': 'game_update',
             'game_state': event['game_state']
         }))
-    
+
     async def score_update(self, event):
         """Receives the score update from the server and sends it to the client."""
         await self.send(text_data=json.dumps({
+            'type': 'score_update',
             'scores': event['scores']
         }))
 

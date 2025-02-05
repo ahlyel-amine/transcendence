@@ -240,21 +240,6 @@ const fixResponsive = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveC
     });
 }
 
-const animate = (data: Data) => {
-  const { composer, clock } = data;
-
-  const deltaTime = clock.getDelta();
-
-  composer.render();
-
-  update(data, deltaTime);
-
-  requestAnimationFrame(() => {
-    animate(data);
-  });
-}
-
-
 const playerMovement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>, deltaTime: number) => {
   const { paddleSpeed, paddleMaxOffset } = config;
 
@@ -471,32 +456,6 @@ const setupCameras = (camera: THREE.PerspectiveCamera,
   camera.position.y = rise;
 }
 
-const installKeyListeners = (ws: WebSocket) => {
-    window.addEventListener('keydown', (e) => {
-      if (e.key === "ArrowLeft") {
-        ws.send(JSON.stringify({action: 'move_paddle', player: 'player1', axis: -1}));
-        playerAxis = -1
-      } else if (e.key === "ArrowRight") {
-        ws.send(JSON.stringify({action: 'move_paddle', player: 'player1', axis: 1}));
-        playerAxis = 1
-      }
-    });
-
-    // window.removeEventListener(())
-
-
-    window.addEventListener('keyup', (e) => {
-      if (e.key === "ArrowLeft" && playerAxis === -1) {
-        ws.send(JSON.stringify({action: 'move_paddle', player: 'player1', axis: 0}));
-        playerAxis = 0
-      }
-
-      if (e.key === "ArrowRight" && playerAxis === 1) {
-        ws.send(JSON.stringify({action: 'move_paddle', player: 'player1', axis: 0}));
-        playerAxis = 0
-      }
-    });
-};
 
 const restartGame = (data: Data) => {
   const { setScores, setTimer, setWinner, setShowPanel } = data;
@@ -510,79 +469,110 @@ const restartGame = (data: Data) => {
 }
 
 function RemoteGame({}: Props) {
-
   const { id } = useParams<{id: string}>();
-
   const user_id = useSearchParams().get("user_id");
 
   const [connected, setConnected] = useState(false);
-
   const socketRef = useRef<WebSocket>(null);
-
-  const canvasRef = useRef<HTMLCanvasElement>();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [timer, setTimer] = useState(-1);
-
   const [scores, setScores] = useState([0, 0]);
-
   const [winner, setWinner] = useState("");
-
+  const [gameOverInfo, setGameOverInfo] = useState("");
   const [showPanel, setShowPanel] = useState(false);
-
   const [data, setData] = useState<Data>();
-
   const [loading, setLoading] = useState(true);
+  const animationFrameId = useRef<number>(null);
+
+
+  function onGameOver(game_over_data) {
+    let win_str: string = "";
+
+    win_str += game_over_data.you_won ? "You Won!" : "You Lost!";
+
+    switch (game_over_data.game_type) {
+      case "Unranked":
+        if (game_over_data.you_won)
+          setGameOverInfo("You gained " + game_over_data.added_xp + " XP");
+          // TODO: maybe add level up message ?
+        break;
+      case "Ranked":
+        break;
+      case "Tournament":
+        break;
+    }
+
+    setWinner(win_str);
+    setShowPanel(true);
+  }
+
+  function onGameUpdate(game_state, game_data: Data) {
+    const ball = game_data.scene.getObjectByName("ball");
+    const firstPaddle = game_data.scene.getObjectByName("firstPaddle");
+    const secondPaddle = game_data.scene.getObjectByName("secondPaddle");
+
+    firstPaddle.position.z = game_state.paddles['player1'].z;
+    secondPaddle.position.z = game_state.paddles['player2'].z;
+
+    ballVelocity.x = game_state.ball_velocity.x;
+    ballVelocity.z = game_state.ball_velocity.z;
+
+    ball.position.x = game_state.ball_position.x;
+    ball.position.y = 0.8 + bouncingFunc(game_state.ball_position.x);
+    ball.position.z = game_state.ball_position.z;
+  }
+
+  function onScoreUpdate(scores: [number, number]) {
+    setScores([scores['player1'], scores['player2']]);
+  }
+
+  function onWhoami(youare: 'player1' | 'player2', game_data: Data) {
+    const mult = youare === 'player1' ? -1 : 1;
+    setupCameras(game_data.camera, mult * 2.2, 2);
+  }
+
+  function onTimerUpdate(timer: number) {
+    setTimer(timer);
+  }
 
   function setupWebSocket(ws: WebSocket, game_data: Data) {
+    console.log("Setting up websocket");
+
     ws.onopen = () => {
       setConnected(true);
       console.log("Connected to websocket");
     }
 
     ws.onmessage = (msg) => {
-      const response = JSON.parse(msg.data)
-      // console.log("Received data: ", data);
-      const game_state = response.game_state;
-      if (game_state != undefined) {
-        const ball = game_data.scene.getObjectByName("ball");
-        const firstPaddle = game_data.scene.getObjectByName("firstPaddle");
-        const secondPaddle = game_data.scene.getObjectByName("secondPaddle");
+      const response = JSON.parse(msg.data);
+      // console.log(response);
 
-        firstPaddle.position.z = game_state.paddles['player1'].z;
-        secondPaddle.position.z = game_state.paddles['player2'].z;
-
-        ballVelocity.x = game_state.ball_velocity.x;
-        ballVelocity.z = game_state.ball_velocity.z;
-
-        ball.position.x = game_state.ball_position.x;
-        ball.position.y = 0.8 + bouncingFunc(game_state.ball_position.x);
-        ball.position.z = game_state.ball_position.z;
-      }
-      const scores = response.scores;
-      if (scores != undefined) {
-        setScores([scores['player1'], scores['player2']]);
+      switch (response.type) {
+        case 'game_update':
+          onGameUpdate(response.game_state, game_data);
+          break;
+        case 'score_update':
+          onScoreUpdate(response.scores);
+          break;
+        case 'whoami':
+          onWhoami(response.youare, game_data);
+          break;
+        case 'timer_update':
+          onTimerUpdate(response.timer);
+          break;
+        case 'game_over':
+          onGameOver(response);
+          break;
       }
 
-      const whoami = response.youare;
-      if (whoami != undefined) {
-        const mult = whoami === "player1" ? -1 : 1;
-        setupCameras(game_data.camera, mult * 2.2, 2);
-      }
-
-      const timer = response.timer;
-      if (timer != undefined) {
-        setTimer(timer);
-      }
 
       const status = response.status;
       if (status != undefined) {
-        console.error(response.message);
-      }
-
-      const game_over = response.game_over
-      if (game_over != undefined) {
-        // TODO: show xp gained
-        setWinner(response.you_won ? "You Won!" : "You Lost!");
-        setShowPanel(true);
+        if (status === "error") {
+          // console.error(response.message);
+          setWinner(response.message);
+          setShowPanel(true);
+        }
       }
     }
 
@@ -592,19 +582,16 @@ function RemoteGame({}: Props) {
     }
 
     ws.onerror = (err) => {
-      // console.error("WebSocket Error: ", err);
+      console.error("WebSocket Error: ", err);
     }
   }
 
   useEffect(() => {
-
     const { composer, camera, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
-
     fixResponsive(renderer, camera, canvasRef);
-
     setupCameras(camera, 0, 3.5);
 
-    let dataTemp = ({
+    const dataTemp = {
       scene,
       camera,
       renderer,
@@ -616,7 +603,7 @@ function RemoteGame({}: Props) {
       setWinner,
       setShowPanel,
       clock: new THREE.Clock()
-    });
+    };
 
     const clock = new THREE.Clock();
 
@@ -624,26 +611,86 @@ function RemoteGame({}: Props) {
       setLoading(false);
       setData(dataTemp);
 
+      if (socketRef.current !== null) {
+        return
+      }
+
       socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}?user_id=${user_id}`);
       setupWebSocket(socketRef.current, dataTemp);
-      installKeyListeners(socketRef.current);
+      installKeyListeners();
 
-      // ResetRound(scene.getObjectByName("ball"), scene.getObjectByName("firstPaddle"), scene.getObjectByName("secondPaddle"), setTimer);
       clock.start();
-
       animate(dataTemp);
     });
 
     return () => {
+      // Cleanup WebSocket
+      console.log("Cleanup...");
+
       if (socketRef.current) {
         socketRef.current.close();
       }
 
+      // Cleanup GUI
       if (gui) {
-        gui.destroy()
+        gui.destroy();
       }
+
+      // Cleanup Three.js resources
+      scene.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          child.material.dispose();
+        }
+      });
+      renderer.dispose();
+      composer.dispose();
+
+      // Stop animation loop
+      if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+      }
+
+      // Remove event listeners
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowLeft") {
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: -1 }));
+      playerAxis = -1;
+    } else if (e.key === "ArrowRight") {
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 1 }));
+      playerAxis = 1;
     }
-  }, [])
+  };
+
+  const handleKeyUp = (e: KeyboardEvent) => {
+    if (e.key === "ArrowLeft" && playerAxis === -1) {
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
+      playerAxis = 0;
+    }
+
+    if (e.key === "ArrowRight" && playerAxis === 1) {
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
+      playerAxis = 0;
+    }
+  };
+
+  const installKeyListeners = () => {
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+  };
+
+  const animate = (data: Data) => {
+    const { composer, clock } = data;
+    const deltaTime = clock.getDelta();
+    composer.render();
+    update(data, deltaTime);
+    animationFrameId.current = requestAnimationFrame(() => animate(data));
+  };
 
   return (
     <>
@@ -681,19 +728,24 @@ function RemoteGame({}: Props) {
       {/* Finish Panel */}
       <div className='fixed w-screen h-screen flex justify-center items-center'>
         {showPanel && 
-          <div className='shadow-toplightPx border-b-[5px] border-black/50 w-80 h-96 bg-blue text-foreground text-4xl flex flex-col gap-10 justify-center items-center'>
+          <div className='shadow-toplightPx border-b-[5px] border-black/50 w-80 h-96 bg-blue text-foreground text-4xl flex flex-col gap-5 justify-center items-center'>
             <div className='flex flex-col justify-around items-center'>
-              <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{winner}</div>
+              <div className='text-center' style={{textShadow: `0px 3px 0px #FFFFFF50`}}>{winner}</div>
             </div>
+            { gameOverInfo.length >= 0 &&
+              <div className='flex flex-col justify-around items-center text-2xl'>
+                <div className='text-center' style={{textShadow: `0px 3px 0px #FFFFFF50`}}>{gameOverInfo}</div>
+              </div>
+            }
             <Link href='/game'>
-              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='border-b-[5px] border-white/50 bg-background shadow-toplightPx h-20 w-20 text-2xl'>Menu</button>
+              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='border-b-[2px] border-[#FFFFFF50] bg-background shadow-toplightPx h-20 w-20 text-2xl'>Menu</button>
             </Link>
           </div>
         }
       </div>
       <canvas className='w-screen h-screen' ref={canvasRef}></canvas>
     </>
-  )
+  );
 }
 
-export default RemoteGame
+export default RemoteGame;
