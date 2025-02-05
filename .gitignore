@@ -4,6 +4,5 @@
 /migrations/*
 /__pycache__
 .env
-.gitignore
 *.pyc
 *_initial.py
