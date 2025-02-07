@@ -145,38 +145,29 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         self.make_brackets(tournament, players_ids)
 
     def make_brackets(self, tournament: Tournament, players_ids: list[int]):
-
-      finals = Bracket.objects.create(tournament=tournament, depth_level=0)
-
-      self.recurse_make_tree(tournament, players_ids, finals, 1)
+        finals = Bracket.objects.create(tournament=tournament, depth_level=0)
+        self.recurse_make_tree(tournament, players_ids, finals, 1)
 
     def recurse_make_tree(self, tournament: Tournament, player_ids: list[int], parent_bracket: Bracket, level: int):
-      """
-      Recursively create the brackets for the tournament
-      ```
-             o          -- level 0
-           // \\
-         o       o      -- level 1
-       // \\   // \\
-      o     o o     o   -- level 2
-      ```
-      """
-      if level >= math.log2(tournament_size) - 1:
-        take_four = player_ids[:4]
-        if len(take_four) != 4:
-          print("[UNEXPECTED] take_four is not 4")
-          return
+        """
+        Recursively create a tree the brackets for the tournament
+        """
+        if level >= math.log2(tournament_size) - 1:
+            take_four = player_ids[:4]
+            if len(take_four) != 4:
+                print("[UNEXPECTED] take_four is not 4")
+                return
 
-        # TODO: figure out what to do with these ready brackets
-        Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[0], player_2_id=take_four[1], state=Bracket.READY)
-        Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[2], player_2_id=take_four[3], state=Bracket.READY)
-        return
+            # TODO: figure out what to do with these ready brackets
+            Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[0], player_2_id=take_four[1], state=Bracket.READY)
+            Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[2], player_2_id=take_four[3], state=Bracket.READY)
+            return
 
-      left = Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket)
-      right = Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket)
+        left = Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket)
+        right = Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket)
 
-      self.recurse_make_tree(tournament, player_ids, left, level + 1)
-      self.recurse_make_tree(tournament, player_ids, right, level + 1)
+        self.recurse_make_tree(tournament, player_ids, left, level + 1)
+        self.recurse_make_tree(tournament, player_ids, right, level + 1)
 
     async def remove_from_queue(self, queue):
         new_queue = Queue()
