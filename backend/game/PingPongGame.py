@@ -2,7 +2,7 @@ from random import uniform
 import asyncio
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
-    from .consumers import GameConsumer
+    from .GameConsumer import GameConsumer
 
 config = {
     "paddleMaxOffset": 0.8,

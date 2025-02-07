@@ -34,5 +34,17 @@
             "is_staff": false,
             "is_active": true
         }
+    },
+    {
+        "model": "profiles.user",
+        "pk": 4,
+        "fields": {
+            "password": "pbkdf2_sha256$870000$CEMUYOEJtXl2PK0UEvETUB$fQc0Qf1TvSVaW0BPhNmlhfa74EuMTbI0r1LdVAyp1YY=",
+            "username": "dummy3",
+            "email": "dummy3@example.com",
+            "is_superuser": false,
+            "is_staff": false,
+            "is_active": true
+        }
     }
 ]
