@@ -6,6 +6,7 @@ from asgiref.sync import sync_to_async
 from .models import Game
 from channels.db import database_sync_to_async
 import math
+from channels.layers import get_channel_layer
 
 normal_game_queue = Queue()
 ranked_game_queue = Queue()
@@ -81,6 +82,37 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
     #         self.game_mode = "tournament"
     #         await self.handle_tournament()
 
+    @staticmethod
+    async def create_game_and_notify(player1_consumer, player2_consumer, game_type):
+        game = await sync_to_async(Game.objects.create)(player_1_id=player1_consumer.user_id, player_2_id=player2_consumer.user_id, game_type=game_type)
+        game_id = game.id
+        await sync_to_async(game.save)()
+
+        # Notify both users
+        await player1_consumer.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+        await player2_consumer.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+        # pass
+
+    @staticmethod
+    async def create_game_and_notify_group(player1_id, player2_id, group_name, game_type):
+        game = await sync_to_async(Game.objects.create)(player_1_id=player1_id, player_2_id=player2_id, game_type=game_type)
+        game_id = game.id
+        await sync_to_async(game.save)()
+
+        print("Sending to Both players")
+
+        # Notify both users
+        
+        await get_channel_layer().group_send(
+            group_name,
+            {
+                "type": "game_matched",
+                "game_id": game_id, 
+            }
+        )
+        return game
+
+
     async def handle_game(self, queue, game_type):
         if queue.empty():
             # Add user to the queue
@@ -90,14 +122,17 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
             # Match the user with another player
             other_user = await queue.get()
 
-            # Create the game
-            game = await sync_to_async(Game.objects.create)(player_1_id=self.user_id, player_2_id=other_user.user_id, game_type=game_type)
-            game_id = game.id
-            await sync_to_async(game.save)()
+            await self.create_game_and_notify(self, other_user, game_type)
+            
 
-            # Notify both users
-            await self.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
-            await other_user.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+            # # Create the game
+            # game = await sync_to_async(Game.objects.create)(player_1_id=self.user_id, player_2_id=other_user.user_id, game_type=game_type)
+            # game_id = game.id
+            # await sync_to_async(game.save)()
+
+            # # Notify both users
+            # await self.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+            # await other_user.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
 
     async def handle_normal_game(self):
         await self.handle_game(normal_game_queue, "Unranked")
@@ -126,7 +161,20 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
 
         if len(tournament_queue) >= tournament_size:
             # Create a tournament bracket
-            await self.create_tournament()
+            tournament = await self.create_tournament()
+
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    "type": "send_tournament_link",
+                    "tournament_id": tournament.id,
+                }
+            )
+
+            await self.channel_layer.group_discard(
+                self.room_group_name,
+                self.channel_name
+            )
     
     async def tournament_queue_update(self, event):
         await self.send(json.dumps({"status": "waiting", "players_left": tournament_size - len(tournament_queue)}))
@@ -143,6 +191,19 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         tournament.save()
 
         self.make_brackets(tournament, players_ids)
+
+        return tournament
+
+    async def game_matched(self, event):
+        await self.send(json.dumps({
+            "status": "matched",
+            "game_id": event["game_id"],
+            "url": f"/game/remote/{event['game_id']}"
+        }))
+    
+    async def send_tournament_link(self, event):
+        tournament_id = event["tournament_id"]
+        await self.send(json.dumps({"status": "matched", "url": f"/game/tournament/{tournament_id}"}))
 
     def make_brackets(self, tournament: Tournament, players_ids: list[int]):
         finals = Bracket.objects.create(tournament=tournament, depth_level=0)

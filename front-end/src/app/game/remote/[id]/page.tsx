@@ -482,6 +482,7 @@ function RemoteGame({}: Props) {
   const [showPanel, setShowPanel] = useState(false);
   const [data, setData] = useState<Data>();
   const [loading, setLoading] = useState(true);
+  const [backUrl, setBackUrl] = useState<string>("/game?user_id=" + user_id);
   const animationFrameId = useRef<number>(null);
 
 
@@ -497,8 +498,12 @@ function RemoteGame({}: Props) {
           // TODO: maybe add level up message ?
         break;
       case "Ranked":
+        if (game_over_data.you_won)
+          setGameOverInfo("You gained " + game_over_data.added_xp + " XP");
         break;
       case "Tournament":
+        if (game_over_data.tournament_url)
+          setBackUrl(game_over_data.tournament_url + "?user_id=" + user_id);
         break;
     }
 
@@ -737,8 +742,8 @@ function RemoteGame({}: Props) {
                 <div className='text-center' style={{textShadow: `0px 3px 0px #FFFFFF50`}}>{gameOverInfo}</div>
               </div>
             }
-            <Link href='/game'>
-              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='border-b-[2px] border-[#FFFFFF50] bg-background shadow-toplightPx h-20 w-20 text-2xl'>Menu</button>
+            <Link href={backUrl}>
+              <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='border-b-[2px] border-[#FFFFFF50] bg-background shadow-toplightPx h-20 w-20 text-2xl'>Back</button>
             </Link>
           </div>
         }

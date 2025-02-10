@@ -8,6 +8,7 @@ from datetime import datetime
 from .models import Game, GameStat
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
+from channels.layers import get_channel_layer
 
 games = {}
 
@@ -213,7 +214,12 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             winner.save()
             pass
         elif game.game_type == "Ranked":
-
+            winner = game.winner
+            # +50 xp
+            winner.xp += 50
+            winner.save()
+            # TODO: add rank up
+            # winner.elo += 50
             pass
         elif game.game_type == "Tournament":
             pass
@@ -231,8 +237,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     
     async def game_over(self, event):
         game = event['game']
+        you_won = self.user_id == game.winner_id
         if game.game_type == "Unranked":
-            you_won = self.user_id == game.winner_id
             await self.send(json.dumps({
                 'game_over': True,
                 'type': 'game_over',
@@ -241,7 +247,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 'added_xp': 50 if you_won else 0
             }))
         elif game.game_type == "Ranked":
-            you_won = self.user_id == game.winner_id
             await self.send(json.dumps({
                 'game_over': True,
                 'type': 'game_over',
@@ -251,7 +256,21 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 'added_elo': 50 if you_won else 0
             }))
         elif game.game_type == "Tournament":
-            # TODO: Implement tournament game over
+            await get_channel_layer().group_send(
+                f"tournament_{game.tournament_id}",
+                {
+                    "type": "game.finished",
+                    "game_id": game.id,
+                    "tourn_id": game.tournament_id,
+                }
+            )
+            await self.send(json.dumps({
+                'game_over': True,
+                'type': 'game_over',
+                'game_type': game.game_type,
+                'tournament_url': f'/game/tournament/{game.tournament_id}',
+                'you_won': you_won,
+            }))
             pass
 
         # if self.game_id in games:

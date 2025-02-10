@@ -21,6 +21,7 @@ function ChooseGameType() {
 
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data)
+      console.log(data)
       if (data.status == "waiting") {
         setStatus("in Queue...");
         if (data.players_left) {
@@ -35,6 +36,11 @@ function ChooseGameType() {
     socket.onclose = () => {
       setStatus("none");
       console.log("Disconnected from websocket");
+    }
+
+    return () => {
+      if (socket)
+        socket.close();
     }
   }, [socket])
 
