@@ -56,6 +56,10 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
       }
     }
 
+    if (bracket.state === "waiting" && name !== "TBD") {
+      return {bg: "bg-gray-800", text: "text-gray-500"}
+    }
+
     return {bg: "bg-gray-900", text: "text-gray-500"}
   }
 
@@ -85,7 +89,7 @@ function Bracket({bracket}: {bracket: BracketObject}) {
     </div>
   )
 }
-type ActionButtonState = "ready" | "wait" | "none" | "join"
+type ActionButtonState = "ready" | "wait" | "none"
 
 type ActionButtonProps = {
   action: ActionButtonState,
@@ -106,9 +110,6 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
       break;
     case "wait":
       onAction = () => {}
-      break;
-    case "join":
-      // todo
       break;
   }
 

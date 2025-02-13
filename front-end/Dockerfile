@@ -4,9 +4,9 @@ FROM node:latest
 WORKDIR /opt
 
 COPY . .
-RUN npm i -y
+# RUN npm i -y
 
-RUN npm run build
+# RUN npm run build
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

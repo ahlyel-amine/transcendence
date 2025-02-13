@@ -219,9 +219,9 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
                 print("[UNEXPECTED] take_four is not 4")
                 return
 
-            # TODO: figure out what to do with these ready brackets
             Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[0], player_2_id=take_four[1], state=Bracket.READY)
             Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[2], player_2_id=take_four[3], state=Bracket.READY)
+            # TODO: start timout for these brackets use signal
             return
 
         left = Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket)
