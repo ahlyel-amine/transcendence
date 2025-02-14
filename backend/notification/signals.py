@@ -8,7 +8,6 @@ from profiles.models import Friendship
 @receiver(post_save, sender=Friendship)
 def notify_friendship_status(sender, instance, created, **kwargs):
 
-    print('hello everyone')
     if instance.status in ["PENDING", "ACCEPTED"] and not instance.blocked_by_creator and not instance.blocked_by_friend:
         notification_message = (
             f"You have a new friend request from {instance.creator.username}"

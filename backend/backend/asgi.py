@@ -23,9 +23,11 @@ from tournament.routing import websocket_urlpatterns as tournament_websocket_url
 from django.core.asgi import get_asgi_application  # noqa
 
 # os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.settings")
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.config.production")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.config.dev")
 
-application = get_asgi_application()
+class DefaultConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        await self.close()
 
 application = ProtocolTypeRouter(
     {

@@ -5,7 +5,6 @@ from asgiref.sync import sync_to_async
 class NotificationConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self):
-
         user_from = self.scope["user"]
         if isinstance(user_from, AnonymousUser):
             await self.close(4001)
