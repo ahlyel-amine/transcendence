@@ -57,6 +57,7 @@ INSTALLED_APPS += [
     "custom_auth.apps.CustomAuthConfig",
     "chat_app",
     "chatAPIs",
+    "notification",
 ]
 
 MIDDLEWARE = [
