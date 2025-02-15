@@ -1,5 +1,3 @@
-// import PaddleAnim from '@/components/3dAnimations/PaddleAnim'
-import PaddleAnim from '@/components/3dAnimations/PaddleAnim'
 import TableAnim from '@/components/3dAnimations/TableAnim'
 
 import React from 'react'
