@@ -78,12 +78,12 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         await self.send_which_player()
 
         # Check if the game is already running
-        if self.game.game_state == "playing":
+        if self.game.game_state == "Playing":
             await self.send_scores()
             return
 
         if self.game.player_state["player1"] and self.game.player_state["player2"]:
-            self.game.game_state = "playing"
+            self.game.game_state = "Playing"
             game.is_started = True
             await sync_to_async(game.save)()
             asyncio.create_task(self.game_loop())

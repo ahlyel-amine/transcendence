@@ -22,7 +22,7 @@ function ChooseGameType() {
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data)
       console.log(data)
-      if (data.status == "waiting") {
+      if (data.status == "Waiting") {
         setStatus("in Queue...");
         if (data.players_left) {
           setPlayersLeft(data.players_left);

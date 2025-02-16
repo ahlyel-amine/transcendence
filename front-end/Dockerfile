@@ -4,7 +4,8 @@ FROM node:latest
 WORKDIR /opt
 
 COPY . .
-# RUN npm i -y
+
+RUN npm i -y
 
 # RUN npm run build
 

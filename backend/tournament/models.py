@@ -27,10 +27,10 @@ class Bracket(models.Model):
     tournament: the tournament this bracket is part of
     parent_bracket: this is basically for the the tree structure
     """
-    WAITING = "waiting"
-    READY = "ready"
-    PLAYING = "playing"
-    FINISHED = "finished"
+    WAITING = "Waiting"
+    READY = "Ready"
+    PLAYING = "Playing"
+    FINISHED = "Finished"
 
     STATE_CHOICES = [
         (WAITING, "Waiting"),

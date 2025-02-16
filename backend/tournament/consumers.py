@@ -98,7 +98,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
     async def receive(self, text_data):
         data = json.loads(text_data)
         action = data.get("action")
-        if action == "ready":
+        if action == "Ready":
             readyBracket: Bracket = await self.ready()
             if readyBracket:
 
@@ -110,7 +110,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
 
                 # if both are ready
                 if readyBracket.player_1_ready and readyBracket.player_2_ready:
-                    readyBracket.state = "playing"
+                    readyBracket.state = "Playing"
                     # TODO: remove timeout
 
                     if readyBracket.id in timeout_tasks:
@@ -137,7 +137,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def ready(self):
-        queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="ready")
+        queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="Ready")
 
         readyBracket = queryBracket.get()
 
@@ -157,11 +157,11 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
     async def timeout_bracket(self, bracket_id):
         bracket = await sync_to_async(Bracket.objects.get)(id=bracket_id)
 
-        if bracket.state != "ready":
+        if bracket.state != "Ready":
             print("[UNEXPECTED] Timeout called on a non-ready bracket")
             return
         
-        bracket.state = "finished"
+        bracket.state = "Finished"
 
         if bracket.player_1_ready:
             bracket.winner = bracket.player_1
@@ -191,7 +191,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
             bracket.player_2 = player
         
         if bracket.player_1 and bracket.player_2:
-            bracket.state = "ready"
+            bracket.state = "Ready"
             # TODO: use signal instead
             # timeout_tasks[bracket.id] = asyncio.create_task(set_timeout(timeout_after_seconds, self.timeout_bracket, bracket.id))
 
@@ -203,10 +203,10 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
         game = Game.objects.get(id=game_id)
         bracket = Bracket.objects.get(game=game, tournament_id=tourn_id)
 
-        if bracket.state == "finished":
+        if bracket.state == "Finished":
             return
 
-        bracket.state = "finished"
+        bracket.state = "Finished"
         bracket.winner = game.winner
         bracket.save()
 
@@ -221,7 +221,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
             #     parent_bracket.player_2 = game.winner
             
             # if parent_bracket.player_1 and parent_bracket.player_2:
-            #     parent_bracket.state = "ready"
+            #     parent_bracket.state = "Ready"
 
 
             #     timeout_tasks[parent_bracket.id] = asyncio.create_task(set_timeout(timeout_after_seconds, self.timeout_bracket, parent_bracket.id))
@@ -240,7 +240,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
     
     @database_sync_to_async
     def unreadyPlayer(self):
-        queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="ready")
+        queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="Ready")
 
         if queryBracket.exists():
             readyBracket = queryBracket.get()

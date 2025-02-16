@@ -6,7 +6,7 @@ type Props = {}
 
 type BracketObject = {
   id: number,
-  state: "waiting" | "ready" | "playing" | "finished",
+  state: "Waiting" | "Ready" | "Playing" | "Finished",
   depth_level: number,
   winner: string | null,
   player_1: string | null,
@@ -40,14 +40,14 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
       return {bg: "bg-white", text: "text-black"}
     }
 
-    if (bracket.state === "finished") {
+    if (bracket.state === "Finished") {
       return bracket.winner === name ? { bg: "bg-green", text: "text-black" } : { bg: "bg-red", text: "text-black" }
     }
-    if (bracket.state === "playing") {
+    if (bracket.state === "Playing") {
       return { bg: "bg-blue", text: "text-white" }
     }
 
-    if (bracket.state === "ready") {
+    if (bracket.state === "Ready") {
       const isPLayer1 = name === bracket.player_1;
       if (isPLayer1) {
         return bracket.player_1_ready ? { bg: "bg-lime-500", text: "text-black" } : { bg: "bg-yellow", text: "text-black" }
@@ -56,7 +56,7 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
       }
     }
 
-    if (bracket.state === "waiting" && name !== "TBD") {
+    if (bracket.state === "Waiting" && name !== "TBD") {
       return {bg: "bg-gray-800", text: "text-gray-500"}
     }
 
@@ -78,8 +78,8 @@ function Bracket({bracket}: {bracket: BracketObject}) {
 
   const player1 = bracket.player_1 === null ? "TBD" : bracket.player_1
   const player2 = bracket.player_2 === null ? "TBD" : bracket.player_2
-  const score1 = bracket.state !== "finished" ? "-" : bracket.winner === bracket.player_1 ? "W" : "L"
-  const score2 = bracket.state !== "finished" ? "-" : bracket.winner === bracket.player_2 ? "W" : "L"
+  const score1 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_1 ? "W" : "L"
+  const score2 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_2 ? "W" : "L"
 
   return (
     <div className='flex flex-col w-32 gap-1'>
@@ -89,7 +89,7 @@ function Bracket({bracket}: {bracket: BracketObject}) {
     </div>
   )
 }
-type ActionButtonState = "ready" | "wait" | "none"
+type ActionButtonState = "Ready" | "wait" | "none"
 
 type ActionButtonProps = {
   action: ActionButtonState,
@@ -103,9 +103,9 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
   switch (action) {
     case "none":
       return <></>;
-    case "ready":
+    case "Ready":
       onAction = () => {
-        socketRef.current?.send(JSON.stringify({action: "ready"}));
+        socketRef.current?.send(JSON.stringify({action: "Ready"}));
       }
       break;
     case "wait":
@@ -137,7 +137,7 @@ function Brackets({brackets, winner}: BracketsProps) {
 
   // const testBracket: BracketObject = {
   //   id: 0,
-  //   state: "playing",
+  //   state: "Playing",
   //   depth_level: 0,
   //   winner: "test1",
   //   player_1: "test1",
@@ -174,7 +174,7 @@ function Tournament({}: Props) {
 
   function updateActionState(brackets: BracketObject[]) {
 
-    const winnerBracket = brackets.find(bracket => bracket.depth_level === 0 && bracket.state === "finished")
+    const winnerBracket = brackets.find(bracket => bracket.depth_level === 0 && bracket.state === "Finished")
 
     if (winnerBracket) {
       setWinner(winnerBracket.winner || "Winner")
@@ -186,7 +186,7 @@ function Tournament({}: Props) {
       if (bracket.player_1_id !== parseInt(user_id) && bracket.player_2_id !== parseInt(user_id)) {
         return false;
       }
-      return bracket.state === "playing"
+      return bracket.state === "Playing"
     })
 
     if (isPlaying) {
@@ -208,7 +208,7 @@ function Tournament({}: Props) {
       const displayName = bracket.player_1_id === parseInt(user_id) ? bracket.player_1 : bracket.player_2
 
 
-      return bracket.state === "finished" && bracket.winner !== displayName
+      return bracket.state === "Finished" && bracket.winner !== displayName
     })
 
     if (!playerExists || playerLost) {
@@ -218,7 +218,7 @@ function Tournament({}: Props) {
 
     // Search for a bracket that you have to be ready in
     const readyBracket = brackets.find(bracket => {
-      if (bracket.state === "ready") {
+      if (bracket.state === "Ready") {
         if (bracket.player_1_id === parseInt(user_id)) {
           return !bracket.player_1_ready
         } else if (bracket.player_2_id === parseInt(user_id)) {
@@ -229,7 +229,7 @@ function Tournament({}: Props) {
     })
 
     if (readyBracket) {
-      setActionState("ready")
+      setActionState("Ready")
     } else {
       setActionState("wait")
     }
