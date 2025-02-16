@@ -18,6 +18,8 @@ from channels.routing import ProtocolTypeRouter, URLRouter  # noqa
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa
 from chat_app.middleware import AlwaysAuthMiddleware  # noqa
 from chat_app.routing import websocket_urlpatterns  # noqa
+from game.routing import websocket_urlpatterns as game_websocket_urlpatterns
+from tournament.routing import websocket_urlpatterns as tournament_websocket_urlpatterns
 from django.core.asgi import get_asgi_application  # noqa
 
 # os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.settings")
@@ -29,7 +31,11 @@ application = ProtocolTypeRouter(
     {
         "http": application,
         "websocket": AllowedHostsOriginValidator(
-            AuthMiddlewareStack(AlwaysAuthMiddleware(URLRouter(websocket_urlpatterns)))
+            AuthMiddlewareStack(AlwaysAuthMiddleware(URLRouter(
+                websocket_urlpatterns
+                + game_websocket_urlpatterns
+                + tournament_websocket_urlpatterns
+            )))
         ),
     }
 )

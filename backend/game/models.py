@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models.signals import Signal
+from django.utils import timezone
 from profiles.models import Profile
 from tournament.models import Tournament
 
@@ -36,6 +37,7 @@ class Game(models.Model):
         on_delete=models.CASCADE,
         related_name="game_winner_set",
         default=None,
+        null=True,
         blank=True,
     )
     loser = models.ForeignKey(
@@ -43,11 +45,12 @@ class Game(models.Model):
         on_delete=models.CASCADE,
         related_name="game_loser_set",
         default=None,
+        null=True,
         blank=True,
     )
 
-    start_time = models.DateTimeField()
-    end_time = models.DateTimeField()
+    start_time = models.DateTimeField(default=timezone.now)
+    end_time = models.DateTimeField(null=True, blank=True)
 
     is_started = models.BooleanField(default=False)
     is_finished = models.BooleanField(default=False)
@@ -72,4 +75,4 @@ class GameStat(models.Model):
     )
 
     def __str__(self):
-        return f"{self.player.display_name} : {self.points_scored}"
+        return f"{self.player.display_name} {"won" if self.game.winner == self.player else "lost"} with {self.points_scored} goals"

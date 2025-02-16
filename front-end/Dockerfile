@@ -1,10 +1,14 @@
 FROM node:latest
 
-WORKDIR /app
+# WORKDIR /app
+WORKDIR /opt
 
-COPY . ./
+COPY . .
+
 RUN npm i -y
 
-RUN npm run build
-CMD ["npm", "run", "start"]
-#CMD ["npm", "run", "dev"]
+# RUN npm run build
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT [ "/entrypoint.sh" ]
