@@ -8,6 +8,7 @@ type Status = "none" | "in Queue..." | "joining..."
 
 type GameMode = "normal" | "ranked" | "tournament"
 
+
 function ChooseGameType() {
   const [status, setStatus] = useState<Status>("none");
   const [playersLeft, setPlayersLeft] = useState<number>(0);
@@ -22,7 +23,7 @@ function ChooseGameType() {
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data)
       console.log(data)
-      if (data.status == "Waiting") {
+      if (data.status == "waiting") {
         setStatus("in Queue...");
         if (data.players_left) {
           setPlayersLeft(data.players_left);
@@ -45,16 +46,28 @@ function ChooseGameType() {
   }, [socket])
 
   const joinQueue = (gameMode: GameMode) => {
-    setSocket(new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode + "?user_id=" + user_id));
+    setSocket((socket) => {
+      if (socket)
+        socket.close();
+      return new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode + "?user_id=" + user_id)
+    });
+  }
+
+  function QueueButton({gameMode}: {gameMode: GameMode}) {
+    return (
+      <button onClick={() => joinQueue(gameMode)} className='bg-white p-4 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
+        Play {gameMode}
+      </button>
+    )
   }
 
   return (
     <div className='flex flex-col gap-4 justify-center items-center w-screen h-screen'>
       <div className='text-3xl'>Status: {status}</div>
       {playersLeft !== 0 && <div className='text-3xl'>Players Left: {playersLeft}</div>}
-      <button onClick={() => joinQueue("normal")} className='bg-white p-4 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>Play normal</button>
-      <button onClick={() => joinQueue("tournament")} className='bg-white p-4 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>Play tournament</button>
-      <button onClick={() => joinQueue("ranked")} className='bg-white p-4 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>Play ranked</button>
+      <QueueButton gameMode="normal"/>
+      <QueueButton gameMode="tournament"/>
+      <QueueButton gameMode="ranked"/>
     </div>
   )
 }

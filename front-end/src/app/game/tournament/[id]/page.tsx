@@ -1,6 +1,6 @@
 "use client"
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import React, { act, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 type Props = {}
 
@@ -23,7 +23,7 @@ type BracketObject = {
 type BracketRowProps = {
   name: string | null,
   score?: string,
-  bracket: BracketObject
+  bracket?: BracketObject
 }
 
 function BracketRow({name, score = "-", bracket}: BracketRowProps) {
@@ -36,7 +36,7 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
   }
 
   const getRowStyle = () :{bg: string, text: string} =>  {
-    if (bracket === null) {
+    if (bracket === undefined) {
       return {bg: "bg-white", text: "text-black"}
     }
 
@@ -157,14 +157,14 @@ function Brackets({brackets, winner}: BracketsProps) {
         {finals.map(bracket => <Bracket key={bracket.id} bracket={bracket}/>)}
       </div>
       <div>
-        <BracketRow name={winner} score="👑" bracket={null}/>
+        <BracketRow name={winner} score="👑"/>
       </div>
     </>
   )
 }
 
 function Tournament({}: Props) {
-  const user_id = useSearchParams().get("user_id");
+  const user_id = useSearchParams().get("user_id") ?? "";
   const { id } = useParams<{ id: string }>();
   const socketRef = useRef<WebSocket | null>(null); // Use useRef instead of useState
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
@@ -265,7 +265,7 @@ function Tournament({}: Props) {
     return () => {
       socket.close();
     };
-  }, [id, user_id]); // Dependencies ensure this effect only runs when `id` or `user_id` changes
+  }, [id, user_id]);
 
   return (
     <>
