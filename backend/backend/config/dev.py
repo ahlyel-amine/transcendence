@@ -9,7 +9,20 @@ DEBUG = True
 CSRF_COOKIE_SECURE = False
 CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
 CSRF_COOKIE_NAME = "csrftoken"
+CSRF_TRUSTED_ORIGINS = [
+    os.environ["HOST_URL"],
+    "http://localhost:3000",
+]
 
+CORS_ALLOWED_ORIGINS = [
+    os.environ["HOST_URL"],
+    "http://localhost:3000",
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",

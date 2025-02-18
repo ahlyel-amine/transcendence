@@ -122,6 +122,7 @@ class MatchHistory(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     game = models.CharField(max_length=100)
     result = models.CharField(max_length=10)
+    is_winner = models.BooleanField(default=False)
     date = models.DateTimeField(auto_now_add=True)
 
 

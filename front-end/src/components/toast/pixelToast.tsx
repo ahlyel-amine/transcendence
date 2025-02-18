@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { Close } from "@radix-ui/react-toast";
+import {CancelIcon} from "../icons/Icons";
 
 
 interface PixelToastProps {
@@ -30,7 +31,7 @@ const PixelToast: React.FC<PixelToastProps> = ({ title, message, closeToast, typ
           className="cursor-pointer"
           onClick={handleClose} 
         >
-          <X className="h-4 w-4 text-white hover:text-black" />
+          <CancelIcon color="background" />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 
-const BASE_URL = 'https://localhost/api';
+const BASE_URL = 'http://localhost:8000/api';
 const apiUrls = {
     // 2FA Endpoints
     twoFactorAuth: {
@@ -140,7 +140,7 @@ const apiUrls = {
          * @param {string} param - OAuth provider param ('42', 'google', 'github')
          * @returns {string} - The OAuth callback code
          */
-        oauthCallback: (param: string) => `${BASE_URL}/oauth/${param}/callback/`, // Method: GET
+        oauthCallback: (param: string , code :string) => `${BASE_URL}/oauth/${param}/callback/login?code=${code}`, // Method: GET
 
         /** 
          * GET - OAuth login URL (for 42, Google, or GitHub) 

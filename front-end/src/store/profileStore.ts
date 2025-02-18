@@ -1,0 +1,141 @@
+import { atom, useAtom } from 'jotai';
+import { apiGet, apiPut, apiDelete } from '@/app/utils/actions/apiActions';
+import { useCallback, useEffect } from 'react';
+import UserProfile from '@/types/UserProfile';
+
+/**
+  * this is the user profile interface that defines the shape of the user profile object.
+  * 
+  * @typedef {Object} UserProfile
+  * @property {number} user The user id.
+  * @property {string} display_name The display name of the user.
+  * @property {string} avatar The avatar of the user.
+  * @property {number} xp The experience points of the user.
+  * @property {number} level The level of the user.
+  * @property {string} rank The rank of the user.
+  * @property {string} xp_progress The experience points progress of the user.
+  * @property {string} xp_to_next_level The experience points to next level of the user.
+ **/
+
+
+/**
+ * This atom is used to store the user profile object.
+ * It is initialized with a value of null, which means the user profile is not loaded.
+ * 
+ * @returns {UserProfile | null} The user profile object. 
+ **/
+const userProfileAtom = atom<UserProfile | null>(null);
+
+
+
+/**
+ * This hook is used to handle user profile.
+ * It provides functions to fetch user profile, update user profile, delete user profile, and list all profiles.
+ * 
+ * @example
+ * const {userProfile, fetchUserProfile} = useProfile();
+ *
+ * <Button onClick={fetchUserProfile} />
+ * 
+ * @returns {Object} An object containing the user profile and functions to handle user profile.
+ **/
+
+export function useProfile() {
+
+  const [userProfile, setUserProfile] = useAtom(userProfileAtom);
+
+
+
+  /**
+   * This function is used to fetch the user profile.
+   * 
+   * @returns {UserProfile | null}
+   * **/
+  const fetchUserProfile = async () => {
+    try {
+      const profile = await apiGet('profile', 'getProfile');
+      setUserProfile(profile);
+      return profile;
+    } catch (error) {
+      console.error('Fetch user profile error:', error);
+      return null;
+    }
+  };
+
+
+/**
+   * Automatically fetch the profile data when the hook is used, if the data is not already loaded.
+   */
+useEffect(() => {
+  if (!userProfile) {
+    fetchUserProfile();
+  }
+}, [userProfile , fetchUserProfile]);
+
+
+
+  /**
+   * This function is used to update the user profile.
+   * 
+   * @param {Partial<UserProfile>} profileData The profile data to update.
+   * @example 
+   * <Button onClick={() => updateUserProfile({display_name: 'New Name'})} />
+   * 
+   * @returns {Object} An object containing the success status and an error message if the update fails.
+   * **/
+  const updateUserProfile = async (profileData: Partial<UserProfile>) => {
+    try {
+      const updatedProfile = await apiPut('profile', 'updateProfile', profileData);
+      setUserProfile(updatedProfile);
+      return { success: true, profile: updatedProfile };
+    } catch (error) {
+      console.error('Update user profile error:', error);
+      return { success: false, error: 'Failed to update profile' };
+    }
+  };
+
+
+  /**
+   * This function is used to delete the user profile.
+   * 
+   * @returns {Object} An object containing the success status and an error message if the delete fails.
+   * 
+   * **/
+  const deleteUserProfile = async () => {
+    try {
+      await apiDelete('profile', 'deleteProfile');
+      setUserProfile(null);
+      return { success: true };
+    } catch (error) {
+      console.error('Delete user profile error:', error);
+      return { success: false, error: 'Failed to delete profile' };
+    }
+  };
+
+
+  /**
+   * This function is used to list all profiles in the database.
+   *
+   * @returns {Object} An object containing the success status and an error message if the list fails.
+   * 
+   * **/
+  const listAllProfiles = useCallback(async () => {
+    try {
+      const profiles = await apiGet('profile', 'listAllProfiles');
+      return { success: true, profiles };
+    } catch (error) {
+      console.error('List all profiles error:', error);
+      return { success: false, error: 'Failed to list profiles' };
+    }
+  }, []);
+
+  return {
+    userProfile,
+    fetchUserProfile,
+    updateUserProfile,
+    deleteUserProfile,
+    listAllProfiles,
+    
+  };
+}
+

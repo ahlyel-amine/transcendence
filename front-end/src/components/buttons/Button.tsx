@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react';
-import { simulateSpinner } from '../../app/actions/authActions'; // Import simulateSpinner
 
 interface ButtonProps {
     name: string;
@@ -16,7 +15,6 @@ const Button: React.FC<ButtonProps> = React.memo(({ name, icon, className, onCli
         console.log(`${name} button clicked`);
         if (onClick && showSpinner) {
             setLoading(true);
-            await simulateSpinner();
             onClick();
             setLoading(false);
         }
