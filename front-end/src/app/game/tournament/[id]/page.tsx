@@ -56,8 +56,9 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
       }
     }
 
+    console.log(bracket.state, name)
     if (bracket.state === "Waiting" && name !== "TBD") {
-      return {bg: "bg-gray-800", text: "text-gray-500"}
+      return {bg: "bg-gray-500", text: "text-gray-500"}
     }
 
     return {bg: "bg-gray-900", text: "text-gray-500"}

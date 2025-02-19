@@ -1,20 +1,171 @@
-import asyncio
 import random
 from profiles.models import Profile
-from game.PingPongGame import set_timeout
 from game.models import Game
-from game.MatchmakingConsumer import MatchmakingConsumer
+from game.MatchmakingConsumer import create_game_and_notify_group
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 import json
-from asgiref.sync import sync_to_async, async_to_sync
+from asgiref.sync import async_to_sync
 from .models import Tournament, Bracket
 from channels.db import database_sync_to_async
 from django.db.models import Q
+from channels.layers import get_channel_layer
+from threading import Timer, Lock
+from datetime import datetime
 
 tourny_connected_ids = []
-
-timeout_after_seconds = 60
+timeout_after_seconds = 10
 timeout_tasks = {}
+mutex = Lock()
+
+@database_sync_to_async
+def set_tournament_finished(final_bracket: Bracket, tournament: Tournament):
+    tournament.winner = final_bracket.winner
+    tournament.end_time = datetime.now()
+    tournament.is_finished = True
+    tournament.save()
+
+@database_sync_to_async
+def promote_player(player: Profile, bracket: Bracket):
+    if bracket.player_1 == None:
+        bracket.player_1 = player
+    else:
+        bracket.player_2 = player
+    
+    if bracket.player_1 and bracket.player_2:
+        bracket.state = "Ready"
+
+    bracket.save()
+
+@database_sync_to_async
+def promote_winner(game_id, tourn_id):
+
+    game = Game.objects.get(id=game_id)
+    bracket = Bracket.objects.get(game=game, tournament_id=tourn_id)
+    tournament: Tournament = bracket.tournament
+
+    if bracket.state == "Finished":
+        return
+
+    bracket.state = "Finished"
+    bracket.winner = game.winner
+    bracket.save()
+
+    parent_bracket = bracket.parent_bracket
+
+    if parent_bracket:
+        async_to_sync(promote_player)(game.winner, parent_bracket)
+    else:
+        async_to_sync(set_tournament_finished)(bracket, tournament)
+
+@database_sync_to_async
+def update_timeout_bracket(bracket: Bracket):
+    bracket.state = "Finished"
+
+    p1_ready = bracket.player_1_ready
+    p2_ready = bracket.player_2_ready
+
+    if p1_ready:
+        bracket.winner = bracket.player_1
+    if p2_ready:
+        bracket.winner = bracket.player_2
+    
+    if not p1_ready and not p2_ready:
+        bracket.winner = random.choice([bracket.player_1, bracket.player_2])
+    
+    bracket.save()
+    return bracket.parent_bracket
+
+@database_sync_to_async
+def get_brackets(tournament_id):
+    out = []
+    brackets = Bracket.objects.filter(tournament_id=tournament_id)
+
+    for bracket in brackets:
+        out.append(bracket.get_view())
+
+    return out
+
+async def send_brackets_to_all(tournament_id):
+    brackets = await get_brackets(tournament_id)
+    await get_channel_layer().group_send(
+        f"tournament_{tournament_id}",
+        {
+            "type": "brackets_update",
+            "brackets": brackets
+        }
+    )
+
+async def game_finished(game_id, tourn_id):
+    await promote_winner(game_id, tourn_id)
+    await send_brackets_to_all(tourn_id)
+
+# def timeout_bracket(bracket_id):
+#     print("[TIMEOUT] timeouting bracket ", bracket_id)
+#     bracket = await Bracket.objects.aget(id=bracket_id)
+
+#     if bracket.player_1_ready and bracket.player_2_ready:
+#         print("[GOOD] both players are ready no need to timeout")
+#         return
+
+#     if bracket.state != "Ready":
+#         print("[UNEXPECTED] Timeout called on a non-ready bracket")
+#         return
+
+#     parent = await update_timeout_bracket(bracket)
+
+#     if parent:
+#         await promote_player(bracket.winner, parent)
+#     else:
+#         await set_tournament_finished(bracket, bracket.tournament)
+
+#     print("[TIMEOUT] TIMEOUTED BRACKET ", bracket_id)
+#     await send_brackets_to_all(bracket.tournament_id)
+
+
+# Timeout Logic
+def timeout_bracket(bracket_id):
+    print("[TIMEOUT] timeouting bracket ", bracket_id)
+    bracket = Bracket.objects.get(id=bracket_id)
+
+    if bracket.player_1_ready and bracket.player_2_ready:
+        print("[GOOD] both players are ready no need to timeout")
+        return
+
+    if bracket.state != "Ready":
+        print("[UNEXPECTED] Timeout called on a non-ready bracket")
+        return
+
+    mutex.acquire()
+
+    parent = async_to_sync(update_timeout_bracket)(bracket)
+
+    if parent:
+        async_to_sync(promote_player)(bracket.winner, parent)
+    else:
+        async_to_sync(set_tournament_finished)(bracket, bracket.tournament)
+
+    mutex.release()
+
+    print("[TIMEOUT] TIMEOUTED BRACKET ", bracket_id)
+    async_to_sync(send_brackets_to_all)(bracket.tournament_id)
+
+def start_timeout(bracket_id: int):
+    print("[TIMEOUT] Starting timeout for bracket ", bracket_id)
+    if bracket_id in timeout_tasks:
+        print("[UNEXPECTED] Timeout task already exists")
+        return;
+    # await set_timeout(timeout_after_seconds, timeout_bracket, bracket_id)
+    Timer(timeout_after_seconds, timeout_bracket, [bracket_id]).start()
+    timeout_tasks[bracket_id] = True;
+    # timeout_tasks[bracket_id] = asyncio.create_task(set_timeout(timeout_after_seconds, timeout_bracket, bracket_id))
+
+# async def cancel_timeout(bracket_id: int):
+#     if bracket_id in timeout_tasks:
+#         # timeout_tasks[bracket_id].cancel()
+#         del timeout_tasks[bracket_id]
+#     else:
+#         print("[UNEXPECTED] Timeout task not found")
+
 
 class TournamentConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
@@ -37,7 +188,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
             return
         
         try:
-            tournament: Tournament = await sync_to_async(Tournament.objects.get)(id=self.tourn_id)
+            tournament = await Tournament.objects.aget(id=self.tourn_id)
         except Tournament.DoesNotExist:
             print("[CLOSING] Tournament not found")
             await self.accept_error_and_close("Tournament does not exist")
@@ -61,26 +212,6 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
 
         await self.send_brackets_update(tournament)
 
-    @database_sync_to_async
-    def get_brackets(self, tournament_id):
-        out = []
-        brackets = Bracket.objects.filter(tournament_id=tournament_id)
-
-        for bracket in brackets:
-            out.append(bracket.get_view())
-        
-        return out
-
-    async def send_brackets_to_all(self, tournament_id):
-        brackets = await self.get_brackets(tournament_id)
-        await self.channel_layer.group_send(
-            self.room_group_name,
-            {
-                "type": "brackets_update",
-                "brackets": brackets
-            }
-        )
-    
     async def brackets_update(self, event):
         await self.send(json.dumps({
             "type": "brackets_update",
@@ -88,7 +219,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
         }))
 
     async def send_brackets_update(self, tournament: Tournament):
-        brackets = await self.get_brackets(tournament)
+        brackets = await get_brackets(tournament)
         await self.send(json.dumps({
             "type": "brackets_update",
             "brackets": brackets
@@ -111,33 +242,29 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
                 # if both are ready
                 if readyBracket.player_1_ready and readyBracket.player_2_ready:
                     readyBracket.state = "Playing"
-                    # TODO: remove timeout
+                    # await cancel_timeout(readyBracket.id)
 
-                    if readyBracket.id in timeout_tasks:
-                        timeout_tasks[readyBracket.id].cancel()
-                    else:
-                        print("[UNEXPECTED] Timeout task not found")
+                    game = await create_game_and_notify_group(readyBracket.player_1_id, readyBracket.player_2_id, bracket_group_name, "Tournament")
 
 
-                    game = await MatchmakingConsumer.create_game_and_notify_group(readyBracket.player_1_id, readyBracket.player_2_id, bracket_group_name, "Tournament")
-
-
-                    tournament = await sync_to_async(Tournament.objects.get)(id=self.tourn_id)
+                    tournament = await Tournament.objects.aget(id=self.tourn_id)
 
                     game.tournament = tournament
                     level_to_str = ["Final", "Semi-final", "Brackets"]
                     game.status = level_to_str[readyBracket.depth_level]
-                    await sync_to_async(game.save)()
+                    await game.asave()
 
                     readyBracket.game = game
                     readyBracket.tournament = tournament
-                    await sync_to_async(readyBracket.save)()
+                    await readyBracket.asave()
 
-                await self.send_brackets_to_all(self.tourn_id)
+                await send_brackets_to_all(self.tourn_id)
 
     @database_sync_to_async
     def ready(self):
         queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="Ready")
+        if not queryBracket.exists():
+            return None
 
         readyBracket = queryBracket.get()
 
@@ -147,97 +274,12 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
             else:
                 readyBracket.player_2_ready = True
             readyBracket.save()
-
         else:
             print("[READY] User is not in a ready bracket")
             return None
         
         return readyBracket
 
-    async def timeout_bracket(self, bracket_id):
-        bracket = await sync_to_async(Bracket.objects.get)(id=bracket_id)
-
-        if bracket.state != "Ready":
-            print("[UNEXPECTED] Timeout called on a non-ready bracket")
-            return
-        
-        bracket.state = "Finished"
-
-        if bracket.player_1_ready:
-            bracket.winner = bracket.player_1
-        if bracket.player_2_ready:
-            bracket.winner = bracket.player_2
-        
-        if not bracket.player_1_ready and not bracket.player_2_ready:
-            bracket.winner = random.choice([bracket.player_1, bracket.player_2])
-        
-        bracket.save()
-
-        parent = bracket.parent_bracket
-
-        if parent:
-            await self.promote_player(bracket.winner, parent)
-        else:
-            # TODO: handle tournament winner
-            pass
-
-        await self.send_brackets_to_all(bracket.tournament_id)
-
-    @database_sync_to_async
-    def promote_player(self, player: Profile, bracket: Bracket):
-        if bracket.player_1 == None:
-            bracket.player_1 = player
-        else:
-            bracket.player_2 = player
-        
-        if bracket.player_1 and bracket.player_2:
-            bracket.state = "Ready"
-            # TODO: use signal instead
-            # timeout_tasks[bracket.id] = asyncio.create_task(set_timeout(timeout_after_seconds, self.timeout_bracket, bracket.id))
-
-        bracket.save()
-
-    @database_sync_to_async
-    def promote_winner(self, game_id, tourn_id):
-
-        game = Game.objects.get(id=game_id)
-        bracket = Bracket.objects.get(game=game, tournament_id=tourn_id)
-
-        if bracket.state == "Finished":
-            return
-
-        bracket.state = "Finished"
-        bracket.winner = game.winner
-        bracket.save()
-
-        parent_bracket = bracket.parent_bracket
-
-        if parent_bracket:
-            async_to_sync(self.promote_player)(game.winner, parent_bracket)
-
-            # if parent_bracket.player_1 == None:
-            #     parent_bracket.player_1 = game.winner
-            # else:
-            #     parent_bracket.player_2 = game.winner
-            
-            # if parent_bracket.player_1 and parent_bracket.player_2:
-            #     parent_bracket.state = "Ready"
-
-
-            #     timeout_tasks[parent_bracket.id] = asyncio.create_task(set_timeout(timeout_after_seconds, self.timeout_bracket, parent_bracket.id))
-
-            # parent_bracket.save()
-        else:
-            # TODO: handle tournament winner
-            pass
-
-    async def game_finished(self, event):
-        game_id = event["game_id"]
-        tourn_id = event["tourn_id"]
-        await self.promote_winner(game_id, tourn_id)
-
-        await self.send_brackets_to_all(tourn_id)
-    
     @database_sync_to_async
     def unreadyPlayer(self):
         queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="Ready")
@@ -250,17 +292,13 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
                 readyBracket.player_2_ready = False
             readyBracket.save()
 
-
     async def disconnect(self, close_code):
         if self.connected:
             if self.user_id in tourny_connected_ids:
                 print("[DISCONNECTING] Removing user from connected list")
                 tourny_connected_ids.remove(self.user_id)
-
                 await self.unreadyPlayer()
-
-                await self.send_brackets_to_all(self.tourn_id)
-                # Unready the user from any bracket
+                await send_brackets_to_all(self.tourn_id)
 
     async def accept_error_and_close(self, message):
         await self.accept()
