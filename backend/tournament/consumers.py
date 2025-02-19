@@ -10,10 +10,10 @@ from channels.db import database_sync_to_async
 from django.db.models import Q
 from channels.layers import get_channel_layer
 from threading import Timer, Lock
-from datetime import datetime
+from datetime import datetime, timedelta
+from .consts import timeout_after_seconds
 
 tourny_connected_ids = []
-timeout_after_seconds = 10
 timeout_tasks = {}
 mutex = Lock()
 
@@ -33,7 +33,7 @@ def promote_player(player: Profile, bracket: Bracket):
     
     if bracket.player_1 and bracket.player_2:
         bracket.state = "Ready"
-
+        bracket.timeout_time = datetime.now() + timedelta(seconds=timeout_after_seconds)
     bracket.save()
 
 @database_sync_to_async

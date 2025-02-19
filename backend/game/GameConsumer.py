@@ -8,7 +8,6 @@ from datetime import datetime
 from .models import Game, GameStat
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
-from channels.layers import get_channel_layer
 from tournament.consumers import game_finished
 
 games = {}
@@ -28,7 +27,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         print("User with id = ", self.user_id, " trying to connect to game with id = ", self.game_id)
 
         try:
-            game = await sync_to_async(Game.objects.get)(id=self.game_id)
+            game = await Game.objects.aget(id=self.game_id)
         except Game.DoesNotExist:
             print("[CLOSING] Game not found")
             await self.accept_error_and_close("Game does not exist")
@@ -38,8 +37,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if game.is_finished:
             print("[CLOSING] Game already finished")
             await self.accept()
-            stat_p1 = await sync_to_async(GameStat.objects.get)(game_id=self.game_id, player=game.player_1_id)
-            stat_p2 = await sync_to_async(GameStat.objects.get)(game_id=self.game_id, player=game.player_2_id)
+            stat_p1 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_1_id)
+            stat_p2 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_2_id)
             await self.score_update({"scores": {"player1": stat_p1.points_scored, "player2": stat_p2.points_scored}})
             await self.send(json.dumps({"status": "error", "message": "Game already finished"}))
             # TODO: Maybe show the game result

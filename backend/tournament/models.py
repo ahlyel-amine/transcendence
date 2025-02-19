@@ -46,6 +46,7 @@ class Bracket(models.Model):
     player_2 = models.ForeignKey("profiles.Profile", on_delete=models.CASCADE, null=True, blank=True, related_name="player_2")
     player_1_ready = models.BooleanField(default=False)
     player_2_ready = models.BooleanField(default=False)
+    timeout_time = models.DateTimeField(null=True, blank=True)
     game = models.ForeignKey("game.Game", on_delete=models.CASCADE, null=True, blank=True)
     tournament = models.ForeignKey("Tournament", on_delete=models.CASCADE)
     parent_bracket = models.ForeignKey("self", on_delete=models.CASCADE, null=True, blank=True)
@@ -62,6 +63,7 @@ class Bracket(models.Model):
             "player_2_id": self.player_2.id if self.player_2 else None,
             "player_1_ready": self.player_1_ready,
             "player_2_ready": self.player_2_ready,
+            "timeout_time": self.timeout_time.isoformat() if self.timeout_time else None,
             "game": self.game.id if self.game else None,
             "parent_bracket": self.parent_bracket.id if self.parent_bracket else -1,
         }

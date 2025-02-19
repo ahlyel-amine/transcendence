@@ -7,6 +7,8 @@ from channels.db import database_sync_to_async
 from django.db.models import Q
 import math
 from channels.layers import get_channel_layer
+from datetime import datetime, timedelta
+from tournament.consts import timeout_after_seconds
 
 normal_game_queue = Queue()
 ranked_game_queue = Queue()
@@ -235,8 +237,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
                 print("[UNEXPECTED] take_four is not 4")
                 return
 
-            Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[0], player_2_id=take_four[1], state=Bracket.READY)
-            Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[2], player_2_id=take_four[3], state=Bracket.READY)
+            Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[0], player_2_id=take_four[1], state=Bracket.READY, timeout_time=datetime.now() + timedelta(seconds=timeout_after_seconds))
+            Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1_id=take_four[2], player_2_id=take_four[3], state=Bracket.READY, timeout_time=datetime.now() + timedelta(seconds=timeout_after_seconds))
             return
 
         left = Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket)
