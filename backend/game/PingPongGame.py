@@ -77,8 +77,8 @@ class PingPongGame:
             self.ball_position['x'] = self.clamp(self.ball_position['x'], -(1.3 - 0.1), (1.3 - 0.1))
 
             # Velocity increase overtime
-            sign = (1 if self.ball_velocity['x'] > 0 else -1)
-            self.ball_velocity['x'] += sign * self.ball_velocity['x'] * config['speedMultiplier']
+            # sign = (1 if self.ball_velocity['x'] > 0 else -1)
+            self.ball_velocity['x'] += self.ball_velocity['x'] * config['speedMultiplier']
 
             steps_count_x = 2 * 1.3 / abs(self.ball_velocity['x'])
             offset_to_right_corner = config['paddleMaxOffset'] - self.ball_position['z']

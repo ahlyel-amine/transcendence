@@ -256,7 +256,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             }))
         elif game.game_type == "Tournament":
             # Notify tournament brackets change
-            game_finished(game.id, game.tournament_id)
+            await game_finished(game.id, game.tournament_id)
 
             await self.send(json.dumps({
                 'game_over': True,

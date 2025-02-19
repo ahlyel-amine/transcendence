@@ -195,6 +195,7 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
             )
     
     async def tournament_queue_update(self, event):
+        # if self
         await self.send(json.dumps({"status": "waiting", "players_left": tournament_size - len(tournament_queue)}))
 
     @database_sync_to_async
