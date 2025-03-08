@@ -4,6 +4,7 @@ from asgiref.sync import sync_to_async
 from channels.auth import AuthMiddlewareStack
 from channels.routing import URLRouter
 from channels.testing import ChannelsLiveServerTestCase, WebsocketCommunicator
+
 from profiles.models import Profile, User
 
 from .middleware import AlwaysAuthMiddleware
@@ -22,7 +23,9 @@ class ChatTest(ChannelsLiveServerTestCase):
 
     async def testUnauthConnection(self):
         application = AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
-        communicator = WebsocketCommunicator(application, self.live_server_url + "/ws/chat/2/")
+        communicator = WebsocketCommunicator(
+            application, self.live_server_url + "/ws/chat/2/"
+        )
 
         try:
             connected = await asyncio.wait_for(communicator.connect(), timeout=5.0)
@@ -46,7 +49,9 @@ class ChatTest(ChannelsLiveServerTestCase):
         try:
             connected = await asyncio.wait_for(communicator.connect(), timeout=5.0)
             self.assertTrue(connected)
-            await communicator.send_json_to({"type": "chat_message", "message": "From test"})
+            await communicator.send_json_to(
+                {"type": "chat_message", "message": "From test"}
+            )
             # response = await communicator.receive_json_from()
             # assert response == {"type": "chat_message", "message": "From test"}
         except asyncio.TimeoutError:

@@ -1,6 +1,7 @@
-from chat_app.models import Message
-from profiles.models import Profile
 from rest_framework import serializers
+
+from .models import Message
+from profiles.models import Profile
 
 
 class UserGetSerializer(serializers.ModelSerializer):
