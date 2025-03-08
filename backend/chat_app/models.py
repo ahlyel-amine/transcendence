@@ -1,10 +1,15 @@
 from django.db import models
+
 from profiles.models import Profile
 
 
 class Message(models.Model):
-    sender = models.ForeignKey(Profile, related_name="send_message", on_delete=models.CASCADE)
-    reciever = models.ForeignKey(Profile, related_name="recieve_message", on_delete=models.CASCADE)
+    sender = models.ForeignKey(
+        Profile, related_name="send_message", on_delete=models.CASCADE
+    )
+    reciever = models.ForeignKey(
+        Profile, related_name="recieve_message", on_delete=models.CASCADE
+    )
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
     is_read = models.BooleanField(default=False)

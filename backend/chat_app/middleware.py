@@ -1,6 +1,7 @@
 from channels.db import database_sync_to_async
 from django.contrib.auth.models import AnonymousUser
-from profiles.models import User
+
+from profiles.models import Profile
 
 
 class AlwaysAuthMiddleware:
@@ -15,6 +16,6 @@ class AlwaysAuthMiddleware:
     @database_sync_to_async
     def get_user(self):
         try:
-            return User.objects.first()  # Get the first user in the database
-        except User.DoesNotExist:
+            return Profile.objects.first()  # Get the first user in the database
+        except Profile.DoesNotExist:
             return AnonymousUser()

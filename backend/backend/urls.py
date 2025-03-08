@@ -18,7 +18,7 @@ schema_view = get_schema_view(
 )
 
 urlpatterns = [
-    path("", include("chatAPIs.urls")),
+    path("", include("chat_app.urls")),
     path("", include("oauthapis.urls")),
     path("admin/", admin.site.urls),
     path("api/2fa/", include("two_factor_apis.urls")),

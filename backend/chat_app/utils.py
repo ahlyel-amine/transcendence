@@ -1,6 +1,7 @@
-from chat_app.models import Message
 from django.db.models import Q
 from rest_framework import status
+
+from .models import Message
 
 
 class ChatApiCustomException(Exception):
@@ -18,8 +19,11 @@ def check_request_id(request) -> str:
 
 def filter_msgs(user_1: str, user_2: str):
     msgs_obj = Message.objects.filter(
-        (Q(sender=user_1) & Q(reciever=user_2)) | (Q(sender=user_2) & Q(reciever=user_1))
+        (Q(sender=user_1) & Q(reciever=user_2))
+        | (Q(sender=user_2) & Q(reciever=user_1))
     ).order_by("id")
     if not msgs_obj.count():
-        raise ChatApiCustomException("No messages between those Users", status.HTTP_200_OK)
+        raise ChatApiCustomException(
+            "No messages between those Users", status.HTTP_200_OK
+        )
     return msgs_obj

@@ -1,7 +1,8 @@
-from chatAPIs.views import MessagesView, UsersView
 from django.urls import path
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
+
+from .views import MessagesView, UsersView
 
 urlpatterns = [
     path(
