@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/2fa/", include("two_factor_apis.urls")),
     path("api/", include("profiles.urls")),
+    path("api/", include("notification.urls")),
     path("api/auth/", include("custom_auth.urls"), name="login"),
     re_path(
         r"^swagger(?P<format>\.json|\.yaml)$",

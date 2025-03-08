@@ -1,5 +1,5 @@
 
-const BASE_URL = 'http://localhost:8000/api';
+const BASE_URL = 'https://localhost/api';
 const apiUrls = {
     // 2FA Endpoints
     twoFactorAuth: {

@@ -89,5 +89,22 @@ services:
     networks:
       - app_network
 
+# - nginx --------------------------------------
+  nginx:
+    image: nginx:1.19.0-alpine
+    container_name: nginx
+    ports:
+      - "80:80"
+      - "443:443"
+      - "5484:5484"
+    volumes:
+      - ./services/nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./services/nginx/certif.crt:/etc/nginx/certs/certif.crt
+      - ./services/nginx/certif.key:/etc/nginx/certs/certif.key
+    depends_on:
+      - backend
+    networks:
+      - app_network
+
 volumes:
   backend-db-data:

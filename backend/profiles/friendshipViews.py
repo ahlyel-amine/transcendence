@@ -239,10 +239,10 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        friendship = Friendship.objects.create(
+        Friendship.objects.create(
             creator=request.user, friend=friend, status="PENDING"
         )
-        friendship.save()
+        # friendship.save()
         return Response(
             {"message": "Friend request sent successfully", "status_code": status.HTTP_200_OK},
             status=status.HTTP_200_OK,
