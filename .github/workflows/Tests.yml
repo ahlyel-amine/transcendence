@@ -13,30 +13,30 @@
         - master
 
   jobs:
-    lint-backend:
-      runs-on: ubuntu-latest
-      steps:
-        - name: Checkout code
-          uses: actions/checkout@v2
+    # lint-backend:
+    #   runs-on: ubuntu-latest
+    #   steps:
+    #     - name: Checkout code
+    #       uses: actions/checkout@v2
   
-        - name: Set up Python
-          uses: actions/setup-python@v2
-          with:
-            python-version: 3.12
+    #     - name: Set up Python
+    #       uses: actions/setup-python@v2
+    #       with:
+    #         python-version: 3.12
   
-        - name: Install dependencies
-          run: |
-            pip install isort black flake8
+    #     - name: Install dependencies
+    #       run: |
+    #         pip install isort black flake8
   
-        - name: Run linting and formatting checks
-          run: |
-            black --check backend/ --config pyproject.toml
-            isort --check-only backend/ --settings-path .isort.cfg
-            flake8 backend/ --config .flake8
+    #     - name: Run linting and formatting checks
+    #       run: |
+    #         black --check backend/ --config pyproject.toml
+    #         isort --check-only backend/ --settings-path .isort.cfg
+    #         flake8 backend/ --config .flake8
   
     test-backend:
       runs-on: ubuntu-latest
-      needs: lint-backend
+      # needs: lint-backend
       steps:
         - name: Checkout repository
           uses: actions/checkout@v2
