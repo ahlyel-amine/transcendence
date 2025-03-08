@@ -58,7 +58,6 @@ INSTALLED_APPS += [
     "game",
     "custom_auth.apps.CustomAuthConfig",
     "chat_app",
-    "chatAPIs",
     "notification",
 ]
 
