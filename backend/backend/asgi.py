@@ -1,29 +1,17 @@
-"""
-ASGI config for chat app.
+import os
+import django
+from channels.auth import AuthMiddlewareStack
+from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.security.websocket import AllowedHostsOriginValidator
+from custom_auth.middleware.socket import SocketAuthMiddleware
+from chat_app import routing as chat_app_routing
+from notification import routing as notifications_routing
+from django.core.asgi import get_asgi_application
+from channels.generic.websocket import AsyncWebsocketConsumer
+from django.urls import re_path
 
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.0/howto/deployment/asgi/
-"""
-
-import os  # noqa
-
-import django  # noqa
-
-django.setup()  # noqa
-
-from channels.auth import AuthMiddlewareStack  # noqa
-from channels.routing import ProtocolTypeRouter, URLRouter  # noqa
-from channels.security.websocket import AllowedHostsOriginValidator  # noqa
-from chat_app.middleware import AlwaysAuthMiddleware  # noqa
-from chat_app.routing import websocket_urlpatterns  # noqa
-from game.routing import websocket_urlpatterns as game_websocket_urlpatterns
-from tournament.routing import websocket_urlpatterns as tournament_websocket_urlpatterns
-from django.core.asgi import get_asgi_application  # noqa
-
-# os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.settings")
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.config.dev")
+django.setup()
 
 class DefaultConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -31,13 +19,17 @@ class DefaultConsumer(AsyncWebsocketConsumer):
 
 application = ProtocolTypeRouter(
     {
-        "http": application,
-        "websocket": AllowedHostsOriginValidator(
-            AuthMiddlewareStack(AlwaysAuthMiddleware(URLRouter(
-                websocket_urlpatterns
-                + game_websocket_urlpatterns
-                + tournament_websocket_urlpatterns
-            )))
+        "http": get_asgi_application(),
+        "websocket": 
+        AllowedHostsOriginValidator(
+            AuthMiddlewareStack(
+                SocketAuthMiddleware(
+                    URLRouter(
+                        chat_app_routing.websocket_urlpatterns
+                    + notifications_routing.websocket_urlpatterns
+                    + [re_path(r"^.*$", DefaultConsumer.as_asgi())])
+                )
+            )
         ),
     }
 )

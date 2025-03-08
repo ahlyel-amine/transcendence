@@ -16,19 +16,9 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
         else:
             await self.close()
 
-    # @staticmethod
-    # def authenticate_user(token):
-    #     try:
-    #         return Token.objects.get(key=token).user
-    #     except Token.DoesNotExist:
-    #         return None
-
     async def disconnect(self, close_code):
         if hasattr(self, "room_group_name"):
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
     async def send_notification(self, event):
-        await self.send_json(event["data"])
-
-    async def badge_update(self, event):
         await self.send_json(event["data"])

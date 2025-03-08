@@ -17,7 +17,7 @@ def notify_friendship_status(sender, instance, created, **kwargs):
 
         Notification.objects.create(
             user=instance.friend if created else instance.creator,
-            title="friend request" if created else "friend request accepted",
+            title="new friend request" if created else "friend request accepted",
             message=notification_message,
         )
 
@@ -29,25 +29,6 @@ def notify_friendship_status(sender, instance, created, **kwargs):
                 "data": {
                     "title": "Friendship Update",
                     "message": notification_message,
-                },
-            },
-        )
-
-
-@receiver(pre_delete, sender=Friendship)
-def remove_notif(sender, instance, **kwargs):
-    if instance.status == "PENDING" and not instance.blocked_by_creator and not instance.blocked_by_friend:
-        print(instance.status)
-        Notification.objects.filter(user=instance.friend).delete()
-
-        channel_layer = get_channel_layer()
-        async_to_sync(channel_layer.group_send)(
-            f"user_{instance.creator.id}",
-            {
-                "type": "send_notification",
-                "data": {
-                    "title": "Friendship Update",
-                    "message": f"Friendship request for {instance.friend.username} rejected",
                 },
             },
         )
