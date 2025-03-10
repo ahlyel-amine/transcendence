@@ -58,7 +58,7 @@ function ChooseGameType() {
 
   function QueueButton({gameMode}: {gameMode: GameMode}) {
     return (
-      <button disabled={status !== "none"} onClick={() => joinQueue(gameMode)} className='bg-white p-4 disabled:bg-slate-400 disabled:border-b-black/50 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
+      <button disabled={status !== "none" || clicked} onClick={() => joinQueue(gameMode)} className='bg-white p-4 disabled:bg-slate-400 disabled:border-b-black/50 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
         Play {gameMode}
       </button>
     )

@@ -3,19 +3,18 @@ from blessed import Terminal
 
 term = Terminal()
 
-async def send_login_request(username, password):
+async def send_login_request(username, password, session: aiohttp.ClientSession):
     """Sends a login request to the backend."""
     url = "http://localhost:8000/api/auth/login/"
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, json={"username": username, "password": password}) as response:
-                print(response.cookies)
-                return await response.json(), response.status
+        async with session.post(url, json={"username": username, "password": password}) as response:
+            print(response.cookies)
+            return await response.json(), response.status
     except:
         return {"message": "Connection Error"}, 400
 
 
-async def login_screen():
+async def login_screen(session: aiohttp.ClientSession):
     """ Simple terminal-based login screen with backend authentication. """
     with term.fullscreen(), term.hidden_cursor(), term.cbreak():
         logged_in = False

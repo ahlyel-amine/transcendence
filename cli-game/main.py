@@ -1,5 +1,6 @@
 import signal
 import sys
+import aiohttp
 from blessed import Terminal
 from login import login_screen
 from lobby import lobby_screen
@@ -16,8 +17,9 @@ def signal_handler(sig, frame):
 signal.signal(signal.SIGINT, signal_handler)
 
 async def main():
-    await login_screen()
-    lobby_screen()
+    async with aiohttp.ClientSession() as session:
+        await login_screen(session)
+        lobby_screen()
 
 if __name__ == "__main__":
     asyncio.run(main())

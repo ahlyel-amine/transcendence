@@ -1,3 +1,4 @@
+import aiohttp
 from blessed import Terminal
 
 term = Terminal()
@@ -19,7 +20,20 @@ def draw_lobby():
             button_text = term.reverse(button_text)  # Highlight selected
         print(term.move_y(term.height // 2 + i * 2) + term.center(button_text))
 
-def lobby_screen():
+def handle_selection(session: aiohttp.ClientSession):
+    if selected_index == 0:
+        play_normal()
+    elif selected_index == 1:
+        play_ranked()
+
+def play_normal(session: aiohttp.ClientSession):
+    # session.ws_connect()
+    pass
+
+def play_ranked(session: aiohttp.ClientSession):
+    pass
+
+def lobby_screen(session: aiohttp.ClientSession):
     """Handles user input and navigation in the lobby."""
     global selected_index, status
     with term.fullscreen(), term.cbreak(), term.hidden_cursor():
