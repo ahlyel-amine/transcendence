@@ -70,9 +70,9 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
       <div className="flex items-center gap-4 mb-6">
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 bg-orange " />
-          <span className="font-pixel text-sm text-foreground ">ping pong</span>
+          <span className="  text-sm text-foreground ">ping pong</span>
         </div>
-        <div className="font-pixel text-xs text-foreground  opacity-60">Performance over time</div>
+        <div className="  text-xs text-foreground  opacity-60">Performance over time</div>
       </div>
 
       {/* Graph Container with Checkerboard Pattern */}
@@ -118,10 +118,10 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
                   const data = payload[0].payload
                   return (
                     <div className="bg-background border-2 border-green p-2">
-                      <p className="font-pixel text-xs text-foreground ">Skill: {data.skillValue.toFixed(2)}</p>
-                      <p className="font-pixel text-xs text-orange ">{data.performance}% Win Rate</p>
-                      <p className="font-pixel text-xs text-[#73b06f]">{data.score}</p>
-                      <p className="font-pixel text-xs text-foreground ">{data.time}</p>
+                      <p className="  text-xs text-foreground ">Skill: {data.skillValue.toFixed(2)}</p>
+                      <p className="  text-xs text-orange ">{data.performance}% Win Rate</p>
+                      <p className="  text-xs text-[#73b06f]">{data.score}</p>
+                      <p className="  text-xs text-foreground ">{data.time}</p>
                     </div>
                   )
                 }
@@ -143,12 +143,12 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
       {/* Graph Legend */}
       <div className="mt-4 grid grid-cols-2 gap-4">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-[#73b06f]" />
-          <span className="font-pixel text-xs text-foreground ">Win</span>
+          <div className="w-3 h-3 bg-green " />
+          <span className="  text-xs text-foreground ">Win</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 bg-orange " />
-          <span className="font-pixel text-xs text-foreground ">Loss</span>
+          <span className="  text-xs text-foreground ">Loss</span>
         </div>
       </div>
     </div>

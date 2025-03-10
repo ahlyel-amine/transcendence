@@ -62,14 +62,14 @@ function RankPage() {
           <img
             src={player.avatar || "/placeholder.svg"}
             alt={player.display_name}
-            className="w-full h-full object-cover pixelated"
+            className="w-full h-full object-cover "
           />
         </div>
         <div className="text-center">
-          <h3 className="font-pixel text-xl text-[#ffffff] mb-2">{player.display_name}</h3>
-          <p className="font-pixel text-sm text-[#73b06f]">Level {player.level}</p>
-          <p className="font-pixel text-sm text-[#f26434]">ELO {player.stats.elo}</p>
-          <p className="font-pixel text-sm text-foreground ">{player.stats.winRate}% Win Rate</p>
+          <h3 className="  text-xl text-[#ffffff] mb-2">{player.display_name}</h3>
+          <p className="  text-sm text-[#73b06f]">Level {player.level}</p>
+          <p className="  text-sm text-[#f26434]">ELO {player.stats.elo}</p>
+          <p className="  text-sm text-foreground ">{player.stats.winRate}% Win Rate</p>
         </div>
       </div>
     )
@@ -90,19 +90,19 @@ function RankPage() {
                 key={player.user}
                 className="bg-[#3d3048] p-4 flex items-center gap-4 hover:bg-[#58406b] transition-colors"
               >
-                <span className="font-pixel text-lg text-[#9c94aa] w-8">{index + 4}</span>
+                <span className="  text-lg text-[#9c94aa] w-8">{index + 4}</span>
                 <img
                   src={player.avatar || "/placeholder.svg"}
                   alt={player.display_name}
                   className="w-12 h-12 border-2 border-[#73b06f] pixelated"
                 />
                 <div className="flex-1">
-                  <h3 className="font-pixel text-sm text-[#ffffff]">{player.display_name}</h3>
-                  <p className="font-pixel text-xs text-[#9c94aa]">Level {player.level}</p>
+                  <h3 className="  text-sm text-[#ffffff]">{player.display_name}</h3>
+                  <p className="  text-xs text-[#9c94aa]">Level {player.level}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-pixel text-sm text-[#f26434]">ELO {player.stats.elo}</p>
-                  <p className="font-pixel text-xs text-foreground ">{player.stats.winRate}% Win Rate</p>
+                  <p className="  text-sm text-[#f26434]">ELO {player.stats.elo}</p>
+                  <p className="  text-xs text-foreground ">{player.stats.winRate}% Win Rate</p>
                 </div>
               </div>
             ))}

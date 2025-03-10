@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CupIcon } from "@/components/icons/Icons";
+import { Card } from "@/components/shared/Card";
 
 interface SettingsLayoutProps {
   children: React.ReactNode;
@@ -14,11 +14,11 @@ function SettingsLayout({ children }: SettingsLayoutProps) {
   const menuItems = [
     { name: "Profile", href: "/dashboard/settings" },
     { name: "Security", href: "/dashboard/settings/security" },
-    { name: "Theme", href: "/dashboard/settings/theme" }
+    { name: "Game", href: "/dashboard/settings/game" }
   ];
 
   return (
-    <div className="h-full w-full ">
+    <div className="h-full w-full">
       <div className="w-full h-full mx-auto p-4">
         {/* Header */}
         {/* Segmented Control for Mobile */}
@@ -27,7 +27,7 @@ function SettingsLayout({ children }: SettingsLayoutProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`px-4 py-2 font-pixel text-sm text-white hover:bg-[#58406b] ${activeSegment === item.name ? 'bg-[#58406b]' : ''}`}
+              className={`px-4 py-2 text-sm text-white hover:bg-wine ${activeSegment === item.name ? 'bg-wine' : ''}`}
               onClick={() => setActiveSegment(item.name)}
             >
               {item.name}
@@ -35,23 +35,28 @@ function SettingsLayout({ children }: SettingsLayoutProps) {
           ))}
         </div>
         {/* Grid Layout */}
-        <div className="grid md:grid-cols-[280px_1fr] gap-4">
-          {/* Navigation Sidebar */}
-          <div className={`bg-background  overflow-hidden transition-all duration-200 hidden md:block`}>
-            <nav className="p-2 space-y-2">
+        <div className="grid md:grid-cols-[434px_1fr] gap-4">
+          {/* Navigation Sidebar - Styled with your specifications */}
+          <div className="hidden md:flex flex-col bg-background border-t-5 border-t-[rgba(88,64,107,0.67)] shadow-[0px_5px_0px_rgba(255,255,255,0.46)] p-8 gap-6">
+            <nav className="flex flex-col items-start gap-6">
               {menuItems.map((item) => (
-                <Link
+                <Card 
                   key={item.href}
-                  href={item.href}
-                  className={`block px-4 py-3 font-pixel text-sm text-white hover:bg-[#58406b]`}
+                  className={`w-full ${pathname === item.href ? 'bg-wine' : 'bg-background'}`}
                 >
-                  {item.name}
-                </Link>
+                  <Link
+                    href={item.href}
+                    className="block px-4 py-3 text-2xl text-white hover:bg-wisteria transition-colors"
+                    onClick={() => setActiveSegment(item.name)}
+                  >
+                    {item.name}
+                  </Link>
+                </Card>
               ))}
             </nav>
           </div>
           {/* Content Area */}
-          <div className="bg-background p-4 md:p-6">{children}</div>
+          <div className="bg-background p-4 md:p-6 ">{children}</div>
         </div>
       </div>
     </div>

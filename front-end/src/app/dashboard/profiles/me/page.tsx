@@ -7,6 +7,7 @@ import { useProfile } from '@/store/profileStore';
 import { Card } from '@/components/shared/Card';
 import MatchesSidebar from '@/components/profile/matchesSidebar';
 import Match from '@/types/Match';
+import FriendRequestsContainer from '@/components/profile/me/FriendSection';
 
 const ProfilePage: React.FC = () => {
 
@@ -52,7 +53,7 @@ const ProfilePage: React.FC = () => {
         <div className="bg-background  border-2 border-background  p-4 flex-1 flex flex-col gap-4 sm:gap-6">
 
             {/* Profile Header */}
-            <ProfileHeader profile={userProfile}/>
+            <ProfileHeader isme={true} profile={userProfile}/>
 
             {/* graph  */}
           <PerformanceGraph  matches={mockMatches}/>
@@ -64,6 +65,7 @@ const ProfilePage: React.FC = () => {
 
         {/* Sidebar - Shows as full width on mobile, side panel on desktop */}
         <div className="bg-background  border-2 border-background p-4 lg:w-[400px]">
+        <FriendRequestsContainer/>
         </div>
         </div>
       </div>

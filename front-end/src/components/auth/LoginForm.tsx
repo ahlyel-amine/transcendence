@@ -2,25 +2,21 @@
 
 import React, { useState } from "react";
 import AuthButton from "@/components/buttons/AuthButton";
-import { redirect, useRouter } from "next/navigation";
+import {useRouter } from "next/navigation";
 import { showErrorToast, showSuccessToast } from "@/app/utils/actions/toastActions";
 import InputField from "./input/inputFields";
 import Link from "next/link";
 import { useAuth } from "@/store/authStore";
-import {useProfile} from "@/store/profileStore";
-import { use2FA } from "@/store/twoFactorAuthStore";
+
 
 export default function LoginForm() {
+  const { login } = useAuth();
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
   const [emailOrUsernameError, setEmailOrUsernameError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
-  const { login } = useAuth();
-  const { fetchUserProfile } = useProfile();
-  const { check2FAStatus } = use2FA();
-
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,23 +27,10 @@ export default function LoginForm() {
     
     try {
       const result = await login(emailOrUsername, password);
-      console.log(result, "result");
-      if (result?.success) {
-        const profile = await fetchUserProfile();
-        console.log(profile, "profile");
-        if (!profile) {
-          showErrorToast("Failed to fetch user profile");
-          redirect("/login");
-        }
-        const twoFAStatus = await check2FAStatus(profile.display_name);
-        if (twoFAStatus) {
-          console.log(twoFAStatus, "twoFAStatus");
-          router.push("/2fa");
-        } else {
+      if (result?.success) {      
           showSuccessToast('Login successful');
-          router.push("/dashboard/profiles/me");
         }
-      } else if (result?.errors) {
+        else if (result?.errors) {
         result.errors.forEach((error: any) => {
           if (error.field === "emailOrUsername") {
             setEmailOrUsernameError(error.message);

@@ -13,7 +13,7 @@ AUTH_PROVIDERS = {
     "github": {
         "LOGIN_URL_PARAMS": {
             "client_id": os.environ["GITHUB_CLIENT_ID"],
-            "redirect_uri": "/api/oauth/github/callback/login",
+            "redirect_uri": "http://localhost:3000/login/callback",
             "response_type": "code",
             "scope": "openid profile email",
             "code_challenge": "",

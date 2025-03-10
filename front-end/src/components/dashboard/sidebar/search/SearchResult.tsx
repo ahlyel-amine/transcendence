@@ -41,10 +41,10 @@ export function SearchResults({
                 className="w-8 h-8 border-2 border-[#3d3048] pixelated"
               />
               <div className="flex flex-col">
-                <span className="font-pixel text-sm text-[#ffffff]">
+                <span className="  text-sm text-[#ffffff]">
                   {user.display_name}
                 </span>
-                <span className="font-pixel text-xs text-[#9c94aa]">
+                <span className="  text-xs text-[#9c94aa]">
                   Lvl {user.level} | {user.rank}
                 </span>
               </div>

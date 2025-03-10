@@ -86,8 +86,16 @@ useEffect(() => {
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
     try {
       const updatedProfile = await apiPut('profile', 'updateProfile', profileData);
-      setUserProfile(updatedProfile);
-      return { success: true, profile: updatedProfile };
+      console.log('updatedProfile', updatedProfile.error);
+      if (updatedProfile.ok)
+      {
+        setUserProfile(updatedProfile);
+        return { success: true, profile: updatedProfile };
+      }
+      else
+      {
+        return { success: false, error: updatedProfile.error || 'Failed to update profile' };
+      }
     } catch (error) {
       console.error('Update user profile error:', error);
       return { success: false, error: 'Failed to update profile' };
