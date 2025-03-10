@@ -10,24 +10,24 @@ from profiles.models import User
 from .models import TwoFaBase
 
 
-def check_2fa_stat(user_id):
+def check_2fa_stat(user_username):
     """
     Check if the user has 2FA enabled or not
     """
     try:
-        tfa_obj = TwoFaBase.objects.filter(Q(user=user_id)).select_related("user")
+        tfa_obj = TwoFaBase.objects.filter(Q(user__username=user_username)).select_related("user")
     except Exception:
         tfa_obj = None
         raise
     return tfa_obj
 
 
-def check_user(user_id):
+def check_user(user_username):
     """
     Check if the user exists if not return None
     """
     try:
-        user = User.objects.get(id=user_id)
+        user = User.objects.get(username=user_username)
         return user
     except (User.DoesNotExist, Exception):
         return None

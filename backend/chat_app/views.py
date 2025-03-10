@@ -21,7 +21,7 @@ class UsersView(APIView):
 
     def get(self, request):
         try:
-            user_obj = Profile.objects.exclude(id=request.user.id)
+            user_obj = Profile.objects.exclude(user=request.user)
 
             if user_obj.count() == 0:
                 return Response(

@@ -51,12 +51,12 @@ class FriendshipListView(generics.ListAPIView):
 
 
 @api_view(["POST"])
-def block_friend(request, pk):
+def block_friend(request, username):
     """
     Block friend
     """
     try:
-        friend = User.objects.get(id=pk)
+        friend = User.objects.get(username=username)
     except User.DoesNotExist:
         return Response(
             {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
@@ -98,13 +98,13 @@ def block_friend(request, pk):
 
 
 @api_view(["POST"])
-def unblock_friend(request, pk):
+def unblock_friend(request, username):
     """
     Unblock user
     """
 
     try:
-        friend = User.objects.get(id=pk)
+        friend = User.objects.get(username=username)
     except User.DoesNotExist:
         return Response(
             {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
@@ -164,12 +164,12 @@ def unblock_friend(request, pk):
 
 
 @api_view(["POST"])
-def accept_friend_request(request, pk):
+def accept_friend_request(request, username):
     """
     Accept friend request
     """
     try:
-        creator = User.objects.get(id=pk)
+        creator = User.objects.get(username=username)
     except User.DoesNotExist:
         return Response(
             {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
@@ -211,12 +211,12 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
     def get_queryset(self):
         return Friendship.objects.filter(Q(creator=self.request.user) | Q(friend=self.request.user))
 
-    def post(self, request, pk):
+    def post(self, request, username):
         """
         Send friend request
         """
         try:
-            friend = User.objects.get(id=pk)
+            friend = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
@@ -248,12 +248,12 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
             status=status.HTTP_200_OK,
         )
 
-    def delete(self, request, pk):
+    def delete(self, request, username):
         """
         Reject friend request  / Delete friend request / delete friend
         """
         try:
-            friendship = Friendship.objects.get(id=pk)
+            friendship = Friendship.objects.get(username=username)
         except Friendship.DoesNotExist:
             return Response(
                 {"error": "Friendship not found", "status_code": status.HTTP_404_NOT_FOUND},

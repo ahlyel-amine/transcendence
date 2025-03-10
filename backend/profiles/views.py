@@ -94,7 +94,6 @@ class SingleProfileView(APIView):
 
     def get(self, request, username):
         try:
-            print(username)
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response(

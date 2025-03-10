@@ -21,6 +21,7 @@ class SocketAuthMiddleware:
         self.inner = inner
     async def __call__(self, scope, receive, send):
         token = scope['cookies'].get('access_token')
+
         if token:
             try:
                 scope['user'] = await get_user_from_jwt(token)
