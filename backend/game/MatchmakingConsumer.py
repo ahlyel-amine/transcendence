@@ -10,6 +10,7 @@ from channels.layers import get_channel_layer
 from django.contrib.auth.models import AnonymousUser
 from datetime import datetime, timedelta
 from tournament.consts import timeout_after_seconds
+from django.contrib.auth.models import AnonymousUser
 
 normal_game_queue = Queue()
 ranked_game_queue = Queue()

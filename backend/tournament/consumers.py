@@ -13,6 +13,7 @@ from channels.layers import get_channel_layer
 from threading import Timer, Lock
 from datetime import datetime, timedelta
 from .consts import timeout_after_seconds
+from django.contrib.auth.models import AnonymousUser
 
 tourny_connected_ids = []
 timeout_tasks = {}
