@@ -24,7 +24,7 @@ async def login_screen(session: aiohttp.ClientSession):
             username = get_input("Username: ")
             password = get_input("Password: ", hide=True)
 
-            response_data, status_code = await send_login_request(username, password)
+            response_data, status_code = await send_login_request(username, password, session)
 
             if status_code == 200:
                 print(term.center(term.green("Login Successful!")))
