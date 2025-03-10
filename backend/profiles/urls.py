@@ -28,11 +28,11 @@ urlpatterns = [
         name="send friend request / delete friend request",
     ),
     path(
-        "friends/accept/<int:pk>/",
+        "friends/accept/<str:username>/",
         friendshipViews.accept_friend_request,
         name="accept friend request",
     ),
-    path("friends/block/<int:pk>/", friendshipViews.block_friend, name="block user"),
-    path("friends/unblock/<int:pk>/", friendshipViews.unblock_friend, name="unblock user"),
+    path("friends/block/<str:username>/", friendshipViews.block_friend, name="block user"),
+    path("friends/unblock/<str:username>/", friendshipViews.unblock_friend, name="unblock user"),
 ]
  

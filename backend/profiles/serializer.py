@@ -14,7 +14,6 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
         fields = [
-            "user",
             "display_name",
             "username",
             "avatar",
@@ -38,10 +37,11 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 
 class FriendshipSerializer(serializers.ModelSerializer):
+    creator = serializers.CharField(source="creator.username", read_only=True)
+    friend = serializers.CharField(source="friend.username", read_only=True)
     class Meta:
         model = Friendship
         fields = ["created", "creator", "friend"]
-
 
 class StatsSerializer(serializers.ModelSerializer):
     class Meta:

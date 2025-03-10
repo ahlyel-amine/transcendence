@@ -23,7 +23,7 @@ from .utils import (
     method="get",
     manual_parameters=[
         openapi.Parameter(
-            name="user_name",
+            name="user",
             in_=openapi.IN_QUERY,
             type=openapi.TYPE_STRING,
             description="User's name need to be checked",
@@ -40,7 +40,7 @@ from .utils import (
 )
 @api_view(["GET"])
 def twofa_stat(request):
-    user_name = request.query_params.get("user_name")
+    user_name = request.query_params.get("user")
     try:
         tfa_obj = TwoFaBase.objects.filter(Q(user__username__icontains=user_name)).select_related(
             "user"
@@ -63,10 +63,10 @@ def twofa_stat(request):
     },
 )
 @api_view(["GET"])
-def twofa_setup(request, id):
-    user = check_user(id)
+def twofa_setup(request, username):
+    user = check_user(username)
     # Keep eye on this line
-    twofa_obj = check_2fa_stat(id)
+    twofa_obj = check_2fa_stat(username)
     if user and not twofa_obj:
         secret = pyotp.random_base32()
         img_str = generate_qrcode(secret, user.email)
@@ -92,9 +92,9 @@ def twofa_setup(request, id):
     },
 )
 @api_view(["GET"])
-def backup_codes_view(request, id):
-    user = check_user(id)
-    twofa_obj = check_2fa_stat(id)
+def backup_codes_view(request, username):
+    user = check_user(username)
+    twofa_obj = check_2fa_stat(username)
     if user and twofa_obj.first():
         backup_codes = twofa_obj.first().backup_tokens
         if bool(backup_codes):
@@ -111,7 +111,7 @@ def backup_codes_view(request, id):
     operation_description="disable 2FA",
     manual_parameters=[
         openapi.Parameter(
-            name="user_id",
+            name="user",
             in_=openapi.IN_QUERY,
             type=openapi.TYPE_STRING,
             description="User's id need 2FA service to be disable for",
@@ -131,8 +131,8 @@ def backup_codes_view(request, id):
 )
 @api_view(["DELETE"])
 def twofa_disable(request):
-    user = check_user(request.query_params.get("user_id"))
-    twofa_obj = check_2fa_stat(request.query_params.get("user_id"))
+    user = check_user(request.query_params.get("user"))
+    twofa_obj = check_2fa_stat(request.query_params.get("user"))
     if user and twofa_obj:
         twofa_obj.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -144,14 +144,14 @@ def twofa_disable(request):
     operation_description="Responsible for one time password verifications",
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
-        required=["code", "user_id"],
+        required=["code", "user"],
         properties={
             "code": openapi.Schema(
                 type=openapi.TYPE_STRING,
                 format=openapi.FORMAT_PASSWORD,
                 description="One time password",
             ),
-            "user_id": openapi.Schema(type=openapi.TYPE_INTEGER, description="User's id"),
+            "user": openapi.Schema(type=openapi.TYPE_STRING, description="User's username"),
         },
     ),
     responses={
@@ -167,8 +167,8 @@ def twofa_disable(request):
 )
 @api_view(["POST"])
 def twofa_verify(request):
-    user = check_user(request.data.get("user_id"))
-    twofa_obj = check_2fa_stat(request.data.get("user_id"))
+    user = check_user(request.data.get("user"))
+    twofa_obj = check_2fa_stat(request.data.get("user"))
     if user and twofa_obj:
         hotp_verify = hotp_check(request.data.get("code"), twofa_obj)
         totp_verify = totp_check(request.data.get("code"), twofa_obj.first().key)

@@ -6,11 +6,12 @@ from profiles.models import Profile
 
 class UserGetSerializer(serializers.ModelSerializer):
     email = serializers.CharField(source="user.email", read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
 
     class Meta:
         model = Profile
-        fields = ["display_name", "email", "id"]
-        extra_kwargs = {"id": {"read_only": True}}
+        fields = ["display_name", "email", "username"]
+        extra_kwargs = {"username": {"read_only": True}}
 
 
 class MessageGetSerializer(serializers.ModelSerializer):

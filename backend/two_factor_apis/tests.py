@@ -39,7 +39,7 @@ class TwoFaApiTest(APITestCase):
 
     def testTwoFaStat(self):
         base_url_endpoint: str = reverse("2fa_stat")
-        query_params = urlencode({"user_name": self.user_name})
+        query_params = urlencode({"user": self.user_name})
         url: str = f"{base_url_endpoint}?{query_params}"
 
         response = self.client.get(url, HTTP_X_CSRFTOKEN="fake_token")
@@ -49,7 +49,7 @@ class TwoFaApiTest(APITestCase):
 
     def testTwoFaDisable(self):
         base_url_endpoint: str = reverse("2fa_disable")
-        query_params = urlencode({"user_id": self.user.id})
+        query_params = urlencode({"user": self.user.username})
         url: str = f"{base_url_endpoint}?{query_params}"
         self.twofa = self.setup_2fa(self.user)
         response = self.client.delete(url)
@@ -58,13 +58,13 @@ class TwoFaApiTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def testBackupGenerator(self):
-        base_url_endpoint: str = reverse("backup_codes", kwargs={"id": self.user.id})
+        base_url_endpoint: str = reverse("backup_codes", kwargs={"username": self.user.username})
         url: str = f"{base_url_endpoint}"
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test2FaSetup(self):
-        base_url_endpoint: str = reverse("2fa_setup", kwargs={"id": self.user.id})
+        base_url_endpoint: str = reverse("2fa_setup", kwargs={"username": self.user.username})
         self.twofa = self.setup_2fa(self.user)
         response = self.client.get(base_url_endpoint, HTTP_X_CSRFTOKEN="fake_token")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -74,13 +74,13 @@ class TwoFaApiTest(APITestCase):
         base_url_endpoint: str = reverse("validator")
         twofa = self.setup_2fa(self.user)
         totp = pyotp.TOTP(twofa.key)
-        data = {"code": totp.now(), "user_id": self.user.id}
+        data = {"code": totp.now(), "user": self.user.username}
         response = self.client.post(base_url_endpoint, data)
         self.assertEqual(response.data.get("msg"), "valid")
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
         data["code"] = "234567"
         response = self.client.post(base_url_endpoint, data)
         self.assertEqual(response.data.get("msg"), "invalid")
-        data["user_id"] = 99
+        data["user"] = "fake_user"
         response = self.client.post(base_url_endpoint, data)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
