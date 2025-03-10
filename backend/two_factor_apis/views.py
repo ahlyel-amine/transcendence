@@ -23,7 +23,7 @@ from .utils import (
     method="get",
     manual_parameters=[
         openapi.Parameter(
-            name="user_name",
+            name="user",
             in_=openapi.IN_QUERY,
             type=openapi.TYPE_STRING,
             description="User's name need to be checked",
@@ -40,7 +40,7 @@ from .utils import (
 )
 @api_view(["GET"])
 def twofa_stat(request):
-    user_name = request.query_params.get("user_name")
+    user_name = request.query_params.get("user")
     try:
         tfa_obj = TwoFaBase.objects.filter(Q(user__username__icontains=user_name)).select_related(
             "user"

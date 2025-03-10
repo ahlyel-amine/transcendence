@@ -61,13 +61,12 @@ class ProfileTestCase(APITestCase):
 
     def test_profile_get(self) -> None:
         response = self.client.get("/api/profile/")
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.data,
             {
-                "user": self.profile.id,
                 "display_name": self.profile.display_name,
+                "username": self.profile.user.username,
                 "avatar": "/default.jpg",
                 "xp": 0,
                 "level": 1,
@@ -85,8 +84,8 @@ class ProfileTestCase(APITestCase):
         self.assertEqual(
             response.data,
             {
-                "user": self.profile.id,
                 "display_name": "New Name",
+                "username": self.profile.user.username,
                 "avatar": "/default.jpg",
                 "xp": 0,
                 "level": 1,
@@ -198,7 +197,7 @@ class FriendshipTestCase(APITestCase):
         friendship = Friendship.objects.create(
             creator=self.friend, friend=self.user, status="PENDING"
         )
-        url = reverse("accept friend request", args=[self.friend.id])
+        url = reverse("accept friend request", args=[self.friend.username])
         response = self.client.post(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -208,7 +207,7 @@ class FriendshipTestCase(APITestCase):
         self.assertEqual(friendship.status, "ACCEPTED")
 
     def test_friendship_block(self) -> None:
-        url = reverse("block user", args=[self.friend.id])
+        url = reverse("block user", args=[self.friend.username])
         response = self.client.post(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -221,7 +220,7 @@ class FriendshipTestCase(APITestCase):
         friendship = Friendship.objects.create(
             creator=self.user, friend=self.friend, status="ACCEPTED", blocked_by_creator=True
         )
-        url = reverse("unblock user", args=[self.friend.id])
+        url = reverse("unblock user", args=[self.friend.username])
         response = self.client.post(url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(

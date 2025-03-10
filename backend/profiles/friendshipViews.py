@@ -248,12 +248,12 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
             status=status.HTTP_200_OK,
         )
 
-    def delete(self, request, username):
+    def delete(self, request, pk):
         """
         Reject friend request  / Delete friend request / delete friend
         """
         try:
-            friendship = Friendship.objects.get(username=username)
+            friendship = Friendship.objects.get(id=pk)
         except Friendship.DoesNotExist:
             return Response(
                 {"error": "Friendship not found", "status_code": status.HTTP_404_NOT_FOUND},
