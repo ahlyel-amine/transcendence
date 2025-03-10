@@ -7,6 +7,7 @@ from .models import Game
 from channels.db import database_sync_to_async
 import math
 from channels.layers import get_channel_layer
+from django.contrib.auth.models import AnonymousUser
 
 normal_game_queue = Queue()
 ranked_game_queue = Queue()
@@ -16,20 +17,18 @@ tournament_size = 4
 
 class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
-        print('am here')
         self.connected = False
+
         user_from = self.scope["user"]
-        print(self.scope['user'])
-    
-        # print(user_from)
+
         if isinstance(user_from, AnonymousUser):
             await self.close(4001)
             return
         if not user_from.is_authenticated:
             await self.close()
         self.user_id = user_from.id
+        
         self.game_mode = self.scope["url_route"]["kwargs"]["game_mode"]
-        # print("user trying to connect = ", self.user_id)
         if not self.user_id or self.game_mode not in ["normal", "ranked", "tournament"]:
             return await self.close()
         

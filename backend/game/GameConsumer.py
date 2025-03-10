@@ -9,15 +9,22 @@ from .models import Game, GameStat
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
+from django.contrib.auth.models import AnonymousUser
 
 games = {}
 
 class GameConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
-        # TODO: change this with user from auth context
-        self.user_id = int(self.scope["query_string"].decode("utf-8").split("=")[1])
-        # self.user_id = self.scope["user"].id
 
+        user_from = self.scope["user"]
+
+        if isinstance(user_from, AnonymousUser):
+            await self.close(4001)
+            return
+        if not user_from.is_authenticated:
+            await self.close()
+        self.user_id = user_from.id
+        
         self.game_id = self.scope["url_route"]["kwargs"]["game_id"]
         if not self.user_id or not self.game_id:
             print("[CLOSING] User_id and game_id are required")
