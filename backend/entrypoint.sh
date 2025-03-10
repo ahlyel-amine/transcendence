@@ -33,11 +33,13 @@ python manage.py loaddata admin
 
 if [ "$#" -eq 0 ]; then
     echo "No command provided, starting Django development server"
-    # if [ "$RUN_LEVEL" = "dev.py" ]; then
-        exec python manage.py runserver 0.0.0.0:8000
-    # else
-    #     exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application
-    # fi
+
+    exec python manage.py runserver 0.0.0.0:8000
+#    if [ "$RUN_LEVEL" = "dev.py" ]; then
+#        exec python manage.py runserver 0.0.0.0:8000
+#    else
+#        exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application
+#    fi
 else
     exec "$@"
 fi

@@ -1,13 +1,12 @@
 "use client"
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
+import React, { RefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
 import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
 
 // Constants
-
 const config = {
   paddleMaxOffset: 0.8,
   paddleSpeed: 1.2,
@@ -21,7 +20,7 @@ const config = {
 // Variables
 let playerAxis: number = 0;
 
-let gui: GUI = null;
+let gui: GUI | null = null;
 
 const GameState = {
   gamePaused: false,
@@ -36,14 +35,34 @@ type Data = {
   camera: THREE.PerspectiveCamera,
   renderer: THREE.WebGLRenderer,
   composer: EffectComposer,
-  canvasRef: MutableRefObject<HTMLCanvasElement>,
+  canvasRef: RefObject<HTMLCanvasElement>,
   renderPass: RenderPixelatedPass,
   setScores: React.Dispatch<React.SetStateAction<number[]>>,
   setTimer: React.Dispatch<React.SetStateAction<number>>,
   setWinner: React.Dispatch<React.SetStateAction<string>>,
   setShowPanel: React.Dispatch<React.SetStateAction<boolean>>,
-  clock: THREE.Clock
 }
+
+// #region Backend Types
+type GameOverData = {
+  you_won: boolean,
+  game_type: "Unranked" | "Ranked" | "Tournament",
+  added_xp?: number,
+  tournament_url?: string
+}
+type GameStateData = {
+  paddles: {
+    player1: {z: number},
+    player2: {z: number}
+  },
+  ball_velocity: {x: number, z: number},
+  ball_position: {x: number, z: number}
+}
+type ScoreUpdateData = {
+  player1: number,
+  player2: number
+}
+// #endregion
 
 type Props = {}
 
@@ -85,12 +104,20 @@ const loadModels = async (scene: THREE.Scene) => {
 
 }
 
-const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
+const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xFFB700);
+    const clientWidth = canvasRef.current?.clientWidth;
+    const clientHeight = canvasRef.current?.clientHeight;
+
+    if (!clientWidth || !clientHeight) {
+      console.error("Couldn't find canvas dimensions");
+      return;
+    }
+
     const camera = new THREE.PerspectiveCamera(
       75,
-      (canvasRef.current?.clientWidth) / (canvasRef.current?.clientHeight),
+      clientWidth / clientHeight,
       0.1,
       50
     );
@@ -101,7 +128,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
 
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.shadowMap.enabled = true;
-    renderer.setSize(canvasRef.current?.clientWidth, canvasRef.current?.clientHeight, false);
+    renderer.setSize(clientWidth, clientHeight, false);
 
     // Light
     const ambient = new THREE.AmbientLight( 0xffffff, 3 );
@@ -204,7 +231,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
 
     const saveBool = {value: false};
     gui.add(saveBool, 'value').name('Save Data').onChange((val) => {
-      if (val) {
+      if (val && gui) {
         const newConf = gui.save();
         const newConfStr = JSON.stringify(newConf);
 
@@ -229,8 +256,12 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     return {composer, scene, camera, renderer, renderPixelatedPass};
 }
 
-const fixResponsive = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, canvasRef: MutableRefObject<HTMLCanvasElement>) => {
+const fixResponsive = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, canvasRef: RefObject<HTMLCanvasElement>) => {
     window.addEventListener('resize', (_) => {
+      if (!canvasRef.current?.clientWidth || !canvasRef.current?.clientHeight) {
+        return;
+      }
+
       // Update camera aspect ratio and projection matrix
       camera.aspect = (canvasRef.current?.clientWidth) / (canvasRef.current?.clientHeight);
       camera.updateProjectionMatrix();
@@ -239,18 +270,6 @@ const fixResponsive = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveC
       renderer.setSize(canvasRef.current?.clientWidth, canvasRef.current?.clientHeight, false);
     });
 }
-
-const playerMovement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>, deltaTime: number) => {
-  const { paddleSpeed, paddleMaxOffset } = config;
-
-  // firstPaddle.position.z += playerLeftAxis * paddleSpeed * deltaTime;
-  // secondPaddle.position.z += -playerRightAxis * paddleSpeed * deltaTime;
-
-  firstPaddle.position.z = THREE.MathUtils.clamp(firstPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
-  secondPaddle.position.z = THREE.MathUtils.clamp(secondPaddle.position.z, -paddleMaxOffset, paddleMaxOffset);
-};
-
-let ballIsOut = false;
 
 const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
   if (timer <= 0) {
@@ -270,19 +289,6 @@ const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.
   }, 1000);
 }
 
-const ResetRound = (ball: THREE.Object3D, firstPaddle: THREE.Object3D, secondPaddle: THREE.Object3D, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
-  const { ballInitialVelocity, timerBetweenRounds } = config;
-
-  const nextThrowDir = ball.position.x >= 0 ? 1 : -1;
-  ballIsOut = false;
-  ball.position.set(0, 1.2, 0);
-  firstPaddle.position.z = 0;
-  secondPaddle.position.z = 0;
-  ballVelocity.x = 0;
-  ballVelocity.z = 0;
-
-  startGameTimer(nextThrowDir * ballInitialVelocity, timerBetweenRounds, setTimer);
-}
 
 const declareWinner = (scores: number[], setWinner: React.Dispatch<React.SetStateAction<string>>, setShowPanel: React.Dispatch<React.SetStateAction<boolean>>) => {
   if (scores[0] >= 11) {
@@ -292,115 +298,6 @@ const declareWinner = (scores: number[], setWinner: React.Dispatch<React.SetStat
   }
   setShowPanel(true);
 }
-
-//#region  Ball Physics
-const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene, data: Data) => {
-  const { setScores, setTimer, setWinner, setShowPanel } = data;
-
-  const firstPaddle = scene.getObjectByName("firstPaddle");
-  const secondPaddle = scene.getObjectByName("secondPaddle");
-
-  // Check if ball reached the boundries
-  if (Math.abs(ball.position.x) > 1.3 - 0.1) {
-
-    if (ballIsOut)
-      return;
-
-    // Check if it didn't hit the first paddle
-    if (ballVelocity.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > config.paddleColliderWidth) {
-      ballIsOut = true;
-      setTimeout(() => {
-        ResetRound(ball, firstPaddle, secondPaddle, setTimer);
-        setScores((prev) => {
-          const newArr = [prev[0], prev[1] + 1];
-          if (newArr[1] >= 11) {
-            GameState.gamePaused = true;
-            declareWinner(newArr, setWinner, setShowPanel);
-          }
-          return newArr;
-        });
-      }, 2000);
-      return;
-    }
-
-    // Check if it didn't hit the second paddle
-    if (ballVelocity.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > config.paddleColliderWidth) {
-      ballIsOut = true;
-      setTimeout(() => {
-        ResetRound(ball, firstPaddle, secondPaddle, setTimer);
-        setScores((prev) => {
-          const newArr = [prev[0] + 1, prev[1]];
-          if (newArr[0] >= 11) {
-            GameState.gamePaused = true;
-            declareWinner(newArr, setWinner, setShowPanel);
-          }
-          return newArr;
-        });
-      }, 2000);
-      return;
-    }
-
-    ballVelocity.x = -ballVelocity.x;
-    ball.position.x = THREE.MathUtils.clamp(ball.position.x, -(1.3 - 0.1), (1.3 - 0.1));
-
-    // Velocity increase overtime
-    ballVelocity.x += Math.sign(ballVelocity.x) * 0.01;
-
-    let stepsCountX = 2 * 1.3 / Math.abs(ballVelocity.x);
-    let offsetToRightCorner = 0.8 - ball.position.z;
-    let offsetToLeftCorner = -0.8 - ball.position.z;
-
-    let min = Math.min(offsetToRightCorner, offsetToLeftCorner);
-    let max = Math.max(offsetToRightCorner, offsetToLeftCorner);
-
-    // const copy = new THREE.Vector3(0, 0, offsetToLeftCorner);
-    
-    // const arrHelperLeft = new THREE.ArrowHelper(copy, new THREE.Vector3(0, 0, 0), copy.length(), 0xff0000);
-    // copy.z = offsetToRightCorner;
-    // const arrHelperRight = new THREE.ArrowHelper(copy, new THREE.Vector3(0, 0, 0), copy.length(), 0x00ff00);
-
-    // ball.add(arrHelperLeft);
-    // ball.add(arrHelperRight);
-
-    // setTimeout(() => {
-    //   // Remove the arrow helper
-    //   ball.remove(arrHelperLeft);
-    //   ball.remove(arrHelperRight);
-
-    // }, 500)
-
-
-    // ball.add();
-
-    // console.log("min", min, ", max", max);
-
-    const randZ = (min + Math.random() * (max - min));
-    // console.log(randZ)
-    // const arrVec = new THREE.Vector3(ballVelocity.x * stepsCountX, 0, randZ)
-    // const randZHelper = new THREE.ArrowHelper(arrVec, new THREE.Vector3(0, 0, 0), arrVec.length(), 0x0000ff);
-
-    // ball.add(randZHelper);
-
-    // setTimeout(() => {
-    //   // Remove the arrow helper
-    //   ball.remove(randZHelper);
-
-    // }, 500)
-
-    ballVelocity.z = randZ / stepsCountX;
-
-  }
-
-};
-
-const ballMovement = (ball: THREE.Object3D<THREE.Object3DEventMap>, deltaTime: number) => {
-  ball.position.x += ballVelocity.x * deltaTime;
-  ball.position.z += ballVelocity.z * deltaTime;
-
-  // Just pure animation no gameplay lol
-  ball.position.y = 0.8 + bouncingFunc(ball.position.x);
-}
-//#endregion
 
 const bouncingFunc = (x: number): number => {
   let h = 0.4;
@@ -415,7 +312,7 @@ const bouncingFunc = (x: number): number => {
   }
 };
 
-const update = (data: Data, deltaTime: number) => {
+const update = (data: Data) => {
 
   if (GameState.gamePaused) {
     return;
@@ -456,24 +353,12 @@ const setupCameras = (camera: THREE.PerspectiveCamera,
   camera.position.y = rise;
 }
 
-
-const restartGame = (data: Data) => {
-  const { setScores, setTimer, setWinner, setShowPanel } = data;
-  setScores([0, 0]);
-  setTimer(-1);
-  setWinner("");
-  setShowPanel(false);
-  GameState.gamePaused = false;
-
-  ResetRound(data.scene.getObjectByName("ball"), data.scene.getObjectByName("firstPaddle"), data.scene.getObjectByName("secondPaddle"), setTimer);
-}
-
 function RemoteGame({}: Props) {
   const { id } = useParams<{id: string}>();
   const user_id = useSearchParams().get("user_id");
 
   const [connected, setConnected] = useState(false);
-  const socketRef = useRef<WebSocket>(null);
+  const socketRef = useRef<WebSocket | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [timer, setTimer] = useState(-1);
   const [scores, setScores] = useState([0, 0]);
@@ -483,10 +368,10 @@ function RemoteGame({}: Props) {
   const [data, setData] = useState<Data>();
   const [loading, setLoading] = useState(true);
   const [backUrl, setBackUrl] = useState<string>("/game?user_id=" + user_id);
-  const animationFrameId = useRef<number>(null);
+  const animationFrameId = useRef<number | null>();
 
 
-  function onGameOver(game_over_data) {
+  function onGameOver(game_over_data: GameOverData) {
     let win_str: string = "";
 
     win_str += game_over_data.you_won ? "You Won!" : "You Lost!";
@@ -511,10 +396,15 @@ function RemoteGame({}: Props) {
     setShowPanel(true);
   }
 
-  function onGameUpdate(game_state, game_data: Data) {
+  function onGameUpdate(game_state: GameStateData, game_data: Data) {
     const ball = game_data.scene.getObjectByName("ball");
     const firstPaddle = game_data.scene.getObjectByName("firstPaddle");
     const secondPaddle = game_data.scene.getObjectByName("secondPaddle");
+    
+    if (!ball || !firstPaddle || !secondPaddle) {
+      console.error("Game objects not found");
+      return;
+    }
 
     firstPaddle.position.z = game_state.paddles['player1'].z;
     secondPaddle.position.z = game_state.paddles['player2'].z;
@@ -527,7 +417,7 @@ function RemoteGame({}: Props) {
     ball.position.z = game_state.ball_position.z;
   }
 
-  function onScoreUpdate(scores: [number, number]) {
+  function onScoreUpdate(scores: ScoreUpdateData) {
     setScores([scores['player1'], scores['player2']]);
   }
 
@@ -550,7 +440,6 @@ function RemoteGame({}: Props) {
 
     ws.onmessage = (msg) => {
       const response = JSON.parse(msg.data);
-      // console.log(response);
 
       switch (response.type) {
         case 'game_update':
@@ -592,7 +481,12 @@ function RemoteGame({}: Props) {
   }
 
   useEffect(() => {
-    const { composer, camera, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
+    const canvasSetup = setupThreeCanvas(canvasRef)
+    if (!canvasSetup) {
+      console.error("Couldn't setup canvas");
+      return () => {};
+    }
+    const { composer, camera, scene, renderer, renderPixelatedPass } = canvasSetup;
     fixResponsive(renderer, camera, canvasRef);
     setupCameras(camera, 0, 3.5);
 
@@ -607,10 +501,8 @@ function RemoteGame({}: Props) {
       setTimer,
       setWinner,
       setShowPanel,
-      clock: new THREE.Clock()
     };
 
-    const clock = new THREE.Clock();
 
     loadModels(scene).then(() => {
       setLoading(false);
@@ -619,12 +511,9 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-
       socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}?user_id=${user_id}`);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
-
-      clock.start();
       animate(dataTemp);
     });
 
@@ -663,6 +552,9 @@ function RemoteGame({}: Props) {
   }, []);
 
   const handleKeyDown = (e: KeyboardEvent) => {
+    if (!socketRef.current)
+      return;
+    
     if (e.key === "ArrowLeft") {
       socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: -1 }));
       playerAxis = -1;
@@ -673,6 +565,9 @@ function RemoteGame({}: Props) {
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
+    if (!socketRef.current)
+      return;
+
     if (e.key === "ArrowLeft" && playerAxis === -1) {
       socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
       playerAxis = 0;
@@ -690,10 +585,9 @@ function RemoteGame({}: Props) {
   };
 
   const animate = (data: Data) => {
-    const { composer, clock } = data;
-    const deltaTime = clock.getDelta();
+    const { composer } = data;
     composer.render();
-    update(data, deltaTime);
+    update(data);
     animationFrameId.current = requestAnimationFrame(() => animate(data));
   };
 

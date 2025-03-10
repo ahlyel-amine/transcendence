@@ -1,30 +1,22 @@
 "use client"
 // import { geistSans } from '@/app/layout';
-import React, { MutableRefObject, useEffect, useRef, useState } from 'react'
+import React, { RefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
 import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
-import { deltaTime } from 'three/webgpu';
 
 // Constants
-
 const config = {
   paddleMaxOffset: 0.8,
   paddleSpeed: 1.2,
+  speedMultiplier: 0.01,
   ballInitialVelocity: 1.8,
   paddleColliderWidth: 0.16,
   leftPlayerColor: "#50ff80",
   rightPlayerColor: "#8050ff",
-  timerBetweenRounds: 3,     
+  timerBetweenRounds: 3,
+  winningCondition: 11
 }
-
-// let { paddleMaxOffset, paddleSpeed, ballInitialVelocity, paddleColliderWidth, leftPlayerColor, rightPlayerColor, timerBetweenRounds } = config;
-
-
-// const paddleColliderWidth: number = 0.16;
-// const leftPlayerColor: string = "#50ff80";
-// const rightPlayerColor: string = "#8050ff";
-// const timerBetweenRounds: number = 3;
 
 // Variables
 let playerLeftAxis: number = 0;
@@ -39,11 +31,16 @@ let ballVelocity: THREE.Vector3 = new THREE.Vector3(config.ballInitialVelocity, 
 
 type Data = {
   scene: THREE.Scene,
+  objects: {
+    firstPaddle?: THREE.Object3D<THREE.Object3DEventMap>
+    secondPaddle?: THREE.Object3D<THREE.Object3DEventMap>
+    ball?: THREE.Object3D<THREE.Object3DEventMap>
+  },
   cameraLeft: THREE.PerspectiveCamera,
   cameraRight: THREE.PerspectiveCamera,
   renderer: THREE.WebGLRenderer,
   composer: EffectComposer,
-  canvasRef: MutableRefObject<HTMLCanvasElement>,
+  canvasRef: RefObject<HTMLCanvasElement>,
   renderPass: RenderPixelatedPass,
   setScores: React.Dispatch<React.SetStateAction<number[]>>,
   setTimer: React.Dispatch<React.SetStateAction<number>>,
@@ -54,7 +51,8 @@ type Data = {
 
 type Props = {}
 
-const loadModels = async (scene: THREE.Scene) => {
+const loadModels = async (data: Data) => {
+    const { scene } = data;
     const loader = new GLTFLoader();
     const tableScene = await loader.loadAsync("/models/Table.glb");
 
@@ -90,20 +88,31 @@ const loadModels = async (scene: THREE.Scene) => {
     secondPaddle.name = "secondPaddle";
     scene.add(secondPaddle);
 
+    data.objects.firstPaddle = firstPaddle;
+    data.objects.secondPaddle = secondPaddle;
 }
 
-const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
+const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xFFB700);
+
+    const clientWidth = canvasRef.current?.clientWidth;
+    const clientHeight = canvasRef.current?.clientHeight;
+
+    if (!clientWidth || !clientHeight) {
+      console.error("Couldn't find canvas dimensions");
+      return;
+    }
+
     const cameraLeft = new THREE.PerspectiveCamera(
       75,
-      (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight),
+      (clientWidth / 2) / (clientHeight),
       0.1,
       50
     );
     const cameraRight = new THREE.PerspectiveCamera(
       75,
-      (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight),
+      (clientWidth / 2) / (clientHeight),
       0.1,
       50
     );
@@ -113,7 +122,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     });
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.shadowMap.enabled = true;
-    renderer.setSize(canvasRef.current?.clientWidth / 2, canvasRef.current?.clientHeight, false);// 
+    renderer.setSize(clientWidth / 2, clientHeight, false);// 
     
     // Light
     const ambient = new THREE.AmbientLight( 0xffffff, 3 );
@@ -180,7 +189,7 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     });
     // lightGroup.add(pointLight.shadow.mapSize, 'width', 0, 1024);
     // lightGroup.add(pointLight.shadow.mapSize, 'height', 0, 1024);
-    // lightGroup.add(pointLight.shadow, 'bias', -0.005, 0);
+    // lightGroup.add(pointLight.shadow, 'bas', -0.005, 0);
 
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.03, 12, 12),
@@ -259,15 +268,12 @@ const setupThreeCanvas = (canvasRef: MutableRefObject<HTMLCanvasElement>) => {
     return {composer, scene, cameraLeft, cameraRight, renderer, renderPixelatedPass};
 }
 
-// const addCube = (scene: THREE.Scene) => {
-//   const geometry = new THREE.BoxGeometry();
-//   const material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-//   const cube = new THREE.Mesh(geometry, material);
-//   scene.add(cube);
-// }
-
-const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera, canvasRef: MutableRefObject<HTMLCanvasElement>) => {
+const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera, canvasRef: RefObject<HTMLCanvasElement>) => {
     window.addEventListener('resize', (e) => {
+      if (!canvasRef.current?.clientWidth || !canvasRef.current?.clientHeight) {
+        return;
+      }
+
       // Update camera aspect ratio and projection matrix
       cameraLeft.aspect = (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight);
       cameraLeft.updateProjectionMatrix();
@@ -284,19 +290,26 @@ const animate = (data: Data) => {
 
   const deltaTime = clock.getDelta();
 
+  const clientWidth = canvasRef.current?.clientWidth;
+  const clientHeight = canvasRef.current?.clientHeight;
+
+  if (!clientWidth || !clientHeight) {
+    console.error("Couldn't find canvas dimensions");
+    return;
+  }
 
   // Render Left half of screen
   renderPass.camera = cameraLeft;
-  composer.renderer.setViewport(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
-  composer.renderer.setScissor(0, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
+  composer.renderer.setViewport(0, 0, clientWidth / 4, clientHeight);
+  composer.renderer.setScissor(0, 0, clientWidth / 4, clientHeight);
   composer.renderer.setScissorTest(true);
   composer.render();
 
 
   // Render Right half of screen
   renderPass.camera = cameraRight;
-  composer.renderer.setViewport(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
-  composer.renderer.setScissor(canvasRef.current?.clientWidth / 4, 0, canvasRef.current?.clientWidth / 4, canvasRef.current?.clientHeight);
+  composer.renderer.setViewport(clientWidth / 4, 0, clientWidth / 4, clientHeight);
+  composer.renderer.setScissor(clientWidth / 4, 0, clientWidth / 4, clientHeight);
   composer.renderer.setScissorTest(true);
   composer.render();
 
@@ -338,8 +351,14 @@ const startGameTimer = (initialVelocity: number, timer: number, setTimer: React.
   }, 1000);
 }
 
-const ResetRound = (ball: THREE.Object3D, firstPaddle: THREE.Object3D, secondPaddle: THREE.Object3D, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
+const ResetRound = (data: Data, setTimer: React.Dispatch<React.SetStateAction<number>>) => {
+  const { ball, firstPaddle, secondPaddle } = data.objects;
   const { ballInitialVelocity, timerBetweenRounds } = config;
+
+  if (!ball || !firstPaddle || !secondPaddle) {
+    console.error("Couldn't find paddles or ball");
+    return;
+  }
 
   const nextThrowDir = ball.position.x >= 0 ? 1 : -1;
   ballIsOut = false;
@@ -353,7 +372,7 @@ const ResetRound = (ball: THREE.Object3D, firstPaddle: THREE.Object3D, secondPad
 }
 
 const declareWinner = (scores: number[], setWinner: React.Dispatch<React.SetStateAction<string>>, setShowPanel: React.Dispatch<React.SetStateAction<boolean>>) => {
-  if (scores[0] >= 11) {
+  if (scores[0] >= config.winningCondition) {
     setWinner("Left Player");
   } else {
     setWinner("Right Player");
@@ -364,8 +383,11 @@ const declareWinner = (scores: number[], setWinner: React.Dispatch<React.SetStat
 const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THREE.Scene, data: Data) => {
   const { setScores, setTimer, setWinner, setShowPanel } = data;
 
-  const firstPaddle = scene.getObjectByName("firstPaddle");
-  const secondPaddle = scene.getObjectByName("secondPaddle");
+  const { firstPaddle, secondPaddle } = data.objects;
+  if (!firstPaddle || !secondPaddle) {
+    console.error("Couldn't find paddles");
+    return;
+  }
 
   // Check if ball reached the boundries
   if (Math.abs(ball.position.x) > 1.3 - 0.1) {
@@ -377,10 +399,10 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     if (ballVelocity.x < 0 && Math.abs(ball.position.z - firstPaddle.position.z) > config.paddleColliderWidth) {
       ballIsOut = true;
       setTimeout(() => {
-        ResetRound(ball, firstPaddle, secondPaddle, setTimer);
+        ResetRound(data, setTimer);
         setScores((prev) => {
           const newArr = [prev[0], prev[1] + 1];
-          if (newArr[1] >= 11) {
+          if (newArr[1] >= config.winningCondition) {
             GameState.gamePaused = true;
             declareWinner(newArr, setWinner, setShowPanel);
           }
@@ -394,7 +416,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     if (ballVelocity.x > 0 && Math.abs(ball.position.z - secondPaddle.position.z) > config.paddleColliderWidth) {
       ballIsOut = true;
       setTimeout(() => {
-        ResetRound(ball, firstPaddle, secondPaddle, setTimer);
+        ResetRound(data, setTimer);
         setScores((prev) => {
           const newArr = [prev[0] + 1, prev[1]];
           if (newArr[0] >= 11) {
@@ -411,7 +433,7 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     ball.position.x = THREE.MathUtils.clamp(ball.position.x, -(1.3 - 0.1), (1.3 - 0.1));
 
     // Velocity increase overtime
-    ballVelocity.x += Math.sign(ballVelocity.x) * 0.01;
+    ballVelocity.x += Math.sign(ballVelocity.x) * Math.abs(ballVelocity.x) * config.speedMultiplier;
 
     let stepsCountX = 2 * 1.3 / Math.abs(ballVelocity.x);
     let offsetToRightCorner = 0.8 - ball.position.z;
@@ -455,7 +477,6 @@ const ballCollision = (ball: THREE.Object3D<THREE.Object3DEventMap>, scene: THRE
     // }, 500)
 
     ballVelocity.z = randZ / stepsCountX;
-
   }
 
 };
@@ -567,12 +588,12 @@ const restartGame = (data: Data) => {
   setWinner("");
   setShowPanel(false);
   GameState.gamePaused = false;
-
-  ResetRound(data.scene.getObjectByName("ball"), data.scene.getObjectByName("firstPaddle"), data.scene.getObjectByName("secondPaddle"), setTimer);
+  ResetRound(data, setTimer);
 }
 
 function LocalGame({}: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
   const [timer, setTimer] = useState(-1);
 
   const [scores, setScores] = useState([0, 0]);
@@ -581,12 +602,23 @@ function LocalGame({}: Props) {
 
   const [showPanel, setShowPanel] = useState(false);
 
-  const [data, setData] = useState<Data>();
+  // const [data, setData] = useState<Data>();
+  const data = useRef<Data | null>(null)
 
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { composer, cameraLeft, cameraRight, scene, renderer, renderPixelatedPass } = setupThreeCanvas(canvasRef);
+    if (!canvasRef) {
+      console.error("Couldn't find canvas");
+      return () => {};
+    }
+
+    const canvasSetup = setupThreeCanvas(canvasRef)
+    if (!canvasSetup) {
+      console.error("Couldn't setup canvas");
+      return () => {};
+    }
+    const { composer, cameraLeft, cameraRight, scene, renderer, renderPixelatedPass } = canvasSetup;
 
     fixResponsive(renderer, cameraLeft, cameraRight, canvasRef);
 
@@ -594,8 +626,9 @@ function LocalGame({}: Props) {
 
     installKeyListeners();
 
-    let dataTemp = ({
+    data.current = {
       scene,
+      objects: {ball: scene.getObjectByName("ball")},
       cameraLeft,
       cameraRight,
       renderer,
@@ -607,20 +640,43 @@ function LocalGame({}: Props) {
       setWinner,
       setShowPanel,
       clock: new THREE.Clock()
-    });
+    };
 
     const clock = new THREE.Clock();
 
-    loadModels(scene).then(() => {
+
+    loadModels(data.current).then(() => {
+      if (!data.current)
+        return ;
+
       setLoading(false);
-      setData(dataTemp);
-      ResetRound(scene.getObjectByName("ball"), scene.getObjectByName("firstPaddle"), scene.getObjectByName("secondPaddle"), setTimer);
-
+      ResetRound(data.current, setTimer);
       clock.start();
-
-      animate(dataTemp);
+      animate(data.current);
     });
 
+    return () => {
+      console.log("Cleanup...");
+
+      // Cleanup Three.js resources
+      scene.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          child.material.dispose();
+        }
+      });
+      renderer.dispose();
+      composer.dispose();
+
+      // TODO: Stop animation loop
+      // if (animationFrameId.current) {
+      //   cancelAnimationFrame(animationFrameId.current);
+      // }
+
+      // TODO: Remove event listeners
+      // window.removeEventListener('keydown', handleKeyDown);
+      // window.removeEventListener('keyup', handleKeyUp);
+    };
   }, [])
 
   return (
@@ -662,7 +718,9 @@ function LocalGame({}: Props) {
               <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{winner}</div>
               <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>Wins !</div>
             </div>
-            <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='text-2xl' onClick={() => restartGame(data)}>Play again</button>
+            <button style={{textShadow: `0px 2px 0px #FFFFFF50`}} className='text-2xl' onClick={() => data.current && restartGame(data.current)}>
+              Play again
+            </button>
           </div>
         }
       </div>

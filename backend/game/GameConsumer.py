@@ -78,12 +78,12 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         await self.send_which_player()
 
         # Check if the game is already running
-        if self.game.game_state == "Playing":
+        if self.game.game_state == "playing":
             await self.send_scores()
             return
 
         if self.game.player_state["player1"] and self.game.player_state["player2"]:
-            self.game.game_state = "Playing"
+            self.game.game_state = "playing"
             game.is_started = True
             await sync_to_async(game.save)()
             asyncio.create_task(self.game_loop())
@@ -140,8 +140,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             print("Game loop was cancelled.")
         except Exception as e:
             print(f"Error in game loop: {e}")
-        
-        print("Game loop ended")
+        print("Game loop ended for game", self.game_id)
 
     async def send_game_state(self):
         """Sends the current game state to the clients."""

@@ -18,6 +18,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.connected = False
 
+        if self.scope["user"]:
+            print("User:", self.scope["user"])
         # TODO: change this with user from auth context
         self.user_id = self.scope["query_string"].decode("utf-8").split("=")[1]
         if self.user_id == "null":
@@ -26,7 +28,7 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         # self.user_id = self.scope["user"].id
 
         self.game_mode = self.scope["url_route"]["kwargs"]["game_mode"]
-        print("user trying to connect = ", self.user_id)
+        # print("user trying to connect = ", self.user_id)
         if not self.user_id or self.game_mode not in ["normal", "ranked", "tournament"]:
             return await self.close()
         
@@ -114,9 +116,11 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
 
 
     async def handle_game(self, queue, game_type):
+        print(f"handling {game_type} game")
         if queue.empty():
             # Add user to the queue
             await queue.put(self)
+            print(f"sending waiting to {self.user_id}")
             await self.send(json.dumps({"status": "waiting"}))
         else:
             # Match the user with another player
