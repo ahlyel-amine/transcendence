@@ -7,6 +7,7 @@ urlpatterns = [
     path("register/", views.RegisterView.as_view(), name="user_register"),
     path("activate/", views.EmailActivationView.as_view(), name="email_activation"),
     path("profile/", views.ProfileView.as_view(), name="profile"),
+    path("profiles/<str:username>/", views.SingleProfileView.as_view(), name="profile"),
     path("profiles/", views.ProfilesListView.as_view(), name="profiles"),
     path("activate/<uidb64>/<token>/", activate_account, name="activate_account"),
     path("friends/", friendshipViews.FriendshipListView.as_view(), name="friends list"),
@@ -34,3 +35,4 @@ urlpatterns = [
     path("friends/block/<int:pk>/", friendshipViews.block_friend, name="block user"),
     path("friends/unblock/<int:pk>/", friendshipViews.unblock_friend, name="unblock user"),
 ]
+ 

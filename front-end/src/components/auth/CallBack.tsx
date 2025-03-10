@@ -8,20 +8,16 @@ export default function OAuthCallback() {
   const searchParams = useSearchParams();
   const { handleOAuthCallback } = useAuth();
   const [loading, setLoading] = useState(true);
+  const code = searchParams.get("code");
 
   useEffect(() => {
-    const code = searchParams.get("code");
-
+    
     if (code) {
       handleOAuthCallback(code)
         .then((result) => {
           console.log(result, "result");
           if (result.success) {
             showSuccessToast("OAuth login successful");
-            router.push("/dashboard");
-          } else {
-           showErrorToast("OAuth login failed wallah:", result.error);
-            router.push("/login");
           }
         })
         .catch((error) => {
@@ -35,7 +31,7 @@ export default function OAuthCallback() {
       router.push("/login");
       setLoading(false);
     }
-  }, [router, searchParams, handleOAuthCallback]);
+  }, [code,handleOAuthCallback]);
 
   return loading ? <div>Authenticating...</div> : <div>Authentication complete.</div>;
 }

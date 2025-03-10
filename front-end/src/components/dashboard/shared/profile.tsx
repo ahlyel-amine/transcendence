@@ -12,7 +12,6 @@ interface ProfileProps {
 function Profile({ className = '' }: ProfileProps) {
   const [isOpen, setIsOpen] = useState(false);
 const { logout } = useAuth();
-const { userProfile } = useProfile();
   const toggleDropdown = () => {
     setIsOpen(!isOpen);
   };
@@ -34,7 +33,7 @@ const { userProfile } = useProfile();
             >
               Profile
             </Link> */}
-            <Link href="/settings" className="block px-4 py-2 text-sm text-white hover:bg-gray">
+            <Link href="/dashboard/settings" className="block px-4 py-2 text-sm text-white hover:bg-gray">
               Settings
             </Link>
             <button  className="block text-red px-4 py-2 text-sm hover:bg-gray"

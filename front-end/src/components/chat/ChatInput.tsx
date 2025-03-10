@@ -21,11 +21,11 @@ const ChatInput = ({ onSend, value, onChange }: ChatInputProps) => {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Type a little here...."
-        className="flex-1 bg-wine text-foreground placeholder-gray-500 px-4 py-2 font-pixel text-sm border-2 border-Thunder"
+        className="flex-1 bg-wine text-foreground placeholder-gray-500 px-4 py-2   text-sm border-2 border-Thunder"
       />
       <button
         type="submit"
-        className="px-4 py-2 bg-green text-white font-pixel hover:bg-green-600 transition-colors"
+        className="px-4 py-2 bg-green text-white   hover:bg-green-600 transition-colors"
       >
         <span className="sr-only">Send message</span>
         {/* <Send className="w-5 h-5" /> */}

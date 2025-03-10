@@ -10,12 +10,13 @@ class ProfileSerializer(serializers.ModelSerializer):
     )
     level = serializers.IntegerField(read_only=True)
     rank = serializers.CharField(read_only=True)
-
+    username = serializers.CharField(source="user.username", read_only=True)
     class Meta:
         model = Profile
         fields = [
             "user",
             "display_name",
+            "username",
             "avatar",
             "xp",
             "level",

@@ -11,7 +11,7 @@ interface IconProps {
 
 
 const Unranked: React.FC<IconProps> = ({ height = 166, width = 142, className = '' }) => (
-  <div className={className}>
+  <div className={`${className} filter rank-drop-shadow`}>
     <svg width={width} height={height} viewBox="0 0 142 166" fill="none" xmlns="http://www.w3.org/2000/svg" xmlnsXlink="http://www.w3.org/1999/xlink">
       <rect width="142" height="166" fill="url(#pattern0_302_254)" />
       <defs>
@@ -29,11 +29,11 @@ const Unranked: React.FC<IconProps> = ({ height = 166, width = 142, className = 
     <svg width={width} height={height} viewBox="0 0 159 163" fill="none" xmlns="http://www.w3.org/2000/svg" xmlnsXlink="http://www.w3.org/1999/xlink">
       <rect width="159" height="163" fill="url(#pattern0_302_249)" />
       <defs>
-<pattern id="pattern0_302_249" patternContentUnits="objectBoundingBox" width="1" height="1">
-<use xlinkHref="#image0_302_249" transform="matrix(0.0603034 0 0 0.0588235 -0.0125786 0)"/>
-</pattern>
-<image id="image0_302_249" width="17" height="17" xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAARCAMAAAAMs7fIAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAEtQTFRFAAAAAAAAU15YOkhVdGZWy8q62tnKYVJSnGZmpYaArpJ+vbSzuqqq19bWvbSyspeMV2Jn7Ozsu6ys7u7peGtlx8fHz87I2dnZ3t7YrKiBTgAAABl0Uk5TAP///////////////////////////////zBTSd0AAACJSURBVHicddDRCsIwDAXQ3JrOMdAH8f8/UdiQUVxdvG3asRcDfchJmtJAGJAW5gnOYiUNFlDNbOcBgmi21hNIFM0S/WoiuUQOYxmSTqLANgjeFFbvS5w2zbvi8p2tvF662ANonk26yLReD2kkY4Umj1eR4dPFqcE/IT0FqUL/NsJNHI5FwJfD+AHh9EEW0VjdrwAAAABJRU5ErkJggg=="/>
-</defs>
+      <pattern id="pattern0_302_249" patternContentUnits="objectBoundingBox" width="1" height="1">
+      <use xlinkHref="#image0_302_249" transform="matrix(0.0603034 0 0 0.0588235 -0.0125786 0)"/>
+      </pattern>
+      <image id="image0_302_249" width="17" height="17" xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAARCAMAAAAMs7fIAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAEtQTFRFAAAAAAAAU15YOkhVdGZWy8q62tnKYVJSnGZmpYaArpJ+vbSzuqqq19bWvbSyspeMV2Jn7Ozsu6ys7u7peGtlx8fHz87I2dnZ3t7YrKiBTgAAABl0Uk5TAP///////////////////////////////zBTSd0AAACJSURBVHicddDRCsIwDAXQ3JrOMdAH8f8/UdiQUVxdvG3asRcDfchJmtJAGJAW5gnOYiUNFlDNbOcBgmi21hNIFM0S/WoiuUQOYxmSTqLANgjeFFbvS5w2zbvi8p2tvF662ANonk26yLReD2kkY4Umj1eR4dPFqcE/IT0FqUL/NsJNHI5FwJfD+AHh9EEW0VjdrwAAAABJRU5ErkJggg=="/>
+      </defs>
     </svg>
   </div>
 );

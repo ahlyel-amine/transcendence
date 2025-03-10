@@ -8,7 +8,6 @@ type Status = "none" | "in Queue..." | "joining..."
 
 type GameMode = "normal" | "ranked" | "tournament"
 
-
 function ChooseGameType() {
   const [status, setStatus] = useState<Status>("none");
   const [playersLeft, setPlayersLeft] = useState<number>(0);

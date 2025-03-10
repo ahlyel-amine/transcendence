@@ -8,6 +8,7 @@ import {
   registerSchema,
   resetPasswordSchema,
 } from "@/components/auth/authSchema";
+import { useCallback } from "react";
 
 /**
  * Validates the form data against the provided schema
@@ -48,8 +49,7 @@ const isAuthenticatedAtom = atom<boolean>(false);
  * @returns {string | null} The OAuth provider name.
  **/
 
-const providerAtom = atomWithStorage<string | null>("", null);
-
+const providerAtom = atomWithStorage<string | null>("auth-provider", null);
 
 /**
  * This hook is used to handle user authentication.
@@ -267,15 +267,12 @@ export function useAuth() {
    * @returns {Promise<void>} - It does not return anything.
    * @throws {Error} - Throws an error if the OAuth callback fails.
    * **/
-  const handleOAuthCallback = async (code: string) => {
-    console.log("Handling OAuth callback for provider", provider);
-    console.log("Code:", code);
-    if (!provider) {
-      console.error("Missing provider in the store");
-      return { success: false, error: "Missing provider" };
-    }
-
+  const handleOAuthCallback = useCallback(async (code: string) => { 
+    
     try {
+      if (!provider) {
+        return { success: false, error: "Missing provider" };
+      }
       const response = await apiGet("oauth", "oauthCallback", provider, { code });
       if (response.message) {
         setIsAuthenticated(true);
@@ -287,7 +284,7 @@ export function useAuth() {
       console.error("OAuth callback error:", error);
       return { success: false, error: "An unexpected error occurred" };
     }
-  };
+  }, [provider]);
 
   return {
     isAuthenticated,

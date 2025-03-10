@@ -21,7 +21,7 @@ const DashboardPage: React.FC<DashboardPageProps> =  ({ children }) => {
     <SideBar />
        <div className ="flex justify-start place-top bg-purple-500 text-white">
       {/* Flag SVG */}
-    <img src="/images/auth/flag.svg" height={100} width={100} alt="Flag" className="hidden md:fixed z-50 md:w-40 md:block top-0 left-32- justify-end absolute" />
+    <img src="/images/auth/flag.svg" height={100} width={200} alt="Flag" className="hidden md:fixed z-50 md:block top-0 left-32- justify-end absolute" />
       </div> 
     {/* Pixelated Divider */}
       {/* Main Content */}

@@ -116,11 +116,9 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
 
 
     async def handle_game(self, queue, game_type):
-        print(f"handling {game_type} game")
         if queue.empty():
             # Add user to the queue
             await queue.put(self)
-            print(f"sending waiting to {self.user_id}")
             await self.send(json.dumps({"status": "waiting"}))
         else:
             # Match the user with another player

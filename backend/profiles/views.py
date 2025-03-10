@@ -87,6 +87,23 @@ class EmailActivationView(APIView):
         )
 
 
+class SingleProfileView(APIView):
+    """
+    retrieve update and delete profile
+    """
+
+    def get(self, request, username):
+        try:
+            print(username)
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        serializer = ProfileSerializer(Profile.objects.get(user=user))
+        return Response(serializer.data)
+
 class ProfileView(APIView):
     """
     retrieve update and delete profile

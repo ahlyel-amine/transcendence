@@ -1,78 +1,109 @@
-import React from "react"
-import {NotificationIcon} from "../icons/Icons"
-import Avatar from "../shared/Avatar"
+import React from "react";
+import {
+  AddFriendIcon,
+  BlockIcon,
+  ChatIcon,
+  NotificationIcon,
+} from "../icons/Icons";
+import Avatar from "../shared/Avatar";
 import UserProfile from "@/types/UserProfile";
+import { Card } from "../shared/Card";
 
 interface ProfileHeaderProps {
-profile: UserProfile;
+  profile: UserProfile;
+  isme?: boolean;
 }
 
 export default function ProfileHeader({
- profile
+  profile,
+  isme = false,
 }: ProfileHeaderProps) {
   return (
     <>
-      <div className="p-3 sm:p-4 md:p-6 bg-wisteria relative">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+      <Card
+        top={true}
+        className="p-3 sm:p-4 md:p-6 bg-empress  relative justify-center"
+      >
+        <div
+          className={`flex flex-col sm:flex-row items-center ${
+            isme ? "gap-80" : "gap-8"
+          } `}
+        >
           {/* Left section - Avatar and buttons */}
           <div className="flex flex-col gap-2">
             {/* Avatar */}
-            {/* <div className="border-4 border-background w-[100px] h-[100px] sm:w-[120px] sm:h-[120px]">
-              <img src={avatar || "/images/avatar.svg"} alt={username} className="w-full h-full " />
-            </div> */}
-            <Avatar profile={profile} size="xl" borderClassName="border-4 border-background" />
-
-            {/* Action buttons grid */}
-            <div className="grid grid-cols-2 gap-2">
-              <button className="bg-green p-2 aspect-square flex items-center justify-center">
-                <NotificationIcon  className="w-4 h-4 sm:w-6 sm:h-6" />
-              </button>
-              <button className="bg-orange  p-2 aspect-square flex items-center justify-center">
-              <NotificationIcon  className="w-4 h-4 sm:w-6 sm:h-6" />
-              </button>
-              <button className="bg-foreground  col-span-2 p-2 flex items-center justify-center">
-              <NotificationIcon  className="w-4 h-4 sm:w-6 sm:h-6" />
-              </button>
-            </div>
+            <Avatar
+              profile={profile}
+              size="xl"
+              borderClassName="border-4 border-wine"
+              className="justify-center items-center flex"
+            />
           </div>
-
+          {!isme && (
+            <div className="flex flex-row gap-3">
+              {/* Action buttons grid */}
+              <div className="grid grid-cols-2 gap-2">
+                <button className="bg-green h-16 w-16 ">
+                  <AddFriendIcon
+                    height={38}
+                    width={38}
+                    className="flex justify-center items-center"
+                  />
+                </button>
+                <button className="bg-orange h-16 w-16 ">
+                  <BlockIcon
+                    height={38}
+                    width={38}
+                    className="flex justify-center items-center"
+                  />
+                </button>
+                <button className="bg-foreground w-36 h-14 col-span-2 p-2 flex items-center justify-center">
+                  <ChatIcon
+                    height={38}
+                    width={38}
+                    className="flex justify-center items-center"
+                  />
+                </button>
+              </div>
+            </div>
+          )}
           {/* Center and Right - Username and Full name */}
           <div className="flex-1 flex flex-col sm:flex-row justify-between w-full">
             <div className="text-center sm:text-left">
-              <h1 className="font-pixel text-xl sm:text-2xl md:text-3xl text-background opacity-50"> {profile.display_name}  </h1>
+              <h1 className="  text-xl sm:text-2xl md:text-[64px] text-background opacity-50">
+                {" "}
+                {profile.username}{" "}
+              </h1>
             </div>
             <div className="text-center sm:text-right mt-2 sm:mt-0">
-              <h2 className="font-pixel text-base sm:text-lg md:text-xl text-background opacity-50">
+              <h2 className="  text-base sm:text-lg md:text-[64px] text-background opacity-50">
                 {profile.display_name.split(" ").map((part, index) => (
-                  <React.Fragment key={index}>
+                  <div key={index}>
                     {part}
                     <br />
-                  </React.Fragment>
+                  </div>
                 ))}
               </h2>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Level Progress Bar */}
-      <div className="relative h-6 sm:h-8 bg-foreground  flex items-center">
+      <div className="relative h-6 sm:h-14 bg-white border-4 border-white flex items-center">
         {/* Progress indicator with pixel squares */}
-        <div className="relative h-full bg-orange " style={{ width: `${profile.xp_progress}%` }}>
-          <div className="absolute right-0 top-0 h-full w-4 flex items-center">
-            <div className="w-2 h-2 bg-orange  translate-x-1/2" />
-            <div className="w-2 h-2 bg-orange  translate-x-full translate-y-full" />
-          </div>
-        </div>
+        <div
+          className="relative h-full bg-orange"
+          style={{ width: `${parseInt(profile.xp_progress)}%` }}
+        ></div>
 
         {/* Level text */}
-        <div className="absolute right-2 sm:right-4 inset-y-0 flex items-center">
-          <span className="font-pixel text-xs sm:text-sm text-background">
+        <div className="absolute right-[50%] inset-y-0 flex items-center">
+          <span className="text-xs sm:text-sm text-background">
             level {profile.level} - {profile.xp_progress}%
           </span>
         </div>
       </div>
     </>
-  )
+  );
 }
-

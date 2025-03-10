@@ -10,6 +10,7 @@ import { Rank } from "@/types/Match"
 const generateFakeProfile = (): UserProfile => ({
   user: 1,
   display_name: "Test User",
+  username : "testuser",
   avatar: "https://api.dicebear.com/6.x/pixel-art/svg?seed=test-user&backgroundColor=d1d4f9",
   xp: 4500,
   level: 5,
@@ -22,11 +23,12 @@ const generateFakeProfiles = (count: number): UserProfile[] => {
   return Array.from({ length: count }, (_, i) => ({
     user: i + 1,
     display_name: `User${i + 1}`,
+    username: `User${i + 1}`,
     avatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=user-${i + 1}&backgroundColor=${["d1d4f9", "b6e3f4", "c0aede", "ffd5dc"][i % 4]}`,
     xp: Math.floor(Math.random() * 10000),
     level: Math.floor(Math.random() * 100) + 1,
     rank: ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'radiant', 'unranked'][i % 4] as Rank,
-    xp_progress: `${Math.floor(Math.random() * 100)}%`,
+    xp_progress: `${Math.floor(Math.random() * 100)}`,
     xp_to_next_level: (Math.floor(Math.random() * 2000) + 500).toString(),
   }))
 }

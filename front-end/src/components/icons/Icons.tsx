@@ -329,6 +329,250 @@ const NotificationIcon: React.FC<IconProps> = ({
   </div>
 );
 
+const  ActiveIndicator: React.FC = () => (
+    <svg width="200" height="90" viewBox="0 0 200 90" fill="none" xmlns="http://www.w3.org/2000/svg" className=" inset-0 w-full h-full absolute flex justify-center items-center">
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 49 0)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 39 10)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 29 20)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 29 40)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 29 60)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 49 20)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 49 40)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 39 50)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 49 60)" fill="#F26434"/>
+      <rect width="10" height="10" transform="matrix(-1 0 0 1 49 80)" fill="#F26434"/>
+      <rect x="49" width="151" height="90" fill="#F26434"/>
+    </svg>
+);
+
+
+const AcceptIcon: React.FC<IconProps> = ({
+  height = 24,
+  width = 24,
+  color = "background",
+  className = "",
+}) => (
+  <div className={className}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 22 18"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g filter="url(#filter0_d_314_735)">
+        <path d="M19.25 0H22V2.66667H19.25V0Z" fill={`var(--${color})`} />
+        <path d="M16.5 5.33333V2.66667H19.25V5.33333H16.5Z" fill={`var(--${color})`} />
+        <path d="M13.75 8V5.33333H16.5V8H13.75Z" fill={`var(--${color})`} />
+        <path d="M11 10.6667H13.75V8H11V10.6667Z" fill={`var(--${color})`} />
+        <path d="M8.25 13.3333H11V10.6667H8.25V13.3333Z" fill={`var(--${color})`} />
+        <path d="M5.5 13.3333V16H8.25V13.3333H5.5Z" fill={`var(--${color})`} />
+        <path d="M2.75 10.6667H5.5V13.3333H2.75V10.6667Z" fill={`var(--${color})`} />
+        <path d="M2.75 10.6667H0V8H2.75V10.6667Z" fill={`var(--${color})`} />
+      </g>
+      <defs>
+        <filter id="filter0_d_314_735" x="0" y="0" width="22" height="18" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_314_735" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_314_735" result="shape" />
+        </filter>
+      </defs>
+    </svg>
+  </div>
+);
+
+
+const CancelFriendIcon: React.FC<IconProps> = ({
+  height = 44,
+  width = 46,
+  color = "background",
+  className = "",
+}) => (
+  <div className={className}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 44 46"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g filter="url(#filter0_d_0_1)">
+        <path d="M32.3634 5H21.9998V8.39991H18.5458V18.5999H22.0003L21.9998 8.39991L32.3634 8.4V5Z" fill={`var(--${color})`} />
+        <path d="M32.3634 18.6L22.0003 18.5999L21.9998 22H32.3634V18.6Z" fill={`var(--${color})`} />
+        <path d="M32.3634 8.4L35.8183 8.39991V18.5999L32.3634 18.6V8.4Z" fill={`var(--${color})`} />
+        <path d="M13.3635 28.7998H16.8181V25.4H37.5452V28.8L16.8181 28.7998V35.6H37.5455L37.5452 28.8L41 28.7998V38.9998L13.3635 39V28.7998Z" fill={`var(--${color})`} />
+        <path d="M6.45452 15.2H9.90903V18.6H13.3635V22H9.90903V25.4H6.45452V22H3V18.6H6.45452V15.2Z" fill={`var(--${color})`} />
+      </g>
+      <g filter="url(#filter1_d_0_1)">
+        <path d="M4.75716 0.92334H0.923828V4.75667H4.75716V0.92334Z" fill={`var(--${color})`} />
+        <path d="M4.75716 4.75667L8.59017 4.75668V8.58334H12.4172V12.4167H16.2505V16.25H20.0838L20.0838 20.0833H23.9171V23.9167L27.7505 23.9167V27.75H31.5838V31.5833H35.4171V35.41H39.2435V39.2433H35.4102V35.4167H31.5838V31.5833H27.7505L27.7505 27.75H23.9171V23.9167H20.0838V20.0833H16.2505V16.25H12.4171L12.4172 12.4167H8.58382V8.59001H4.75684L4.75716 4.75667Z" fill={`var(--${color})`} />
+        <path d="M43.0771 39.2433L39.2435 39.2433L39.2438 43.0767H43.0771V39.2433Z" fill={`var(--${color})`} />
+      </g>
+      <defs>
+        <filter id="filter0_d_0_1" x="3" y="5" width="38" height="36" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape" />
+        </filter>
+        <filter id="filter1_d_0_1" x="0.923828" y="0.92334" width="42.1533" height="44.1533" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape" />
+        </filter>
+      </defs>
+    </svg>
+  </div>
+);
+
+
+const AddFriendIcon: React.FC<IconProps> = ({
+  height = 36,
+  width = 38,
+  color = "background",
+  className = "",
+}) => (
+  <div className={className}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 38 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g filter="url(#filter0_d_329_180)">
+        <path d="M29.3634 0H18.9998V3.39991H15.5458V13.5999H19.0003L18.9998 3.39991L29.3634 3.4V0Z" fill={`var(--${color})`} />
+        <path d="M29.3634 13.6L19.0003 13.5999L18.9998 17H29.3634V13.6Z" fill={`var(--${color})`} />
+        <path d="M29.3634 3.4L32.8183 3.39991V13.5999L29.3634 13.6V3.4Z" fill={`var(--${color})`} />
+        <path d="M10.3635 23.7998H13.8181V20.4H34.5452V23.8L13.8181 23.7998V30.6H34.5455L34.5452 23.8L38 23.7998V33.9998L10.3635 34V23.7998Z" fill={`var(--${color})`} />
+        <path d="M3.45452 10.2H6.90903V13.6H10.3635V17H6.90903V20.4H3.45452V17H0V13.6H3.45452V10.2Z" fill={`var(--${color})`} />
+      </g>
+      <defs>
+        <filter id="filter0_d_329_180" x="0" y="0" width="38" height="36" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_329_180" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_329_180" result="shape" />
+        </filter>
+      </defs>
+    </svg>
+  </div>
+);
+
+
+const BlockIcon: React.FC<IconProps> = ({
+  height = 37,
+  width = 35,
+  color = "background",
+  className = "",
+}) => (
+  <div className={className}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 35 37"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g filter="url(#filter0_d_342_233)">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M26.8333 0H7.66667V3.83333L3.83333 3.83333L3.83333 7.66667H0V26.8333H3.83333L3.83333 30.6667H7.66667V34.5H26.8333V30.6667H30.6667V26.8333H34.5V7.66667H30.6667V3.83333L26.8333 3.83333V0ZM26.8333 3.83333L26.8333 7.66667H30.6667V26.8333L26.8333 26.8333L26.8333 30.6667H7.66667V26.8333L3.83333 26.8333V7.66667H7.66667V3.83333H26.8333Z"
+          fill={`var(--${color})`}
+        />
+        <path
+          d="M30.6667 3.83333L26.8333 3.83333L26.8333 7.66667L23 7.66667V11.5L19.1667 11.5V15.3333H15.3333V19.1667L11.5 19.1667V23H7.66667V26.8333L3.83333 26.8333L3.83333 30.6667H7.66667V26.8333H11.5L11.5 23H15.3333V19.1667H19.1667V15.3333H23V11.5H26.8333V7.66667H30.6667V3.83333Z"
+          fill={`var(--${color})`}
+        />
+      </g>
+      <defs>
+        <filter id="filter0_d_342_233" x="0" y="0" width="34.5" height="36.5" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_342_233" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_342_233" result="shape" />
+        </filter>
+      </defs>
+    </svg>
+  </div>
+);
+
+const UnblockIcon: React.FC<IconProps> = ({
+  height = 45,
+  width = 43,
+  color = "background",
+  className = "",
+}) => (
+  <div className={className}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 43 45"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g filter="url(#filter0_d_0_1)">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M30.8333 4H11.6667V7.83333L7.83333 7.83333L7.83333 11.6667H4V30.8333H7.83333L7.83333 34.6667H11.6667V38.5H30.8333V34.6667H34.6667V30.8333H38.5V11.6667H34.6667V7.83333L30.8333 7.83333V4ZM30.8333 7.83333L30.8333 11.6667H34.6667V30.8333L30.8333 30.8333L30.8333 34.6667H11.6667V30.8333L7.83333 30.8333V11.6667H11.6667V7.83333H30.8333Z"
+          fill={`var(--${color})`}
+        />
+        <path
+          d="M34.6667 7.83333L30.8333 7.83333L30.8333 11.6667L27 11.6667V15.5L23.1667 15.5V19.3333H19.3333V23.1667L15.5 23.1667V27H11.6667V30.8333L7.83333 30.8333L7.83333 34.6667H11.6667V30.8333H15.5L15.5 27H19.3333V23.1667H23.1667V19.3333H27V15.5H30.8333V11.6667H34.6667V7.83333Z"
+          fill={`var(--${color})`}
+        />
+      </g>
+      <g filter="url(#filter1_d_0_1)">
+        <path d="M3.83333 0H0V3.83333H3.83333V0Z" fill={`var(--${color})`} />
+        <path
+          d="M3.83333 3.83333L7.66634 3.83334V7.66H11.4933V11.4933H15.3267V15.3267H19.16L19.16 19.16H22.9933V22.9933L26.8267 22.9933V26.8267H30.66V30.66H34.4933V34.4866H38.3197V38.32H34.4863V34.4933H30.66V30.66H26.8267L26.8267 26.8267H22.9933V22.9933H19.16V19.16H15.3267V15.3267H11.4933L11.4933 11.4933H7.65999V7.66667H3.83301L3.83333 3.83333Z"
+          fill={`var(--${color})`}
+        />
+        <path d="M42.1533 38.32L38.3197 38.32L38.32 42.1533H42.1533V38.32Z" fill={`var(--${color})`} />
+      </g>
+      <defs>
+        <filter id="filter0_d_0_1" x="4" y="4" width="34.5" height="36.5" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape" />
+        </filter>
+        <filter id="filter1_d_0_1" x="0" y="0" width="42.1533" height="44.1533" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <feFlood floodOpacity="0" result="BackgroundImageFix" />
+          <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+          <feOffset dy="2" />
+          <feComposite in2="hardAlpha" operator="out" />
+          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0" />
+          <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1" />
+          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1" result="shape" />
+        </filter>
+      </defs>
+    </svg>
+  </div>
+);
+
 export {
   CancelIcon,
   ChatIcon,
@@ -340,4 +584,10 @@ export {
   SearchIcon,
   SelectedIcon,
   NotificationIcon,
+  ActiveIndicator,
+  AcceptIcon,
+  CancelFriendIcon,
+  AddFriendIcon,
+  BlockIcon,
+  UnblockIcon
 };

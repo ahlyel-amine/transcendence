@@ -3,7 +3,7 @@ import React from 'react'
 
 function callback() {
   return (
-     <OAuthCallback/> 
+     <OAuthCallback/>
   )
 }
 

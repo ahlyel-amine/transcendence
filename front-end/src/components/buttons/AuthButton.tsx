@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { Card } from "../shared/Card";
 
 
 interface AuthButtonProps {
@@ -19,11 +20,11 @@ const AuthButton: React.FC<AuthButtonProps> = ({
 }) => {
 
   return (
-      <div className="w-full max-w-xs">
+      <div className="w-full  max-w-xs">
         <button
           disabled={disabled}
           type={type}
-          className={`w-full md:text-2xl h-16 py-2 text-background block border-b-8 ${className} ${
+          className={`box-drop-shadow-top w-full md:text-2xl h-16 py-2 text-background  ${className} ${
             disabled ? "opacity-50 cursor-not-allowed" : ""
           }`}
         >

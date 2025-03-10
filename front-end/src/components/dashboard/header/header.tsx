@@ -1,8 +1,9 @@
 "use client";
-import { usePathname } from 'next/navigation';
-import React from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import React, { useState } from 'react';
 import Profile from '../shared/profile';
-import SearchBar from '../sidebar/search/search';
+import SearchContainer from '../sidebar/search/Searchcontainer';
+import UserProfile from '@/types/UserProfile';
 
 interface HeaderProps {
   className?: string;
@@ -10,8 +11,21 @@ interface HeaderProps {
 
 export function Header({ className }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const Title = pathname ? pathname.substring(pathname.lastIndexOf('/') + 1).toUpperCase() : '';
 
+  const [_, setSelectedUser] = useState<null | UserProfile>(null);
+
+  const handleUserSelect = (user: UserProfile) => {
+    setSelectedUser(user);
+    console.log("Selected User:", user);
+
+    // Navigate to the user's profile page using the 'user' field (or another unique identifier)
+    if (user.username) {
+      router.push(new URL(`dashboard/profiles/${user.username}`, window.location.origin).href);
+    }
+  };
+  
   return (
     <header className={`${className} sticky top-0 z-10 flex justify-between items-center  md:p-8 bg-foreground text-white`}>
     {/* Title */}
@@ -19,8 +33,8 @@ export function Header({ className }: HeaderProps) {
 
     {/* Search and Profile */}
     <div className="flex items-center space-x-4">
-      <SearchBar className='flex justify-center items-center' value="" onChange={() => {}} />
-      <Profile className="hidden md:flex" />
+    <SearchContainer onSelectUser={handleUserSelect} />
+    <Profile className="hidden md:flex" />
     </div>
   </header>
   );

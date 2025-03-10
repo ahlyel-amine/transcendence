@@ -1,6 +1,7 @@
 import { Rank } from "./Match";
 
 interface UserProfile {
+    username: string;
     user: number;
     display_name: string;
     avatar: string;

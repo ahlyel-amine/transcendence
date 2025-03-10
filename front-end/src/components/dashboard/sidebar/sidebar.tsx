@@ -10,11 +10,11 @@ function SideBar() {
   const Title = pathname ? pathname.substring(pathname.lastIndexOf('/') + 1).toUpperCase() : '';
 
   return (
-    <aside className="sticky top-0 md:h-screen flex flex-row justify-between  md:flex-col bg-background md:w-20  items-center md:py-4 md:space-y-8">
+    <aside className="sticky top-0 md:h-screen flex flex-row justify-between  md:flex-col bg-background md:w-40 items-center md:py-4 md:space-y-8">
       {/* Logo */}
       <div className="flex justify-center items-center md:mt-4">
         <Link href="/dashboard/profiles/me">
-          <img src="/images/Logo.svg" alt="Logo" className="w-12 h-12 md:w-16 md:h-16" />
+          <img src="/images/Logo.svg" alt="Logo" className="w-12 h-12 md:w-24 md:h-24" />
         </Link>
       </div>
 

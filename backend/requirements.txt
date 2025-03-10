@@ -17,5 +17,5 @@ django-cors-headers==4.6.0
 python-json-logger
 python-logstash
 django-debug-toolbar
-asyncio
 django-prometheus
+asyncio
