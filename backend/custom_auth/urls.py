@@ -11,5 +11,10 @@ urlpatterns = [
         views.ResetPasswordConfirmView.as_view(),
         name="reset_password_confirm",
     ),
+    path(
+        "change_password/",
+        views.ChangePasswordView.as_view(),
+        name="change_password",
+    ),
     path("refresh/", views.RefreshTokenView.as_view(), name="refresh"),
 ]
