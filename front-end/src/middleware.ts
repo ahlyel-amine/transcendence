@@ -119,6 +119,7 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith(DASHBOARD_PATH)) {
       return NextResponse.redirect(new URL("/login", nextUrl.origin));
     }
+  }
 
     return NextResponse.next();
   }
