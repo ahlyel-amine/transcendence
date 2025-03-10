@@ -10,6 +10,7 @@ from asgiref.sync import sync_to_async, async_to_sync
 from .models import Tournament, Bracket
 from channels.db import database_sync_to_async
 from django.db.models import Q
+from django.contrib.auth.models import AnonymousUser
 
 tourny_connected_ids = []
 
@@ -20,15 +21,18 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.connected = False
 
-        # TODO: change this with user from auth context
-        self.user_id = self.scope["query_string"].decode("utf-8").split("=")[1]
-        if self.user_id == "null":
-            await self.close()
+        user_from = self.scope["user"]
+
+        if isinstance(user_from, AnonymousUser):
+            await self.close(4001)
             return
+
+        if not user_from.is_authenticated:
+            await self.close()
+        self.user_id = user_from.id
 
         print("[TOURNAMENT] user trying to connect = ", self.user_id)
 
-        # self.user_id = self.scope["user"].id
 
         self.tourn_id = self.scope["url_route"]["kwargs"]["tourn_id"]
         if not self.user_id or not self.tourn_id:
