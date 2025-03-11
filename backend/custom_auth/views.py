@@ -112,7 +112,7 @@ class ResetPasswordView(APIView):
 
 
 class ResetPasswordConfirmView(APIView):
-
+    permission_classes = (AllowAny,)
     def post(self, request):
         email = request.data.get("email")
         token = request.data.get("token")
