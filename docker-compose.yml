@@ -13,10 +13,6 @@ services:
   backend:
     container_name: backend
     build: ./backend
-    # expose:
-    #   - 8000
-    ports:
-      - "8000:8000"
     volumes:
       - ./backend:/opt
     depends_on:
@@ -65,10 +61,6 @@ services:
     environment:
       - API_BASE_URL=http://backend:8000/api
       - RUN_LEVEL=${RUN_LEVEL}
-    volumes:
-      - ./front-end:/opt
-    depends_on:
-      - backend
     networks:
       - app_network
 
@@ -85,9 +77,19 @@ services:
       - ./services/nginx/certif.crt:/etc/nginx/certs/certif.crt
       - ./services/nginx/certif.key:/etc/nginx/certs/certif.key
     depends_on:
-      - backend
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_started
     networks:
       - app_network
+# # redis --------------------------------------
+  redis:
+      container_name: redis
+      restart: always
+      build: ./services/redis
+      networks:
+          - app_network
 
 volumes:
   backend-db-data:

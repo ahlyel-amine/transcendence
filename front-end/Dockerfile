@@ -1,14 +1,14 @@
-FROM node:latest
+FROM node:alpine
 
 # WORKDIR /app
 WORKDIR /opt
 
 COPY . .
 
-RUN npm i -y
-RUN npm i next
-# RUN npm run build
+RUN npm install
 
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
-ENTRYPOINT [ "/entrypoint.sh" ]
+RUN npm run build
+
+EXPOSE 3000
+
+CMD ["npm", "run", "start"]
