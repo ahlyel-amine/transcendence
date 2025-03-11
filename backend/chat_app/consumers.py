@@ -12,20 +12,18 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self):
 
-        user_from = self.scope["user"]
-        if isinstance(user_from, AnonymousUser):
+        user = self.scope["user"]
+        print("+=" * 50, user.id, "+=" * 50)
+        if isinstance(user, AnonymousUser):
             await self.close(4001)
             return
-        get_user = lambda profile: profile.user  # noqa
-        get_user_id = lambda profile: profile.user.id  # noqa
-        user_from_obj = await sync_to_async(get_user)(user_from)
-        user_from_id = await sync_to_async(get_user_id)(user_from)
-        if user_from and user_from_obj.is_authenticated:
+
+        if user and user.is_authenticated:
             user_to = self.scope["url_route"]["kwargs"]["id"]
-            if await self.usersAreSame(user_from_id, user_to):
+            if await self.usersAreSame(user.id, user_to):
                 await self.close(code=4000)
                 return
-            user_ids = [int(user_from_id), int(user_to)]
+            user_ids = [int(user.id), int(user_to)]
             user_ids = sorted(user_ids)
             self.room_group_name = f"chat_{user_ids[0]}-{user_ids[1]}"
             await self.channel_layer.group_add(self.room_group_name, self.channel_name)
@@ -56,7 +54,8 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_message(self, event):
         message = event["message"]
-        sender = self.scope["user"]
+        
+        sender = await sync_to_async(Profile.objects.select_related("user").get)(user=self.scope["user"])
 
         recieve_user = await database_sync_to_async(
             Profile.objects.select_related("user").get
