@@ -10,9 +10,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.tokens import RefreshToken
-
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 from backend.config.apps.auth import EMAIL_HOST_USER
-
+from rest_framework.settings import api_settings
 from .serializer import signinSerializer, signoutSerializer
 from .utils import set_cookie__, validate_token
 
@@ -112,7 +113,6 @@ class ResetPasswordView(APIView):
 
 class ResetPasswordConfirmView(APIView):
     permission_classes = (AllowAny,)
-
     def post(self, request):
         email = request.data.get("email")
         token = request.data.get("token")
@@ -164,3 +164,45 @@ class RefreshTokenView(APIView):
             )
         else:
             return response
+
+class ChangePasswordView(APIView):
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                "current_password": openapi.Schema(type=openapi.TYPE_STRING),
+                "new_password": openapi.Schema(type=openapi.TYPE_STRING),
+                "confirm_password": openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        ),
+        responses={200: "Password changed successful"},
+        operation_description="Change user password",
+    )
+    def post(self, request, *args, **kwargs):
+        current_password = request.data.get("current_password")
+        new_password = request.data.get("new_password")
+        confirm_password = request.data.get("confirm_password")
+        if not all([current_password, new_password, confirm_password]):
+            return Response(
+                {
+                    "error": "Current password, new password and confirm password are required.",
+                    "status_code": status.HTTP_400_BAD_REQUEST,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if new_password != confirm_password:
+            return Response(
+                {"error": "New password and confirm password do not match."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not request.user.check_password(current_password):
+            return Response(
+                {"error": "Current password is incorrect."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        request.user.set_password(new_password)
+        request.user.save()
+        return Response(
+            {"message": "Password reset successful"}, status=status.HTTP_200_OK
+        )
