@@ -1,9 +1,11 @@
 import OAuthCallback from '@/components/auth/CallBack'
-import React from 'react'
+import React, { Suspense } from 'react'
 
 function callback() {
   return (
-     <OAuthCallback/>
+    <Suspense fallback={<div>Loading...</div>}>
+      <OAuthCallback/>
+    </Suspense>
   )
 }
 
