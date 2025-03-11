@@ -2,9 +2,17 @@ import os
 
 from .base import *  # noqa: F401, F403
 
-# Database
-# https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [("redis", 6379)],
+        },
+    },
+}
+
 CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
+
 CSRF_TRUSTED_ORIGINS = [
     os.environ["HOST_URL"],
     "https://localhost",
