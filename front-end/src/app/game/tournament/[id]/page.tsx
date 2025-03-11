@@ -1,6 +1,7 @@
 "use client"
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react'
+import Countdown, { CountdownRendererFn } from "react-countdown";
 
 type Props = {}
 
@@ -15,10 +16,10 @@ type BracketObject = {
   player_2_id: number | null,
   player_1_ready: boolean,
   player_2_ready: boolean,
+  timeout_time: string | null,
   game: number | null,
   parent_bracket: number
 }
-
 
 type BracketRowProps = {
   name: string | null,
@@ -57,7 +58,7 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
     }
 
     if (bracket.state === "Waiting" && name !== "TBD") {
-      return {bg: "bg-gray-800", text: "text-gray-500"}
+      return {bg: "bg-gray-500", text: "text-gray-500"}
     }
 
     return {bg: "bg-gray-900", text: "text-gray-500"}
@@ -73,6 +74,19 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
     </div>
   )
 }
+const renderer: CountdownRendererFn = ({ hours, minutes, seconds, completed }) => {
+  if (completed) {
+    // Render a complete state
+    return <span className='text-xs'>Timeouting...</span>;
+  } else {
+    // Render a countdown
+    return (
+      <span className='text-xs'>
+        timeout in {hours * 60 * 60 + minutes * 60 + seconds} s
+      </span>
+    );
+  }
+};
 
 function Bracket({bracket}: {bracket: BracketObject}) {
 
@@ -81,9 +95,17 @@ function Bracket({bracket}: {bracket: BracketObject}) {
   const score1 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_1 ? "W" : "L"
   const score2 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_2 ? "W" : "L"
 
+  if (bracket.timeout_time) {
+    console.log("timeout_time", bracket.timeout_time)
+  }
+
   return (
     <div className='flex flex-col w-32 gap-1'>
-      {/* <div className='text-sm'>{bracket.state}</div> */}
+      { bracket.state === "Ready" && bracket.timeout_time &&
+      // <div className='text-sm'>{bracket.timeout_time}</div>
+      // <CountDOwn date={new Date(bracket.timeout_time)} />
+      <Countdown date={Date.parse(bracket.timeout_time)}  renderer={renderer}/>
+      }
       <BracketRow name={player1} score={score1} bracket={bracket} />
       <BracketRow name={player2} score={score2} bracket={bracket} />
     </div>

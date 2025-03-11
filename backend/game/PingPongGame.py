@@ -7,6 +7,7 @@ if TYPE_CHECKING:
 config = {
     "paddleMaxOffset": 0.8,
     "paddleSpeed": 1.2,
+    "speedMultiplier": 0.01,
     "ballInitialVelocity": 1.8,
     "paddleColliderWidth": 0.16,
     "timerBetweenRounds": 1,
@@ -76,7 +77,8 @@ class PingPongGame:
             self.ball_position['x'] = self.clamp(self.ball_position['x'], -(1.3 - 0.1), (1.3 - 0.1))
 
             # Velocity increase overtime
-            self.ball_velocity['x'] += (1 if self.ball_velocity['x'] > 0 else -1) * 0.1
+            # sign = (1 if self.ball_velocity['x'] > 0 else -1)
+            self.ball_velocity['x'] += self.ball_velocity['x'] * config['speedMultiplier']
 
             steps_count_x = 2 * 1.3 / abs(self.ball_velocity['x'])
             offset_to_right_corner = config['paddleMaxOffset'] - self.ball_position['z']

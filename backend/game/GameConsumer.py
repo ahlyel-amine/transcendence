@@ -10,6 +10,7 @@ from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
 from django.contrib.auth.models import AnonymousUser
+from tournament.consumers import game_finished
 
 games = {}
 
@@ -34,7 +35,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         print("User with id = ", self.user_id, " trying to connect to game with id = ", self.game_id)
 
         try:
-            game = await sync_to_async(Game.objects.get)(id=self.game_id)
+            game = await Game.objects.aget(id=self.game_id)
         except Game.DoesNotExist:
             print("[CLOSING] Game not found")
             await self.accept_error_and_close("Game does not exist")
@@ -44,8 +45,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if game.is_finished:
             print("[CLOSING] Game already finished")
             await self.accept()
-            stat_p1 = await sync_to_async(GameStat.objects.get)(game_id=self.game_id, player=game.player_1_id)
-            stat_p2 = await sync_to_async(GameStat.objects.get)(game_id=self.game_id, player=game.player_2_id)
+            stat_p1 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_1_id)
+            stat_p2 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_2_id)
             await self.score_update({"scores": {"player1": stat_p1.points_scored, "player2": stat_p2.points_scored}})
             await self.send(json.dumps({"status": "error", "message": "Game already finished"}))
             # TODO: Maybe show the game result
@@ -101,7 +102,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         await self.close()
 
     async def disconnect(self, close_code):
-        if self.user_id:
+        if hasattr(self, "user_id"):
             print("User", self.user_id, "disconnected from game")
         else:
             print("Disconnected from the game")
@@ -136,7 +137,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 self.game.move_paddle(player, axis)
 
     async def game_loop(self):
-        print("Game loop started / user_id = ", self.user_id)
+        print(f"Game loop started id = {self.game_id} / user_id = {self.user_id}")
 
         try:
             while self.game.game_state == 'playing':
@@ -144,9 +145,9 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 await self.send_game_state()
                 await asyncio.sleep(1 / 60)
         except asyncio.CancelledError:
-            print("Game loop was cancelled.")
+            print("Game loop was cancelled [", self.game_id, "]")
         except Exception as e:
-            print(f"Error in game loop: {e}")
+            print(f"Error[game_id={self.game_id}] in game loop: {e}")
         print("Game loop ended for game", self.game_id)
 
     async def send_game_state(self):
@@ -224,7 +225,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             # +50 xp
             winner.xp += 50
             winner.save()
-            # TODO: add rank up
+            # TODO: add elo up
             # winner.elo += 50
             pass
         elif game.game_type == "Tournament":
@@ -262,14 +263,9 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 'added_elo': 50 if you_won else 0
             }))
         elif game.game_type == "Tournament":
-            await get_channel_layer().group_send(
-                f"tournament_{game.tournament_id}",
-                {
-                    "type": "game.finished",
-                    "game_id": game.id,
-                    "tourn_id": game.tournament_id,
-                }
-            )
+            # Notify tournament brackets change
+            await game_finished(game.id, game.tournament_id)
+
             await self.send(json.dumps({
                 'game_over': True,
                 'type': 'game_over',

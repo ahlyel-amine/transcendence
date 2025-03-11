@@ -8,11 +8,13 @@ type Status = "none" | "in Queue..." | "joining..."
 
 type GameMode = "normal" | "ranked" | "tournament"
 
+
 function ChooseGameType() {
   const [status, setStatus] = useState<Status>("none");
   const [playersLeft, setPlayersLeft] = useState<number>(0);
   const [socket, setSocket] = useState<WebSocket>();
   const user_id = useSearchParams().get("user_id");
+  const [clicked, setClicked] = useState(false)
   const router = useRouter();
 
   useEffect(() => {
@@ -35,6 +37,7 @@ function ChooseGameType() {
 
     socket.onclose = () => {
       setStatus("none");
+      setClicked(false);
       console.log("Disconnected from websocket");
     }
 
@@ -45,6 +48,7 @@ function ChooseGameType() {
   }, [socket])
 
   const joinQueue = (gameMode: GameMode) => {
+    setClicked(true)
     setSocket((socket) => {
       if (socket)
         socket.close();
@@ -54,7 +58,7 @@ function ChooseGameType() {
 
   function QueueButton({gameMode}: {gameMode: GameMode}) {
     return (
-      <button onClick={() => joinQueue(gameMode)} className='bg-white p-4 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
+      <button disabled={status !== "none"} onClick={() => joinQueue(gameMode)} className='bg-white p-4 disabled:bg-slate-400 disabled:border-b-black/50 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
         Play {gameMode}
       </button>
     )
