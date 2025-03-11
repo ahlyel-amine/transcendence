@@ -13,7 +13,6 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
 
         user = self.scope["user"]
-        print("+=" * 50, user.id, "+=" * 50)
         if isinstance(user, AnonymousUser):
             await self.close(4001)
             return
@@ -54,7 +53,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_message(self, event):
         message = event["message"]
-        
+
         sender = await sync_to_async(Profile.objects.select_related("user").get)(user=self.scope["user"])
 
         recieve_user = await database_sync_to_async(
