@@ -7,16 +7,36 @@ from channels.testing import ChannelsLiveServerTestCase, WebsocketCommunicator
 
 from profiles.models import Profile, User
 
-from .middleware import AlwaysAuthMiddleware
 from .routing import websocket_urlpatterns
+
+
+from channels.db import database_sync_to_async
+from django.contrib.auth.models import AnonymousUser
+
+
+
+class AlwaysAuthMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        # Always authenticate as the first user in the database
+        scope["user"] = await self.get_user()
+        return await self.app(scope, receive, send)
+
+    @database_sync_to_async
+    def get_user(self):
+        try:
+            return User.objects.first()
+        except User.DoesNotExist:
+            return AnonymousUser()
 
 
 def create_user(user_name: str, mail: str):
     user = User.objects.create_user(
         username=user_name, email=mail, password="password", is_active=True
     )
-    profile = Profile.objects.get(user=user)
-    return profile
+    return user
 
 
 class ChatTest(ChannelsLiveServerTestCase):
@@ -30,6 +50,7 @@ class ChatTest(ChannelsLiveServerTestCase):
         try:
             connected = await asyncio.wait_for(communicator.connect(), timeout=5.0)
             self.assertTrue(connected)
+            print("WebSocket connection established")
         except asyncio.TimeoutError:
             self.fail("WebSocket connection timed out")
         finally:
@@ -38,9 +59,8 @@ class ChatTest(ChannelsLiveServerTestCase):
     async def testSendReceiveMsg(self):
         self.user = await sync_to_async(create_user)("Mor01", "mor01@test.me")
         self.user2 = await sync_to_async(create_user)("Mor02", "mor02@test.me")
-        get_user_id = lambda profile: profile.user.id  # noqa
 
-        user2_id = await sync_to_async(get_user_id)(self.user2)
+        user2_id = self.user2.id
         application = AlwaysAuthMiddleware(URLRouter(websocket_urlpatterns))
         scope = {"user": self.user}
         communicator = WebsocketCommunicator(
@@ -52,8 +72,8 @@ class ChatTest(ChannelsLiveServerTestCase):
             await communicator.send_json_to(
                 {"type": "chat_message", "message": "From test"}
             )
-            # response = await communicator.receive_json_from()
-            # assert response == {"type": "chat_message", "message": "From test"}
+            response = await communicator.receive_json_from()
+            assert response == {"type": "chat_message", "message": "From test"}
         except asyncio.TimeoutError:
             self.fail("WebSocket connection timed out")
         except Exception as e:
