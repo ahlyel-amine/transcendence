@@ -12,7 +12,7 @@ class MatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
         user = self.request.user.profile
         queryset = Game.objects.filter(Q(player_1=user) | Q(player_2=user))
         opponent_username = self.request.query_params.get('opponent', None)
-        if opponent_username:
+        if opponent_username and opponent_username != self.request.user.username:
             queryset = queryset.filter(Q(player_1__user__username=opponent_username) | Q(player_2__user__username=opponent_username))
         return queryset.order_by('-start_time')
     
