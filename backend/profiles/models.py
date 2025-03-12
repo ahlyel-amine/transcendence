@@ -67,6 +67,7 @@ class Profile(models.Model):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     avatar = models.ImageField(default="default.jpg", upload_to="avatars/")
+    image_url = models.URLField(max_length=350, blank=True, null=True, default='/avatars/default.jpg')
     display_name = models.CharField(max_length=50, unique=True)
     xp = models.IntegerField(default=0)
     level = models.IntegerField(default=1)
@@ -116,15 +117,6 @@ class Stats(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     wins = models.IntegerField(default=0)
     losses = models.IntegerField(default=0)
-
-
-class MatchHistory(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    game = models.CharField(max_length=100)
-    result = models.CharField(max_length=10)
-    is_winner = models.BooleanField(default=False)
-    date = models.DateTimeField(auto_now_add=True)
-
 
 def create_user_profile(sender, instance, created, **kwargs):
     if created:

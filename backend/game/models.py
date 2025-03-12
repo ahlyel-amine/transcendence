@@ -64,7 +64,7 @@ class Game(models.Model):
 
 
 class GameStat(models.Model):
-    game = models.ForeignKey(Game, on_delete=models.CASCADE)
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="game_stats")
     player = models.ForeignKey(Profile, on_delete=models.CASCADE)
     points_scored = models.IntegerField(default=0)
     points_streak = models.IntegerField(default=0)

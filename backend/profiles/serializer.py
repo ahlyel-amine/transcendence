@@ -1,5 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
-from profiles.models import Friendship, MatchHistory, Profile, Stats, User
+from profiles.models import Friendship, Profile, Stats, User
 from rest_framework import serializers
 
 
@@ -11,6 +11,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     level = serializers.IntegerField(read_only=True)
     rank = serializers.CharField(read_only=True)
     username = serializers.CharField(source="user.username", read_only=True)
+    avatar = serializers.URLField(source="image_url", read_only=True)
     class Meta:
         model = Profile
         fields = [
@@ -42,18 +43,6 @@ class FriendshipSerializer(serializers.ModelSerializer):
     class Meta:
         model = Friendship
         fields = ["created", "creator", "friend"]
-
-class StatsSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Stats
-        fields = ["user", "wins", "losses"]
-
-
-class MatchHistorySerializer(serializers.ModelSerializer):
-    class Meta:
-        model = MatchHistory
-        fields = ["user", "game", "result", "date"]
-
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
