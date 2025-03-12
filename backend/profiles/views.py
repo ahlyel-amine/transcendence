@@ -6,7 +6,7 @@ from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from rest_framework import filters
 from .serializer import ProfileSerializer, RegisterSerializer
 from .signals import activation_email_sent
 
@@ -164,5 +164,11 @@ class ProfilesListView(ListAPIView):
     """
 
     permission_classes = (IsAuthenticated,)
-    queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
+    filter_backends = [filters.SearchFilter]
+    queryset = Profile.objects.all()
+    search_fields = ["user__username"]
+
+    def get_queryset(self):
+        queryset = Profile.objects.exclude(user=self.request.user)
+        return queryset
