@@ -25,6 +25,7 @@ urlpatterns = [
     path("api/", include("profiles.urls")),
     path("api/", include("notification.urls")),
     path("api/auth/", include("custom_auth.urls"), name="login"),
+    path("api/", include("game.urls")),
     re_path(
         r"^swagger(?P<format>\.json|\.yaml)$",
         schema_view.without_ui(cache_timeout=0),
