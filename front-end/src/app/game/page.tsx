@@ -13,7 +13,6 @@ function ChooseGameType() {
   const [status, setStatus] = useState<Status>("none");
   const [playersLeft, setPlayersLeft] = useState<number>(0);
   const [socket, setSocket] = useState<WebSocket>();
-  const user_id = useSearchParams().get("user_id");
   const [clicked, setClicked] = useState(false)
   const router = useRouter();
 
@@ -31,7 +30,7 @@ function ChooseGameType() {
         }
       } else if (data.status == "matched") {
         setStatus("joining...");
-        router.push(data.url + "?user_id=" + user_id);
+        router.push(data.url);
       }
     }
 
@@ -52,7 +51,7 @@ function ChooseGameType() {
     setSocket((socket) => {
       if (socket)
         socket.close();
-      return new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode + "?user_id=" + user_id)
+      return new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode)
     });
   }
 

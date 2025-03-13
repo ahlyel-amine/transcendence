@@ -1,14 +1,13 @@
 import aiohttp
 from blessed import Terminal
+from urls import login_url
 
 term = Terminal()
 
 async def send_login_request(username, password, session: aiohttp.ClientSession):
     """Sends a login request to the backend."""
-    url = "http://localhost:8000/api/auth/login/"
     try:
-        async with session.post(url, json={"username": username, "password": password}) as response:
-            print(response.cookies)
+        async with session.post(login_url(), json={"username": username, "password": password}) as response:
             return await response.json(), response.status
     except:
         return {"message": "Connection Error"}, 400

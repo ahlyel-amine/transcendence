@@ -355,7 +355,6 @@ const setupCameras = (camera: THREE.PerspectiveCamera,
 
 function RemoteGame({}: Props) {
   const { id } = useParams<{id: string}>();
-  const user_id = useSearchParams().get("user_id");
 
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
@@ -367,7 +366,7 @@ function RemoteGame({}: Props) {
   const [showPanel, setShowPanel] = useState(false);
   const [data, setData] = useState<Data>();
   const [loading, setLoading] = useState(true);
-  const [backUrl, setBackUrl] = useState<string>("/game?user_id=" + user_id);
+  const [backUrl, setBackUrl] = useState<string>("/game");
   const animationFrameId = useRef<number | null>();
 
 
@@ -388,7 +387,7 @@ function RemoteGame({}: Props) {
         break;
       case "Tournament":
         if (game_over_data.tournament_url)
-          setBackUrl(game_over_data.tournament_url + "?user_id=" + user_id);
+          setBackUrl(game_over_data.tournament_url);
         break;
     }
 
@@ -511,7 +510,7 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}?user_id=${user_id}`);
+      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}`);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
       animate(dataTemp);

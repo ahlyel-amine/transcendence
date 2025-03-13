@@ -1,3 +1,23 @@
+# ----------------- CONFIG
+
 WS_PROTOCOL = 'ws'
+HTTP_PROTOCOL = 'http'
 
 URL = 'localhost:8000'
+
+def ws_url(path):
+    return f'{WS_PROTOCOL}://{URL}{path}'
+
+def http_url(path):
+    return f'{HTTP_PROTOCOL}://{URL}{path}'
+
+# ----------------- URLS
+
+def login_url():
+  return http_url('/api/auth/login/')
+
+def matchmaking_normal_url():
+  return ws_url('/ws/matchmaking/normal') 
+
+def matchmaking_ranked_url():
+  return ws_url('/ws/matchmaking/ranked')
