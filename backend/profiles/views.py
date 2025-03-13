@@ -7,9 +7,14 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import filters
-from .serializer import ProfileSerializer, RegisterSerializer
+from .serializer import ProfileSerializer, RegisterSerializer, LeaderboardSerializer
 from .signals import activation_email_sent
 
+class LeaderboardView(ListAPIView):
+
+    permission_classes = (IsAuthenticated,)
+    serializer_class = LeaderboardSerializer
+    queryset = Profile.objects.all().order_by("-xp")[:100]
 
 class RegisterView(APIView):
     permission_classes = (AllowAny,)
