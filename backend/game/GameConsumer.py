@@ -1,6 +1,6 @@
 import json
 import asyncio
-from profiles.models import MatchHistory, Stats
+from profiles.models import Stats
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .PingPongGame import PingPongGame
 from datetime import datetime
@@ -74,7 +74,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         # Check if in memory game doesn't exist
         if not games.get(self.game_id):
             self.game = PingPongGame(game.player_1_id, game.player_2_id, self)
-            self.game.set_player_state(self.user_id, True);
+            self.game.set_player_state(self.user_id, True)
             games[self.game_id] = self.game
             print(f"On user {self.user_id} creating game {self.game_id}")
             await self.game_message({"message": "Waiting for the player"})
@@ -82,7 +82,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             return
 
         self.game = games[self.game_id]
-        self.game.set_player_state(self.user_id, True);
+        self.game.set_player_state(self.user_id, True)
         await self.send_which_player()
 
         # Check if the game is already running
@@ -173,8 +173,11 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     def announce_winner(self):
         """Announces the winner of the game."""
         print("Announcing winner...")
-        game = Game.objects.get(id=self.game_id)
-
+        try:
+            game = Game.objects.get(id=self.game_id)
+        except Game.DoesNotExist:
+            print("Game not found")
+        return
         if self.game.scores['player1'] > self.game.scores['player2']:
             game.winner_id = self.game.player1_id
             game.loser_id = self.game.player2_id
@@ -201,17 +204,19 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         game_result = f"{self.game.scores['player1']} : {self.game.scores['player2']}"
 
-        MatchHistory.objects.create(user_id=game.player_1_id, game=game, is_winner=(game.winner == game.player_1), result=game_result)
-        MatchHistory.objects.create(user_id=game.player_2_id, game=game, is_winner=(game.winner == game.player_2), result=game_result)
+        # MatchHistory.objects.create(user_id=game.player_1_id, game=game, is_winner=(game.winner == game.player_1), result=game_result)
+        # MatchHistory.objects.create(user_id=game.player_2_id, game=game, is_winner=(game.winner == game.player_2), result=game_result)
 
         player1_stats = Stats.objects.get(user_id=game.player_1_id)
         player1_stats.wins += 1 if game.winner == game.player_1 else 0
         player1_stats.losses += 1 if game.winner == game.player_2 else 0
+        player1_stats.win_streak += 1 if game.winner == game.player_1 else 0
         player1_stats.save()
 
         player2_stats = Stats.objects.get(user_id=game.player_2_id)
         player2_stats.wins += 1 if game.winner == game.player_2 else 0
         player2_stats.losses += 1 if game.winner == game.player_1 else 0
+        player2_stats.win_streak += 1 if game.winner == game.player_2 else 0
         player2_stats.save()
         
         if game.game_type == "Unranked":
@@ -230,7 +235,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             pass
         elif game.game_type == "Tournament":
             pass
-    
+
     async def send_game_over(self, game: Game):
         """Sends the game over data to the clients."""
 

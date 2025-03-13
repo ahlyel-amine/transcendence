@@ -9,4 +9,9 @@ urlpatterns = [
         ),
         name="match_history"
     ),
+    path(
+        "game_settings/",
+        views.GameSettingsView.as_view(),
+        name="game_settings"
+    ),
 ]

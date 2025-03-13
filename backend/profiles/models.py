@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.signals import post_save
 from django.utils.translation import gettext_lazy as _
-
+import game
 
 class CustomUserManager(BaseUserManager):
     """
@@ -72,6 +72,7 @@ class Profile(models.Model):
     xp = models.IntegerField(default=0)
     level = models.IntegerField(default=1)
     rank = models.CharField(max_length=50, default="Unranked", choices=RANK_CHOICES)
+    win_streak = models.IntegerField(default=0)
 
     def __str__(self) -> str:
         return self.display_name
@@ -92,8 +93,7 @@ class Profile(models.Model):
         return 100 + (self.level - 1) * 50
 
     def xp_progress(self):
-        return (self.xp / self.xp_to_next_level()) * 100
-
+        return "{:.2f}".format((self.xp / self.xp_to_next_level()) * 100)
 
 class Friendship(models.Model):
 
@@ -120,13 +120,12 @@ class Stats(models.Model):
 
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
-        Profile.objects.create(user=instance, display_name=instance.username)
+        profile = Profile.objects.create(user=instance, display_name=instance.username)
         Stats.objects.create(user=instance)
-
+        game.models.GameSettings.objects.create(player=profile)
 
 def save_user_profile(sender, instance, **kwargs):
     instance.profile.save()
-
 
 post_save.connect(create_user_profile, sender=User)
 post_save.connect(save_user_profile, sender=User)

@@ -3,6 +3,7 @@ from django.db.models.signals import Signal
 from django.utils import timezone
 from profiles.models import Profile
 from tournament.models import Tournament
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 rank_update = Signal()
 
@@ -76,3 +77,36 @@ class GameStat(models.Model):
 
     def __str__(self):
         return f"{self.player.display_name} {"won" if self.game.winner == self.player else "lost"} with {self.points_scored} goals"
+
+class GameSettings(models.Model):
+    player = models.OneToOneField(Profile, on_delete=models.CASCADE)
+    player1_color = models.CharField(max_length=7, default="#50ff80")
+    player2_color = models.CharField(max_length=7, default="#8050ff")
+    light_x = models.DecimalField(
+        default=1.0,
+        validators=[
+            MinValueValidator(-2.0),
+            MaxValueValidator(2.0)
+        ],
+        max_digits=3,
+        decimal_places=1
+    )
+    light_y = models.DecimalField(
+        default=2.0,
+        validators=[
+            MinValueValidator(1.0),
+            MaxValueValidator(2.0)
+        ],
+        max_digits=3,
+        decimal_places=1
+    )
+    light_z = models.DecimalField(
+        default=0.0,
+        validators=[
+            MinValueValidator(-1.0),
+            MaxValueValidator(1.0)
+        ],
+        max_digits=3,
+        decimal_places=1
+    )
+    pixel_size = models.IntegerField(default=1)
