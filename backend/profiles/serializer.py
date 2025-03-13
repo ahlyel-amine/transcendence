@@ -1,7 +1,25 @@
 from django.contrib.auth.password_validation import validate_password
-from profiles.models import Friendship, Profile, Stats, User
+from profiles.models import Friendship, Profile, User
 from rest_framework import serializers
 
+class LeaderboardSerializer(serializers.ModelSerializer):
+    
+    win_rate = serializers.SerializerMethodField(read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
+    class Meta:
+        model = Profile
+        fields = [
+            "username",
+            "level",
+            "xp",
+            "win_rate",
+        ]
+
+    def get_win_rate(self, obj):
+        match_played = obj.user.stats.wins + obj.user.stats.losses
+        if match_played == 0:
+            return 0
+        return obj.user.stats.wins / match_played
 
 class ProfileSerializer(serializers.ModelSerializer):
     xp_progress = serializers.SerializerMethodField(read_only=True)
@@ -16,6 +34,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = Profile
         fields = [
             "display_name",
+            "win_streak",
             "username",
             "avatar",
             "xp",
