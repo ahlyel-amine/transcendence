@@ -110,7 +110,6 @@ def get_chat_partner_data(chat_partners, current_profile):
                 serializer.is_valid(raise_exception=True)
                 result.append(serializer.validated_data)
     except Exception as e:
-        print("*"*100,f"Error in get_chat_partner_data: {e}", "*"*100, flush=True, sep="\n")
         result = None
     return result
 
