@@ -1,6 +1,54 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from .models import Game, GameStat
+from .models import Game, GameStat, GameSettings
+import string
+
+class GameSettingsSerializer(serializers.ModelSerializer):
+    lightOffsets = serializers.SerializerMethodField()
+    light_x = serializers.DecimalField(max_digits=3, decimal_places=2, write_only=True)
+    light_y = serializers.DecimalField(max_digits=3, decimal_places=2, write_only=True)
+    light_z = serializers.DecimalField(max_digits=3, decimal_places=2, write_only=True)
+
+    class Meta:
+        model = GameSettings
+        fields = [
+            'player1_color',
+            'player2_color',
+            'lightOffsets',
+            'pixel_size',
+            'light_x',
+            'light_y',
+            'light_z'
+        ]
+
+    def get_lightOffsets(self, obj):
+        return {
+            'x': obj.light_x,
+            'y': obj.light_y,
+            'z': obj.light_z
+        }
+
+    def validate_light_x(self, value):
+        if value < -2.0 or value > 2.0:
+            raise serializers.ValidationError('Invalid light x value')
+        return value
+    def validate_light_y(self, value):
+        if value < 1.0 or value > 2.0:
+            raise serializers.ValidationError('Invalid light y value')
+        return value
+    def validate_light_z(self, value):
+        if value < -1.0 or value > 1.0:
+            raise serializers.ValidationError('Invalid light z value')
+        return value
+    def validate_pixel_size(self, value):
+        if value < 1 or value > 10:
+            raise serializers.ValidationError('Invalid pixel size')
+        return value
+
+    def validate_player1_color(self, value):
+        if not value.startswith('#') or len(value) != 7 or not all(c in string.hexdigits for c in value[1:]):
+            raise serializers.ValidationError('Invalid color')
+        return value
 
 class MatchHistorySerializer(serializers.ModelSerializer):
     player_1_avatar = serializers.SerializerMethodField()

@@ -3,7 +3,9 @@ from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from .models import Game
-from .serializer import MatchHistorySerializer
+from .serializer import MatchHistorySerializer, GameSettingsSerializer
+from rest_framework.views import APIView
+from drf_yasg.utils import swagger_auto_schema
 
 class MatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = MatchHistorySerializer
@@ -22,3 +24,24 @@ class MatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
+class GameSettingsView(APIView):
+    serializer_class = GameSettingsSerializer
+
+    def get(self, request):
+        user = request.user.profile
+        game_settings = user.gamesettings
+        serializer = self.serializer_class(game_settings)
+        return Response(serializer.data)
+
+    @swagger_auto_schema(
+        request_body=GameSettingsSerializer,
+        responses={201: GameSettingsSerializer},
+        operation_description="update game settings",
+    )
+    def patch(self, request):
+        user = request.user.profile
+        game_settings = user.gamesettings
+        serializer = self.serializer_class(game_settings, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
