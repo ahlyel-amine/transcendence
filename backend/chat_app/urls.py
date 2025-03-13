@@ -2,7 +2,7 @@ from django.urls import path
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
-from .views import MessagesView, UsersView
+from .views import MessagesView, UsersView, UserChatsView
 
 urlpatterns = [
     path(
@@ -21,4 +21,5 @@ urlpatterns = [
         name="messages",
     ),
     path("api/chat_users/", UsersView.as_view(), name="chat_users"),
+    path("api/chat_friends/", UserChatsView.as_view(), name="chat_friends"),
 ]
