@@ -19,3 +19,15 @@ class MessageGetSerializer(serializers.ModelSerializer):
         model = Message
         fields = "__all__"
         extra_kwargs = {"sender": {"read_only": True}, "reciever": {"read_only": True}}
+
+
+class LastMessageSerializer(serializers.Serializer):
+    content = serializers.CharField()
+    timestamp = serializers.DateTimeField()
+    sender_id = serializers.IntegerField()
+    is_blocked = serializers.BooleanField()
+
+class ChatPartnerSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    avatar = serializers.CharField()
+    last_message = LastMessageSerializer()
