@@ -43,8 +43,13 @@ from .utils import (
 )
 @api_view(["GET"])
 def twofa_stat(request):
-    user_name = request.query_params.get("user")
+    if isinstance(request.user, AnonymousUser):
+        return Response(
+            {"Error": "User is not authenticated"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
     try:
+        user_name = request.user.username
         tfa_obj = TwoFaBase.objects.filter(
             Q(user__username__icontains=user_name)
         ).select_related("user")
@@ -152,7 +157,7 @@ def backup_codes_view(request):
 )
 @api_view(["DELETE"])
 def twofa_disable(request):
-    user = check_user(request.query_params.get("user"))
+    user = request.user
     if isinstance(user, AnonymousUser):
         return Response(
             {"Error": "User is not authenticated"},
