@@ -1,15 +1,9 @@
 "use client";
 import PasswordForm from '@/components/settings/forms/PasswordForm';
 import { TwoFactorSetup } from '@/components/settings/forms/TwoFactorSetupForm';
-import { Card } from '@/components/shared/Card';
-import React, { useState } from 'react';
+import React from 'react';
 
 function SecurityPage() {
-  // State to track if the form has been edited
-  const [isEdited, setIsEdited] = useState(false);
-
-  // State to track errors
-  const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="flex overflow-hidden flex-col flex-1 shrink justify-center px-16 py-16 text-4xl basis-0 max-md:px-5 max-md:max-w-full">
@@ -24,9 +18,6 @@ function SecurityPage() {
           <TwoFactorSetup />
         </div>
       </div>
-
-      {/* Display error message if any */}
-      {error && <div className="text-red-500 text-sm mt-4">{error}</div>}
     </div>
   );
 }

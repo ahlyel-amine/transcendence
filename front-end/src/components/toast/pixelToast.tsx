@@ -1,6 +1,5 @@
 import React from "react";
 import Image from "next/image";
-import { Close } from "@radix-ui/react-toast";
 import {CancelIcon} from "../icons/Icons";
 
 

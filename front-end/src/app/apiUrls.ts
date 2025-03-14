@@ -16,7 +16,7 @@ const apiUrls = {
      * @param {string} userId - The user ID
      */
     disable2fa: (userId: string) =>
-      `${BASE_URL}/2fa/api/2fa_disable/?user_id=${userId}`, // Method: DELETE
+      `${BASE_URL}/2fa/api/2fa_disable/?user=${userId}`, // Method: DELETE
 
     /**
      * GET - Generate 2FA QR code
@@ -29,7 +29,7 @@ const apiUrls = {
      * @param {string} userName - The username
      */
     check2faStatus: (userName: string) =>
-      `${BASE_URL}/2fa/api/2fa_stat/?user_name=${userName}`, // Method: GET
+      `${BASE_URL}/2fa/api/2fa_stat/?user=${userName}`, // Method: GET
 
     /**
      * POST - Verify one-time 2FA code

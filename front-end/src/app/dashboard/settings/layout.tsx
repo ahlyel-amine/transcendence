@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Card } from "@/components/shared/Card";
+import LoadingFlag from "@/components/LoadingFlag";
 
 interface SettingsLayoutProps {
   children: React.ReactNode;
@@ -20,8 +21,7 @@ function SettingsLayout({ children }: SettingsLayoutProps) {
   return (
     <div className="h-full w-full">
       <div className="w-full h-full mx-auto p-4">
-        {/* Header */}
-        {/* Segmented Control for Mobile */}
+=        {/* Header */}
         <div className="md:hidden flex space-x-2 bg-background mb-4">
           {menuItems.map((item) => (
             <Link

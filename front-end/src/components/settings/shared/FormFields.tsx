@@ -22,7 +22,7 @@ export const FormField: React.FC<FormFieldProps> = ({
         type={type}
         value={value}
         onChange={onChange}
-        className={`w-full text-black h-12 bg-white px-4 text-xl focus:outline-none ${error ? 'border-2 border-red-500' : ''}`}
+        className={`w-full text-black h-12 bg-white px-4 text-xl focus:outline-none ${error ? 'border-2 border-red ' : ''}`}
       />
       {error && <p className="text-red text-sm mt-1">{error}</p>}
     </div>

@@ -1,96 +1,142 @@
-"use client"
+"use client";
 
-import React, { useState } from "react"
-import Image from "next/image"
-import { FooterButtons } from "@/components/settings/shared/FooterButtons"
+import React, { useState, useEffect, Suspense } from "react";
 import { Card } from "@/components/shared/Card";
+import SaveButton from "../shared/SaveButton";
+import QRCodeDisplay from "../shared/QRCodeDisplay";
+import BackupCodesDisplay from "../shared/BackupCodesDisplay";
+import { use2FA } from "@/store/twoFactorAuthStore";
+import { set } from "zod";
+import LoadingFlag from "@/components/LoadingFlag";
 
 export function TwoFactorSetup() {
-  const [verificationCode, setVerificationCode] = useState(["", "", "", "", "", ""]);
-  const [error, setError] = useState("");
-  const [isEdited, setIsEdited] = useState(false); // Track if the form is edited
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [showQRCode, setShowQRCode] = useState(false);
+  const [loading, setLoading] = useState(false); // New loading state
 
-  const handleCodeChange = (index: number, value: string) => {
-    if (value.length <= 1) {
-      const newCode = [...verificationCode];
-      newCode[index] = value;
-      setVerificationCode(newCode);
-      setIsEdited(true); // Set edited state when a field changes
+  const {
+    twoFactorAuthStatus,
+    twoFactorAuthVerified,
+    check2FAStatus,
+    generate2FAQRCode,
+    verify2FACode,
+    generate2FABackupCode,
+    disable2FA,
+    resetTwoFactorAuthVerified,
+  } = use2FA();
 
-      // Auto-focus next input
-      if (value && index < 5) {
-        const nextInput = document.getElementById(`2fa-code-${index + 1}`);
-        nextInput?.focus();
-      }
+  // Check 2FA status on component mount
+  useEffect(() => {
+    const checkStatus = async () => {
+      setLoading(true); // Start loading
+      await check2FAStatus();
+      setLoading(false); // End loading
+    };
+    if (!showQRCode) checkStatus();
+  }, []);
+
+  const handleActivate2FA = async () => {
+    try {
+      setLoading(true); // Start loading
+      const qrCodeData = await generate2FAQRCode();
+      setQrCode(qrCodeData);
+      setShowQRCode(true);
+    } catch (error) {
+      console.error("Failed to fetch QR code:", error);
+    } finally {
+      setLoading(false); // End loading
     }
   };
 
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !verificationCode[index] && index > 0) {
-      const prevInput = document.getElementById(`2fa-code-${index - 1}`);
-      prevInput?.focus();
+  const handleVerify2FA = async (code: string) => {
+    setLoading(true); // Start loading
+    const verificationResult = await verify2FACode(code);
+    if (verificationResult.success) {
+      const backupCodesResponse = await generate2FABackupCode();
+      setBackupCodes(Object.values(backupCodesResponse.backup_codes));
+    }
+    setLoading(false); // End loading
+    return verificationResult;
+  };
+
+  const handleDisable2FA = async () => {
+    try {
+      setLoading(true); // Start loading
+      await disable2FA();
+      setBackupCodes([]);
+      setShowQRCode(false);
+      resetTwoFactorAuthVerified();
+    } catch (error) {
+      console.error("Failed to disable 2FA:", error);
+    } finally {
+      setLoading(false); // End loading
     }
   };
 
-  const handleSubmit = () => {
-    const code = verificationCode.join("");
-    if (code.length !== 6) {
-      setError("Please enter a valid 6-digit code.");
-      return;
-    }
-
-    console.log("2FA code submitted:", code);
-    setError("");
-    setIsEdited(false); // Reset edited state after submission
-  };
-
-  const handleCancel = () => {
-    setVerificationCode(["", "", "", "", "", ""]);
-    setIsEdited(false); // Reset edited state
+  const ondone = () => {
+    setLoading(true); // Start loading
+    check2FAStatus().then(() => {
+      setQrCode(null);
+      setBackupCodes([]);
+      setShowQRCode(false);
+      resetTwoFactorAuthVerified();
+      setLoading(false); // End loading
+    });
   };
 
   return (
-    <>
-      <Card className=" w-full space-y-4 flex flex-col h-[68vh] items-center  justify-center  gap-8  bg-zinc-500 bg-opacity-10 border-black border-opacity-20 shadow-[0px_4px_0px_rgba(255,255,255,0.2)]">
-        <h2 className="text-sm text-white">Scan code using the 2FA app</h2>
+    <Card className="w-full space-y-4 flex flex-col h-[68vh] items-center justify-center gap-8 bg-zinc-500 bg-opacity-10 border-black border-opacity-20 shadow-[0px_4px_0px_rgba(255,255,255,0.2)]">
+      {loading ? (
         <div className="flex justify-center">
-          <div className="bg-white p-4 w-48 h-48">
-            <Image
-              src="/images/auth/qr.svg"
-              alt="2FA QR Code"
-              width={160}
-              height={160}
-              className="w-full h-full"
-            />
-          </div>
+          loading...
         </div>
-
-      <div className="space-y-6">
-        <div className="grid grid-cols-6 gap-2 sm:gap-4 max-w-[360px] mx-auto">
-          {verificationCode.map((digit, index) => (
-            <input
-              key={index}
-              id={`2fa-code-${index}`}
-              type="text"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => handleCodeChange(index, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(index, e)}
-              className="w-full h-12 bg-white  text-center text-[#282828] focus:outline-none"
-            />
-          ))}
-        </div>
-
-        {error && <p className="text-red-500 text-sm text-center">{error}</p>}
-      </div>
-      </Card>
-        {/* Footer Buttons */}
-        <FooterButtons
-          isEdited={isEdited}
-          onCancel={handleCancel}
-          onSubmit={handleSubmit}
-          textSave="Register 2FA"
-        />
-    </>
+      ) : (
+        <>
+          {!twoFactorAuthStatus ? (
+            <>
+              {!showQRCode ? (
+                <div className="flex flex-col items-center justify-center space-y-6">
+                  <div className="flex flex-col items-center justify-center space-y-4">
+                    <p className="text-white text-center">
+                      Protect your account with an extra layer of security.
+                    </p>
+                  </div>
+                  <div className="flex w-full px-16 items-center justify-center space-y-4">
+                    <SaveButton
+                      onClick={handleActivate2FA}
+                      text={"Enable 2FA"}
+                      className="bg-green justify-center items-center w-1/2"
+                    />
+                  </div>
+                </div>
+              ) : (
+                twoFactorAuthVerified ? (
+                  <BackupCodesDisplay
+                    backupCodes={backupCodes}
+                    onDone={ondone}
+                  />
+                ) : (
+                  <Suspense fallback={<p>Loading...</p>}>
+                    <QRCodeDisplay qrCode={qrCode} onVerify={handleVerify2FA} />
+                  </Suspense>
+                )
+              )}
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center space-y-6">
+              <p className="text-white text-center">
+                You have 2FA enabled on your account.
+              </p>
+              <SaveButton
+                onClick={handleDisable2FA}
+                text="Disable 2FA"
+                className="w-1/2 mx-auto flex justify-center items-center text-white bg-red hover:bg-orange"
+              />
+            </div>
+          )}
+        </>
+      )}
+    </Card>
   );
 }

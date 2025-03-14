@@ -182,6 +182,7 @@ export function useFriends() {
   const rejectFriendRequest = async (id: string) => {
     try {
       const result = await apiDelete('friends', 'deleteFriendRequest', id);
+      //TODO strigfy() the response
       await getReceivedFriendRequests();
       return { success: true, result };
     } catch (error) {

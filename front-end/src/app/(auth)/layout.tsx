@@ -5,7 +5,6 @@ import PaddleAnim from "@/components/3dAnimations/PaddleAnim";
 import OAuthForm from "@/components/auth/OAuthForm";
 import { redirect, usePathname } from "next/navigation";
 import { useAuth } from "@/store/authStore";
-import OAuthCallback from "@/components/auth/CallBack";
 
 export default function AuthLayout({
   children,
@@ -14,8 +13,8 @@ export default function AuthLayout({
 }) {
 
   const pathname = usePathname();
-  const isLoginPage = pathname === "/login";
-  const title = isLoginPage ? "LOGIN" : "REGISTER";
+  const title = pathname ? pathname.substring(pathname.lastIndexOf('/') + 1).toUpperCase() : '';
+  console.log("Title:", title);
   const { isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
@@ -38,7 +37,9 @@ export default function AuthLayout({
         </div>
         {children}
         {/* OAuth buttons */}
-        <OAuthForm />
+        {(title !="2FA") ? (
+          <OAuthForm />) : (null
+        )}
       </div>
 
       {/* Right Section with Full-Height Background Image */}

@@ -90,5 +90,5 @@ export const apiDelete = async <T extends ApiUrlCategory>(category: T, urlKey: A
     credentials: 'include',
     ...params,
   });
-  return response.json();
+  return response;
 };

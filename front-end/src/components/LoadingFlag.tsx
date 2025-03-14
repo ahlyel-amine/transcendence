@@ -27,7 +27,7 @@ const LoadingFlag = () => {
   return (
     <>
       {showFlag && (
-        <div className='flex justify-center items-center h-screen w-screen bg-background z-50 fixed'>
+        <div className='h-full w-full bg-background z-50 fixed top-0 left-0 flex items-center justify-center'>
           <div className='flex'>
             {renderLoadingElements()}
           </div>
