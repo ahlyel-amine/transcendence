@@ -87,7 +87,7 @@ function PasswordForm() {
             className="w-full h-14 bg-white  px-4 text-xl text-background focus:outline-none"
           />
           {errors.oldPassword && (
-            <p className="text-red-500 text-sm">{errors.oldPassword}</p>
+            <p className="text-red  text-sm">{errors.oldPassword}</p>
           )}
         </div>
 
@@ -102,7 +102,7 @@ function PasswordForm() {
             className="w-full h-14 bg-white  px-4 text-xl text-background focus:outline-none"
           />
           {errors.newPassword && (
-            <p className="text-red-500 text-sm">{errors.newPassword}</p>
+            <p className="text-red  text-sm">{errors.newPassword}</p>
           )}
         </div>
 
@@ -117,7 +117,7 @@ function PasswordForm() {
             className="w-full h-14 bg-white  px-4 text-xl text-background focus:outline-none"
           />
           {errors.confirmPassword && (
-            <p className="text-red-500 text-sm">{errors.confirmPassword}</p>
+            <p className="text-red  text-sm">{errors.confirmPassword}</p>
           )}
         </div>
 

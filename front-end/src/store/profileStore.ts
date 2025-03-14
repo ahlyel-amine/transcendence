@@ -112,6 +112,7 @@ useEffect(() => {
   const deleteUserProfile = async () => {
     try {
       await apiDelete('profile', 'deleteProfile');
+      //TODO strigfy() the response
       setUserProfile(null);
       return { success: true };
     } catch (error) {
