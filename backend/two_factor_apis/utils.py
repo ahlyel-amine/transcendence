@@ -114,5 +114,9 @@ def set_2fa_status(response, state):
         httponly=False,
         samesite="lax",
     )
+    if state:
+        response.data = {"message": "valid"}
+    else:
+        response.data = {"message": "invalid"}
     response.status_code = status.HTTP_200_OK
     return response

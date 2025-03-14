@@ -80,13 +80,19 @@ def twofa_setup(request):
         img_str = generate_qrcode(secret, user.email)
         twofa_obj = TwoFaBase(user=user, key=secret)
         twofa_obj.save()
-        return Response({"qr_code": img_str, "secret": secret}, status=status.HTTP_200_OK)
+        return Response(
+            {"qr_code": img_str, "secret": secret},
+            status=status.HTTP_200_OK
+        )
     elif user and twofa_obj:
-        return Response({"secret": twofa_obj.first().key})
+        return Response(
+            {"secret": generate_qrcode(twofa_obj.first().key, user.email)},
+            status=status.HTTP_200_OK
+        )
     else:
         return Response(
             {"Error": "Failed to setup 2FA service"}, status=status.HTTP_400_BAD_REQUEST
-        )
+)
 
 
 @swagger_auto_schema(
@@ -201,10 +207,8 @@ def twofa_verify(request):
         response = Response()
         if hotp_verify or totp_verify:
             response = set_2fa_status(response, True)
-            response.data = {"message": "valid"}
-            return response
         else:
             response = set_2fa_status(response, False)
-            response.data = {"message": "invalid"}
-            return response
+        return response
+
     return Response({"error": "failed to validate"}, status=status.HTTP_404_NOT_FOUND)
