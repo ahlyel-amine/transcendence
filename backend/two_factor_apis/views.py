@@ -8,6 +8,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.contrib.auth.models import AnonymousUser
 
+
 from .models import TwoFaBase
 from .utils import (
     check_2fa_stat,
@@ -17,6 +18,7 @@ from .utils import (
     hash_backup_codes,
     hotp_check,
     totp_check,
+    set_2fa_status
 )
 
 
@@ -196,8 +198,13 @@ def twofa_verify(request):
     if user and twofa_obj:
         hotp_verify = hotp_check(request.data.get("code"), twofa_obj)
         totp_verify = totp_check(request.data.get("code"), twofa_obj.first().key)
+        response = Response()
         if hotp_verify or totp_verify:
-            return Response({"msg": "valid"}, status=status.HTTP_202_ACCEPTED)
+            response = set_2fa_status(response, True)
+            response.data = {"message": "valid"}
+            return response
         else:
-            return Response({"msg": "invalid"}, status=status.HTTP_202_ACCEPTED)
+            response = set_2fa_status(response, False)
+            response.data = {"message": "invalid"}
+            return response
     return Response({"error": "failed to validate"}, status=status.HTTP_404_NOT_FOUND)
