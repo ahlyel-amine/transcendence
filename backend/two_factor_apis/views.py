@@ -81,12 +81,12 @@ def twofa_setup(request):
         twofa_obj = TwoFaBase(user=user, key=secret)
         twofa_obj.save()
         return Response(
-            {"qr_code": img_str, "secret": secret},
+            {"qr_code": img_str},
             status=status.HTTP_200_OK
         )
     elif user and twofa_obj:
         return Response(
-            {"secret": generate_qrcode(twofa_obj.first().key, user.email)},
+            {"qr_code": generate_qrcode(twofa_obj.first().key, user.email)},
             status=status.HTTP_200_OK
         )
     else:
