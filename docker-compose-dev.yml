@@ -23,6 +23,7 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      RUN_LEVEL: ${RUN_LEVEL}
     tty: true
     networks:
       - app_network
@@ -50,13 +51,13 @@ services:
     networks:
       - app_network
 
-# # # - frontend ------------------------------------
+# - frontend ------------------------------------
   frontend:
     container_name: frontend
     build: ./front-end
     environment:
       - API_BASE_URL=http://backend:8000/api
-      - RUN_LEVEL="dev"
+      - RUN_LEVEL=${RUN_LEVEL}
     ports:
       - "3000:3000"
     volumes:
