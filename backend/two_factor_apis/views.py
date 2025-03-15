@@ -6,6 +6,8 @@ from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from django.contrib.auth.models import AnonymousUser
+
 
 from .models import TwoFaBase
 from .utils import (
@@ -16,6 +18,7 @@ from .utils import (
     hash_backup_codes,
     hotp_check,
     totp_check,
+    set_2fa_status
 )
 
 
@@ -40,11 +43,16 @@ from .utils import (
 )
 @api_view(["GET"])
 def twofa_stat(request):
-    user_name = request.query_params.get("user")
-    try:
-        tfa_obj = TwoFaBase.objects.filter(Q(user__username__icontains=user_name)).select_related(
-            "user"
+    if isinstance(request.user, AnonymousUser):
+        return Response(
+            {"Error": "User is not authenticated"},
+            status=status.HTTP_401_UNAUTHORIZED
         )
+    try:
+        user_name = request.user.username
+        tfa_obj = TwoFaBase.objects.filter(
+            Q(user__username__icontains=user_name)
+        ).select_related("user")
     except (ObjectDoesNotExist, Exception):
         tfa_obj = None
     if not tfa_obj:
@@ -63,22 +71,33 @@ def twofa_stat(request):
     },
 )
 @api_view(["GET"])
-def twofa_setup(request, username):
-    user = check_user(username)
-    # Keep eye on this line
-    twofa_obj = check_2fa_stat(username)
+def twofa_setup(request):
+    user = request.user
+
+    if isinstance(user, AnonymousUser):
+        return Response(
+            {"Error": "User is not authenticated"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    twofa_obj = check_2fa_stat(user.username)
     if user and not twofa_obj:
         secret = pyotp.random_base32()
         img_str = generate_qrcode(secret, user.email)
         twofa_obj = TwoFaBase(user=user, key=secret)
         twofa_obj.save()
-        return Response({"qr_code": img_str, "secret": secret}, status=status.HTTP_200_OK)
+        return Response(
+            {"qr_code": img_str},
+            status=status.HTTP_200_OK
+        )
     elif user and twofa_obj:
-        return Response({"secret": twofa_obj.first().key})
+        return Response(
+            {"qr_code": generate_qrcode(twofa_obj.first().key, user.email)},
+            status=status.HTTP_200_OK
+        )
     else:
         return Response(
             {"Error": "Failed to setup 2FA service"}, status=status.HTTP_400_BAD_REQUEST
-        )
+)
 
 
 @swagger_auto_schema(
@@ -92,9 +111,16 @@ def twofa_setup(request, username):
     },
 )
 @api_view(["GET"])
-def backup_codes_view(request, username):
-    user = check_user(username)
-    twofa_obj = check_2fa_stat(username)
+def backup_codes_view(request):
+
+    user = request.user
+    if isinstance(user, AnonymousUser):
+        return Response(
+            {"Error": "User is not authenticated"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    twofa_obj = check_2fa_stat(user.username)
     if user and twofa_obj.first():
         backup_codes = twofa_obj.first().backup_tokens
         if bool(backup_codes):
@@ -131,8 +157,13 @@ def backup_codes_view(request, username):
 )
 @api_view(["DELETE"])
 def twofa_disable(request):
-    user = check_user(request.query_params.get("user"))
-    twofa_obj = check_2fa_stat(request.query_params.get("user"))
+    user = request.user
+    if isinstance(user, AnonymousUser):
+        return Response(
+            {"Error": "User is not authenticated"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    twofa_obj = check_2fa_stat(user.username)
     if user and twofa_obj:
         twofa_obj.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -167,13 +198,22 @@ def twofa_disable(request):
 )
 @api_view(["POST"])
 def twofa_verify(request):
-    user = check_user(request.data.get("user"))
-    twofa_obj = check_2fa_stat(request.data.get("user"))
+    user = request.user
+    if isinstance(user, AnonymousUser):
+        return Response(
+            {"Error": "User is not authenticated"},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+    
+    twofa_obj = check_2fa_stat(user.username)
     if user and twofa_obj:
         hotp_verify = hotp_check(request.data.get("code"), twofa_obj)
         totp_verify = totp_check(request.data.get("code"), twofa_obj.first().key)
+        response = Response()
         if hotp_verify or totp_verify:
-            return Response({"msg": "valid"}, status=status.HTTP_202_ACCEPTED)
+            response = set_2fa_status(response, True)
         else:
-            return Response({"msg": "invalid"}, status=status.HTTP_202_ACCEPTED)
+            response = set_2fa_status(response, False)
+        return response
+
     return Response({"error": "failed to validate"}, status=status.HTTP_404_NOT_FOUND)

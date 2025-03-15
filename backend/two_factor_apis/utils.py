@@ -6,6 +6,7 @@ import pyotp
 import qrcode
 from django.db.models import Q
 from profiles.models import User
+from rest_framework import status
 
 from .models import TwoFaBase
 
@@ -101,3 +102,21 @@ def totp_check(code: str, tfa_key: str) -> bool:
         return False
     totp = pyotp.TOTP(tfa_key)
     return totp.verify(code)
+
+def set_2fa_status(response, state):
+    """
+    Set the 2FA status for the user
+    """
+    response.set_cookie(
+        key="kookia",
+        value=str(state),
+        secure=False,
+        httponly=False,
+        samesite="lax",
+    )
+    if state:
+        response.data = {"message": "valid"}
+    else:
+        response.data = {"message": "invalid"}
+    response.status_code = status.HTTP_200_OK
+    return response
