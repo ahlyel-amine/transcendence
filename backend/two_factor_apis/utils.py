@@ -107,11 +107,12 @@ def set_2fa_status(response, state):
     """
     Set the 2FA status for the user
     """
+
     response.set_cookie(
         key="kookia",
         value=str(state),
-        secure=False,
-        httponly=False,
+        secure=True,
+        httponly=True,
         samesite="lax",
     )
     if state:
