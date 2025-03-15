@@ -1,9 +1,6 @@
 from django.db import models
 from django.dispatch import Signal
 
-push_to_arena_post = Signal()
-
-
 class Rank(models.Model):
     RANK_CHOICES = [
         ("Unranked", "Unranked"),
@@ -25,23 +22,24 @@ class Rank(models.Model):
         Overriding the save method to calculate the rank_name based on the rank
         """
         rank_names = [
+            # ("Unranked"),
             (100, "Iron"),
             (200, "Bronze"),
             (300, "Silver"),
             (400, "Gold"),
             (500, "Platinum"),
             (600, "Diamond"),
-            (float("inf"), "Transcendence"),
+            (700, "Transcendence"),
         ]
-        if self.is_eligible:
-            for rank, name in rank_names:
-                if self.rank < rank:
-                    self.rank_name = name
-                    break
-            super(Rank, self).save(*args, **kwargs)
-        else:
-            super(Rank, self).save(*args, **kwargs)
-            push_to_arena_post.send(sender=self.__class__, instance=self, created=False)
+        rank = (self.rank + 100) // 100 * 100
+        if rank > 700 :
+            rank = 700
+        print(rank)
+        for r, name in rank_names:
+            if rank == r:
+                self.rank_name = name
+                break
+        super(Rank, self).save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.rank_name
