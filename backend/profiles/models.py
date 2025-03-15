@@ -4,6 +4,7 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.utils.translation import gettext_lazy as _
 import game
+import ranking
 
 class CustomUserManager(BaseUserManager):
     """
@@ -70,8 +71,7 @@ class Profile(models.Model):
     display_name = models.CharField(max_length=50, unique=True)
     xp = models.IntegerField(default=0)
     level = models.IntegerField(default=1)
-    rank = models.CharField(max_length=50, default="Unranked", choices=RANK_CHOICES)
-    win_streak = models.IntegerField(default=0)
+    # rank = models.CharField(max_length=50, default="Unranked", choices=RANK_CHOICES)
 
     def __str__(self) -> str:
         return self.display_name
@@ -116,12 +116,14 @@ class Stats(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     wins = models.IntegerField(default=0)
     losses = models.IntegerField(default=0)
+    win_streak = models.IntegerField(default=0)
 
 def create_user_profile(sender, instance, created, **kwargs):
     if created:
         profile = Profile.objects.create(user=instance, display_name=instance.username)
         Stats.objects.create(user=instance)
         game.models.GameSettings.objects.create(player=profile)
+        ranking.models.Rank.objects.create(profile=profile)
 
 def save_user_profile(sender, instance, **kwargs):
     if hasattr(instance, 'profile'):
