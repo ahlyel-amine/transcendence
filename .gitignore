@@ -10,3 +10,4 @@
 backend/.venv
 front-end/node_modules
 front-end/.next
+cli-game/log.txt
