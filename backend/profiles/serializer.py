@@ -2,6 +2,12 @@ from django.contrib.auth.password_validation import validate_password
 from profiles.models import Friendship, Profile, User
 from rest_framework import serializers
 
+    
+class AvatarSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Profile
+        fields = ["avatar"]
+
 class LeaderboardSerializer(serializers.ModelSerializer):
     
     win_rate = serializers.SerializerMethodField(read_only=True)
@@ -29,7 +35,6 @@ class ProfileSerializer(serializers.ModelSerializer):
     level = serializers.IntegerField(read_only=True)
     rank = serializers.CharField(read_only=True)
     username = serializers.CharField(source="user.username", read_only=True)
-    avatar = serializers.URLField(source="image_url", read_only=True)
     class Meta:
         model = Profile
         fields = [

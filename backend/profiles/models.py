@@ -66,8 +66,7 @@ class Profile(models.Model):
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
-    avatar = models.ImageField(default="default.jpg", upload_to="avatars/")
-    image_url = models.URLField(max_length=350, blank=True, null=True, default='/avatars/default.jpg')
+    avatar = models.ImageField(default="avatars/default.jpg", upload_to="avatars/")
     display_name = models.CharField(max_length=50, unique=True)
     xp = models.IntegerField(default=0)
     level = models.IntegerField(default=1)

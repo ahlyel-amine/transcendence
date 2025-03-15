@@ -13,6 +13,7 @@ urlpatterns = [
     path("activate/<uidb64>/<token>/", activate_account, name="activate_account"),
     path("friends/", friendshipViews.FriendshipListView.as_view(), name="friends list"),
     path("friends/blocked/", friendshipViews.FriendshipListView.as_view(), name="blocked list"),
+    path("upload_avatar/", views.UploadAvatarView.as_view(), name="upload avatar"),
     path(
         "friends/sent/",
         friendshipViews.FriendshipListView.as_view(),

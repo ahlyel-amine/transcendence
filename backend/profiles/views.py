@@ -6,9 +6,11 @@ from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework import filters
-from .serializer import ProfileSerializer, RegisterSerializer, LeaderboardSerializer
+from rest_framework import filters, generics
+from .serializer import ProfileSerializer, RegisterSerializer, LeaderboardSerializer, AvatarSerializer
 from .signals import activation_email_sent
+from rest_framework.parsers import MultiPartParser, FormParser, FileUploadParser
+import os
 
 class LeaderboardView(ListAPIView):
 
@@ -38,7 +40,76 @@ class RegisterView(APIView):
             {"error": serializer.errors, "status_code": status.HTTP_400_BAD_REQUEST},
             status=status.HTTP_400_BAD_REQUEST,
         )
+class UploadAvatarView(generics.CreateAPIView):
+    queryset = Profile.objects.all()
+    serializer_class = AvatarSerializer
+    permission_classes = (IsAuthenticated,)
+    parser_classes = [MultiPartParser, FormParser, FileUploadParser]
 
+    @swagger_auto_schema(
+        operation_description="Upload avatar",
+        manual_parameters=[
+            openapi.Parameter(
+                name="avatar",
+                in_=openapi.IN_FORM,
+                type=openapi.TYPE_FILE,
+                required=True,
+                description="Avatar image file",
+            )
+        ],
+        responses={
+            200: openapi.Response(
+                "Success",
+                openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"message": openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+            400: openapi.Response(
+                "Bad Request",
+                openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={"error": openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+        },
+    )
+    def post(self, request, *args, **kwargs):
+        try:
+            profile = Profile.objects.get(user=request.user)
+        except Profile.DoesNotExist:
+            return Response(
+                {"error": "Profile not found", "status_code": status.HTTP_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        avatar = request.FILES.get("avatar")
+        if not avatar:
+            return Response(
+                {"error": "Avatar not found", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if avatar.size > 2 * 1024 * 1024:
+            return Response(
+                {"error": "Avatar size should be less than 2MB"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not avatar.name.endswith((".png", ".jpg", ".jpeg")):
+            return Response(
+                {"error": "Avatar should be a png, jpg or jpeg image"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if profile.avatar != "avatars/default.jpg" and profile.avatar != "":
+            if os.path.exists(profile.avatar.path):
+                os.remove(profile.avatar.path)
+
+        avatar.name = f"{request.user.username}.png"
+        profile.avatar = avatar
+        profile.save()
+        return Response(
+            {"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK
+        )
 
 class EmailActivationView(APIView):
     permission_classes = (AllowAny,)

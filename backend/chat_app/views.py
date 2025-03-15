@@ -97,7 +97,7 @@ def get_chat_partner_data(chat_partners, current_profile):
             if last_message:
                 chat_data = {
                     'username': user.user.username,
-                    'avatar': user.avatar.url if user.avatar else "/avatars/default.jpg",
+                    'avatar': user.avatar.url if user.avatar else "/media/avatars/default.jpg",
                     'last_message': {
                         'content': last_message.content,
                         'timestamp': last_message.timestamp,

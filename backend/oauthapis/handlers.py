@@ -47,10 +47,10 @@ def upload_avatar(image_url, username):
         if not extension:
             extension = ".jpg"
 
-        if not os.path.exists("/avatars"):
-            os.makedirs("/avatars")
+        if not os.path.exists("/media/avatars"):
+            os.makedirs("/media/avatars")
         image_file_name = f"{username + extension}"
-        image_path = f"/avatars/{image_file_name}"
+        image_path = f"/media/avatars/{image_file_name}"
         with open(image_path, "wb") as image:
             image.write(image_content)
         return image_file_name, image_content
