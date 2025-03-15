@@ -125,7 +125,10 @@ def create_user_profile(sender, instance, created, **kwargs):
         game.models.GameSettings.objects.create(player=profile)
 
 def save_user_profile(sender, instance, **kwargs):
-    instance.profile.save()
+    if hasattr(instance, 'profile'):
+        instance.profile.save()
+    else:
+        Profile.objects.create(user=instance, display_name=instance.username)
 
 post_save.connect(create_user_profile, sender=User)
 post_save.connect(save_user_profile, sender=User)

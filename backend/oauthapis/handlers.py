@@ -1,8 +1,9 @@
 import os
+from io import BytesIO
+import requests
 from random import choice, randint
 from string import ascii_uppercase, digits
-
-import requests
+from PIL import Image
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.base import ContentFile
 from profiles.models import User
@@ -35,6 +36,23 @@ def filter_user_info(user_info, info_map=None, email_suffix="Test"):
         "avatar": avatar,
     }
 
+def pixelate_image(image, pixel_size=10):
+
+    img = Image.open(BytesIO(image))
+
+    width, height = img.size
+    img_small = img.resize(
+        (width // pixel_size, height // pixel_size), 
+        resample=Image.NEAREST
+    )
+
+    img_pixelated = img_small.resize((width, height), Image.NEAREST)
+    output = BytesIO()
+    img_pixelated.save(output, format='JPEG')
+    pixelated_content = output.getvalue()
+    return pixelated_content
+    
+
 
 def upload_avatar(image_url, username):
     """
@@ -53,6 +71,8 @@ def upload_avatar(image_url, username):
         image_path = f"/avatars/{image_file_name}"
         with open(image_path, "wb") as image:
             image.write(image_content)
+        image_content = pixelate_image(image_content)
+        
         return image_file_name, image_content
     return None
 
@@ -61,6 +81,7 @@ def fetch_user_info(sender, **kwargs):
     """
     Signal handler to fetch user info from the resource server then create a user model
     """
+
     access_token = kwargs.get("access_token")
     resource_url = kwargs.get("resource_url")
     if access_token and resource_url:
