@@ -52,7 +52,7 @@ mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     pass
 
-def draw_game(data):
+def draw_game(game_state):
     with term.hidden_cursor():
         # full_screen()
         print(term.clear)
@@ -61,10 +61,16 @@ def draw_game(data):
             print(term.center(''))
         print(' +' + '-' * (table_2d_width - 2) + '+')
 
-        ball_x = (table_3d_width + data['ball_position']['x']) * mult_3d_to_2d_x
-        ball_z = (table_3d_height + data['ball_position']['z']) * mult_3d_to_2d_z
+        player1_pos = (table_3d_height + game_state['paddles']['player1']['z']) * mult_3d_to_2d_z
+        player2_pos = (table_3d_height + game_state['paddles']['player2']['z']) * mult_3d_to_2d_z
 
-        print(term.move_xy(int(ball_x), int(ball_z)) + term.bold('o'))
+        print(term.move_xy(0, 1 + int(player1_pos)) + term.bold('█'))
+        print(term.move_xy(table_2d_width - 1, 1 + int(player2_pos)) + term.bold('█'))
+
+        ball_x = (table_3d_width + game_state['ball_position']['x']) * mult_3d_to_2d_x
+        ball_z = (table_3d_height + game_state['ball_position']['z']) * mult_3d_to_2d_z
+
+        print(term.move_xy(int(ball_x), 1 + int(ball_z)) + term.bold('o'))
     pass
 
 def draw_timer(timer):
@@ -93,7 +99,6 @@ async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
             if msg.type == aiohttp.WSMsgType.TEXT:
                 data = msg.json()
                 handle_data(data)
-                # print(term.move_y(term.height // 2) + term.center(data))
             elif msg.type == aiohttp.WSMsgType.CLOSED:
                 print("WebSocket closed")
                 break

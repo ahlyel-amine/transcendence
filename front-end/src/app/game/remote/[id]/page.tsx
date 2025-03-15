@@ -551,7 +551,7 @@ function RemoteGame({}: Props) {
   }, []);
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (!socketRef.current)
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN)
       return;
     
     if (e.key === "ArrowLeft") {
@@ -564,7 +564,7 @@ function RemoteGame({}: Props) {
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
-    if (!socketRef.current)
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN)
       return;
 
     if (e.key === "ArrowLeft" && playerAxis === -1) {

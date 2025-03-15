@@ -65,6 +65,7 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         
         await self.accept()
 
+        print("connected_ids", connected_ids)
         if self.user_id in connected_ids:
             await self.send(json.dumps({"status": "error", "message": "User is already connected"}))
             return await self.close()

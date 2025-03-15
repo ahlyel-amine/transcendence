@@ -24,6 +24,7 @@ def set_tournament_finished(final_bracket: Bracket, tournament: Tournament):
     tournament.winner = final_bracket.winner
     tournament.end_time = datetime.now()
     tournament.is_finished = True
+    final_bracket.winner.xp += 120 # TODO: Change this to a constant
     tournament.save()
 
 @database_sync_to_async
@@ -185,7 +186,6 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
 
         print("[TOURNAMENT] user trying to connect = ", self.user_id)
 
-
         self.tourn_id = self.scope["url_route"]["kwargs"]["tourn_id"]
         if not self.user_id or not self.tourn_id:
             print("[CLOSING] User_id and tourn_id are required")
@@ -243,7 +243,6 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
                     bracket_group_name,
                     self.channel_name
                 )
-
                 # if both are ready
                 if readyBracket.player_1_ready and readyBracket.player_2_ready:
                     readyBracket.state = "Playing"

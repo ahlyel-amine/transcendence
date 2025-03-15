@@ -50,7 +50,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             stat_p2 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_2_id)
             await self.score_update({"scores": {"player1": stat_p1.points_scored, "player2": stat_p2.points_scored}})
             await self.send(json.dumps({"status": "error", "message": "Game already finished"}))
-            # TODO: Maybe show the game result
             await self.close()
             return
 
@@ -231,6 +230,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             winner = game.winner
             # +50 xp
             winner.xp += 50
+            # winner.rank
             winner.save()
             # TODO: add elo up
             # winner.elo += 50
@@ -298,6 +298,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             {
                 'type': 'score_update',
                 'scores': self.game.scores,
+                'users': [self.game.player1_id, self.game.player2_id]
             }
         )
     

@@ -1,6 +1,7 @@
 from random import uniform
 import asyncio
 from typing import TYPE_CHECKING
+from .models import Game
 if TYPE_CHECKING:
     from .GameConsumer import GameConsumer
 

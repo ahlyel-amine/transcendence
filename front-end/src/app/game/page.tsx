@@ -1,6 +1,6 @@
 "use client"
-import { useRouter, useSearchParams } from 'next/navigation'
-import React, { Suspense, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import React, { useEffect, useState } from 'react'
 
 type Props = {}
 
@@ -39,6 +39,12 @@ function ChooseGameType() {
       setClicked(false);
       console.log("Disconnected from websocket");
     }
+    
+    socket.onerror = () => {
+      setStatus("none");
+      setClicked(false);
+      console.log("Error connecting to websocket");
+    }
 
     return () => {
       if (socket)
@@ -48,11 +54,8 @@ function ChooseGameType() {
 
   const joinQueue = (gameMode: GameMode) => {
     setClicked(true)
-    setSocket((socket) => {
-      if (socket)
-        socket.close();
-      return new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode)
-    });
+    console.log("Joining queue for " + gameMode);
+    setSocket(new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode));
   }
 
   function QueueButton({gameMode}: {gameMode: GameMode}) {
@@ -77,9 +80,7 @@ function ChooseGameType() {
 function GameLobby({}: Props) {
 
   return (
-    <Suspense>
-      <ChooseGameType/>
-    </Suspense>
+    <ChooseGameType/>
   )
 }
 
