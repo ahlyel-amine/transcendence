@@ -15,7 +15,7 @@ class Rank(models.Model):
         ("Diamond", "Diamond"),
         ("Transcendence", "Transcendence"),
     ]
-
+    profile = models.OneToOneField("profiles.Profile", on_delete=models.CASCADE)
     rank = models.DecimalField(decimal_places=2, max_digits=6, default=100)
     rank_name = models.CharField(choices=RANK_CHOICES, max_length=15, default="Unranked")
     is_eligible = models.BooleanField(default=False)
@@ -31,7 +31,7 @@ class Rank(models.Model):
             (400, "Gold"),
             (500, "Platinum"),
             (600, "Diamond"),
-            (float("inf"), "Transcendence"),  # For ranks 600 and above
+            (float("inf"), "Transcendence"),
         ]
         if self.is_eligible:
             for rank, name in rank_names:

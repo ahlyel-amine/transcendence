@@ -35,6 +35,8 @@ class ProfileSerializer(serializers.ModelSerializer):
     level = serializers.IntegerField(read_only=True)
     rank = serializers.CharField(read_only=True)
     username = serializers.CharField(source="user.username", read_only=True)
+    win_streak = serializers.IntegerField(source="user.stats.win_streak", read_only=True)
+
     class Meta:
         model = Profile
         fields = [

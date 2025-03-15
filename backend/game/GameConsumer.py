@@ -177,7 +177,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             game = Game.objects.get(id=self.game_id)
         except Game.DoesNotExist:
             print("Game not found")
-        return
+            return
         if self.game.scores['player1'] > self.game.scores['player2']:
             game.winner_id = self.game.player1_id
             game.loser_id = self.game.player2_id
@@ -188,11 +188,12 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         # Update the game in db
         game.is_finished = True
         game.end_time = datetime.now()
-        game.save()
 
         # Set the Game stat
         GameStat.objects.create(game_id=self.game_id, player_id=self.game.player1_id, points_scored=self.game.scores['player1'], role="Attacker")
         GameStat.objects.create(game_id=self.game_id, player_id=self.game.player2_id, points_scored=self.game.scores['player2'], role="Defender")
+
+        game.save()
 
         self.handle_game_result(game)
 
