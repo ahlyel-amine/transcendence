@@ -12,14 +12,6 @@ import { use, useEffect } from 'react';
  **/
 const twoFactorAuthStatusAtom = atom<boolean>(false);
 
-/**
- * This atom is used to track whether a 2FA code has been successfully verified.
- * It is initialized with a value of false and will be set to true when a code is successfully verified.
- * The middleware can use this to control redirections.
- * 
- * @returns {boolean} Whether a valid 2FA code has been provided in the current session.
- **/
-const twoFactorAuthVerifiedAtom = atomWithStorage('darkMode', false)
 
 /** 
  * This hook is used to handle user 2FA.
@@ -35,9 +27,7 @@ const twoFactorAuthVerifiedAtom = atomWithStorage('darkMode', false)
 
 export function use2FA() {
   const [twoFactorAuthStatus, setTwoFactorAuthStatus] = useAtom(twoFactorAuthStatusAtom);
-  const [twoFactorAuthVerified, setTwoFactorAuthVerified] = useAtom(twoFactorAuthVerifiedAtom);
 
-  const userName = useProfile().userProfile?.username;
   /**
    * This function is used to check the 2FA status of the user.
    *   * 
@@ -45,7 +35,7 @@ export function use2FA() {
    * **/
   const check2FAStatus = async () => {
     try {
-      const response = await apiGet('twoFactorAuth', 'check2faStatus', userName);
+      const response = await apiGet('twoFactorAuth', 'check2faStatus');
       setTwoFactorAuthStatus(response["2FA stat"]);
       return response["2FA stat"];
     } catch (error) {
@@ -55,9 +45,9 @@ export function use2FA() {
   };
 
   useEffect(() => {
-     check2FAStatus();
-  }, [userName]);
-
+    check2FAStatus();
+  }
+  , []);
   /**
    * This function is used to generate a 2FA backup code.
    *   * 
@@ -65,7 +55,7 @@ export function use2FA() {
    * **/
   const generate2FABackupCode = async () => {
     try {
-      return await apiGet('twoFactorAuth', 'generate2faBackupCode', userName);
+      return await apiGet('twoFactorAuth', 'generate2faBackupCode');
     } catch (error) {
       console.error('Generate 2FA backup code error:', error);
       return null;
@@ -81,7 +71,7 @@ export function use2FA() {
    * **/
   const disable2FA = async () => {
     try {
-     const response =  await apiDelete('twoFactorAuth', 'disable2fa', userName);
+     const response =  await apiDelete('twoFactorAuth', 'disable2fa');
      console.log(" zarbo3 ", response);
      if (response.status === 204) setTwoFactorAuthStatus(false);
       return { success: true };
@@ -99,7 +89,7 @@ export function use2FA() {
    * **/
   const generate2FAQRCode = async () => {
     try {
-      return await apiGet('twoFactorAuth', 'generate2faQrCode', userName).then((response) => response.qr_code);
+      return await apiGet('twoFactorAuth', 'generate2faQrCode').then((response) => response.qr_code);
     } catch (error) {
       console.error('Generate 2FA QR code error:', error);
       return null;
@@ -111,15 +101,15 @@ export function use2FA() {
    * This function is used to verify the 2FA code.
    *
    * @param {string} code The 2FA code.
+   * @param {string} userName The username of the user.
    *  
    * @returns {Object} An object containing the success status and an error message if the verification fails.
    * **/
-  const verify2FACode = async (code: string) => {
+  const verify2FACode = async (code: string,userName :string ) => {
     try {
       const response = await apiPost('twoFactorAuth', 'verify2faCode', { code, user: userName });
       
-      if (response.msg === "valid") {
-        setTwoFactorAuthVerified(true);
+      if (response.message === "valid") {
         return { success: true };
       } else {
         return { success: false, error: 'Invalid verification code' };
@@ -130,22 +120,13 @@ export function use2FA() {
     }
   };
 
-  /**
-   * This function resets the 2FA verification status.
-   * Useful for logging out or when requiring re-verification.
-   */
-  const resetTwoFactorAuthVerified = () => {
-    setTwoFactorAuthVerified(false);
-  };
 
   return {
     twoFactorAuthStatus,
-    twoFactorAuthVerified,
     check2FAStatus,
     generate2FABackupCode,
     disable2FA,
     generate2FAQRCode,
     verify2FACode,
-    resetTwoFactorAuthVerified,
   };
 }

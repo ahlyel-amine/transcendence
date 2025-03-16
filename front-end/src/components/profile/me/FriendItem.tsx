@@ -13,7 +13,7 @@ export function FriendItem({ avatar, name, status }: FriendItemProps) {
       case "online":
         return "text-[#73b06f]"
       case "in_game":
-        return "text-[#f26434]"
+        return "text-orange "
       default:
         return "text-white/60"
     }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useChat } from "@/store/chatStore";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollableContents } from "../shared/ScrolContents";
 import { ChatIcon } from "../icons/Icons";
@@ -14,19 +13,46 @@ interface ChatRoomProps {
 export const ChatRoom = ({ contact, currentUserId }: ChatRoomProps) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { chatMessages, sendChatMessage } = useChat();
+  // const { chatMessages, sendChatMessage } = useChat();
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMessage.trim()) return;
+  // const handleSendMessage = (e: React.FormEvent) => {
+  //   e.preventDefault();
+  //   if (!newMessage.trim()) return;
 
-    sendChatMessage(newMessage);
-    setNewMessage("");
-  };
+  //   sendChatMessage(newMessage);
+  //   setNewMessage("");
+  // };
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages]);
+  // useEffect(() => {
+  //   messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  // }, [chatMessages]);
+
+  const chatMessages = [
+    {
+      id: 1,
+      senderId: 1,
+      text: "Hello",
+      timestamp: new Date().toISOString(),
+    },
+    {
+      id: 2,
+      senderId: 2,
+      text: "Hi",
+      timestamp: new Date().toISOString(),
+    },
+    { 
+      id: 3, 
+      senderId: 1, 
+      text: "How are you?", 
+      timestamp: new Date().toISOString() 
+    },
+    { 
+      id: 4, 
+      senderId: 2, 
+      text: "I'm good, thanks", 
+      timestamp: new Date().toISOString() 
+    }
+  ];
 
   return (
     <div className="flex flex-col h-full">
@@ -70,7 +96,7 @@ export const ChatRoom = ({ contact, currentUserId }: ChatRoomProps) => {
           className="flex-1 h-12 bg-[#3d3048] border border-[#58406b] px-4   text-sm text-white placeholder:text-white/60 focus:outline-none"
         />
         <button
-          onClick={handleSendMessage}
+          // onClick={handleSendMessage}
           className="px-6 bg-green  text-white   text-sm hover:opacity-90 transition-opacity flex items-center gap-2"
         >
           SEND

@@ -1,23 +1,29 @@
-import React from "react"
-import Match, { Rank } from "@/types/Match"
-import RankIcon from "../icons/RankIcon"
-import { Card } from "../shared/Card"
-import MatchHistory from "./matchHistory"
-
+import React from "react";
+import Match, { Rank } from "@/types/Match";
+import RankIcon from "../icons/RankIcon";
+import { Card } from "../shared/Card";
+import MatchHistory from "./matchHistory";
 
 interface StatsSectionProps {
-  winStreaks: number
-  matchesPlayed: number
-  globalRank: number
-  matches: Match[]
+  winStreaks: number;
+  matchesPlayed: number;
+  globalRank: number;
+  matches: Match[];
   rank?: Rank;
 }
 
-export default function StatsSection({ winStreaks, matchesPlayed, globalRank, matches ,rank}: StatsSectionProps) {
- 
-
+export default function StatsSection({
+  winStreaks,
+  matchesPlayed,
+  globalRank,
+  matches,
+  rank,
+}: StatsSectionProps) {
   return (
-    <Card top={true} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_1fr] gap-4 p-4 sm:p-6 bg-wine ">
+    <Card
+      top={true}
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_1fr] gap-4 p-4 sm:p-6 bg-wine "
+    >
       {/* Win Streaks */}
       <Card className="flex flex-col items-center justify-center p-4 sm:p-6 bg-wisteria ">
         <div className="  text-4xl sm:text-6xl text-white mb-2 relative">
@@ -30,16 +36,24 @@ export default function StatsSection({ winStreaks, matchesPlayed, globalRank, ma
       </Card>
 
       {/* Stats Column */}
-      <div className="flex flex-col gap-4 justify-center">
+      <div className="flex flex-col gap-4 justify-between">
         {/* Matches Played */}
-        <Card className="flex flex-col items-center justify-center p-3 sm:p-4 bg-wisteria ">
-          <div className="  text-xl sm:text-2xl text-white mb-1">{matchesPlayed}</div>
-          <div className="  text-[10px] sm:text-xs text-green text-center">Matches Played</div>
+        <Card className="flex flex-col h-full items-center justify-center p-3 sm:p-4 bg-wisteria ">
+          <div className="  text-xl sm:text-2xl text-white mb-1">
+            {matchesPlayed}
+          </div>
+          <div className="  text-[10px] sm:text-xs text-green text-center">
+            Matches Played
+          </div>
         </Card>
         {/* Global Rank */}
-        <Card className="flex flex-col items-center justify-center p-3 sm:p-4 bg-wisteria ">
-          <div className="  text-xl sm:text-2xl text-white mb-1">{globalRank}</div>
-          <div className="  text-[10px] sm:text-xs text-green text-center">Global Rank</div>
+        <Card className="flex flex-col h-full items-center justify-center p-3 sm:p-4 bg-wisteria ">
+          <div className="  text-xl sm:text-2xl text-white mb-1">
+            {globalRank}
+          </div>
+          <div className="  text-[10px] sm:text-xs text-green text-center">
+            Global Rank
+          </div>
         </Card>
       </div>
 
@@ -53,5 +67,5 @@ export default function StatsSection({ winStreaks, matchesPlayed, globalRank, ma
         <div className="  text-xs sm:text-sm ">{rank?.toLocaleLowerCase()}</div>
       </Card>
     </Card>
-  )
+  );
 }

@@ -92,3 +92,32 @@ export const apiDelete = async <T extends ApiUrlCategory>(category: T, urlKey: A
   });
   return response;
 };
+
+export const apiPatch = async <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, data = {}, id?: string, params: ApiUrlParams<T> = {}) => {
+ const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const url = urlFunction(id, ...Object.values(params));
+  const response = await fetch(url, {
+    method: 'PATCH',
+    headers: defaultHeaders,
+    credentials: 'include',
+    body: JSON.stringify(data),
+    ...params,
+  });
+  return response.json();
+}
+
+/** 
+ * Makes a WebSocket connection to the specified API endpoint.
+ * @param category - The category of the API endpoint.
+ * @param urlKey - The specific endpoint within the category.
+ * @param id - Optional identifier for the endpoint.
+ * @param params - Additional parameters for the request.
+ * @returns The WebSocket connection.
+ * **/
+
+export const apiWebSocket = <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, id?: string, params: ApiUrlParams<T> = {}) => {
+  const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const url = urlFunction(id, ...Object.values(params));
+  console.log("url websocket",url);
+  return new WebSocket(url);
+};

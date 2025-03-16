@@ -3,87 +3,86 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { Card } from "@/components/shared/Card";
 import SaveButton from "../shared/SaveButton";
+import { use2FA } from "@/store/twoFactorAuthStore";
 import QRCodeDisplay from "../shared/QRCodeDisplay";
 import BackupCodesDisplay from "../shared/BackupCodesDisplay";
-import { use2FA } from "@/store/twoFactorAuthStore";
-import { set } from "zod";
-import LoadingFlag from "@/components/LoadingFlag";
 
 export function TwoFactorSetup() {
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [showQRCode, setShowQRCode] = useState(false);
-  const [loading, setLoading] = useState(false); // New loading state
+  const [loading, setLoading] = useState(false);
+  const [showbackup, setshowbackup] = useState(false);
 
   const {
     twoFactorAuthStatus,
-    twoFactorAuthVerified,
+    // twoFactorAuthVerified,
     check2FAStatus,
     generate2FAQRCode,
-    verify2FACode,
     generate2FABackupCode,
     disable2FA,
-    resetTwoFactorAuthVerified,
   } = use2FA();
 
   // Check 2FA status on component mount
   useEffect(() => {
     const checkStatus = async () => {
-      setLoading(true); // Start loading
+      setLoading(true);
       await check2FAStatus();
-      setLoading(false); // End loading
+      setLoading(false);
     };
     if (!showQRCode) checkStatus();
   }, []);
 
   const handleActivate2FA = async () => {
     try {
-      setLoading(true); // Start loading
+      setLoading(true);
       const qrCodeData = await generate2FAQRCode();
       setQrCode(qrCodeData);
       setShowQRCode(true);
     } catch (error) {
       console.error("Failed to fetch QR code:", error);
     } finally {
-      setLoading(false); // End loading
+      setLoading(false);
     }
   };
 
-  const handleVerify2FA = async (code: string) => {
-    setLoading(true); // Start loading
-    const verificationResult = await verify2FACode(code);
-    if (verificationResult.success) {
+  const handleGetBackupCodes = async () => {
+    try {
+      setLoading(true);
       const backupCodesResponse = await generate2FABackupCode();
       setBackupCodes(Object.values(backupCodesResponse.backup_codes));
+      setshowbackup(true);
+    } catch (error) {
+      console.error("Failed to get backup codes:", error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false); // End loading
-    return verificationResult;
   };
 
   const handleDisable2FA = async () => {
     try {
-      setLoading(true); // Start loading
+      setLoading(true);
       await disable2FA();
       setBackupCodes([]);
       setShowQRCode(false);
-      resetTwoFactorAuthVerified();
     } catch (error) {
       console.error("Failed to disable 2FA:", error);
     } finally {
-      setLoading(false); // End loading
+      setLoading(false);
     }
   };
 
   const ondone = () => {
-    setLoading(true); // Start loading
+    setLoading(true);
     check2FAStatus().then(() => {
       setQrCode(null);
       setBackupCodes([]);
       setShowQRCode(false);
-      resetTwoFactorAuthVerified();
-      setLoading(false); // End loading
+      setshowbackup(false);
+      setLoading(false);
     });
   };
+
 
   return (
     <Card className="w-full space-y-4 flex flex-col h-[68vh] items-center justify-center gap-8 bg-zinc-500 bg-opacity-10 border-black border-opacity-20 shadow-[0px_4px_0px_rgba(255,255,255,0.2)]">
@@ -111,14 +110,14 @@ export function TwoFactorSetup() {
                   </div>
                 </div>
               ) : (
-                twoFactorAuthVerified ? (
+                showbackup ? (
                   <BackupCodesDisplay
                     backupCodes={backupCodes}
                     onDone={ondone}
                   />
                 ) : (
                   <Suspense fallback={<p>Loading...</p>}>
-                    <QRCodeDisplay qrCode={qrCode} onVerify={handleVerify2FA} />
+                    <QRCodeDisplay qrCode={qrCode} onDone={()=>handleGetBackupCodes()} />
                   </Suspense>
                 )
               )}

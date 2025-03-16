@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react"
 import Image from "next/image"
-import { CupIcon } from "@/components/icons/Icons"
 import { Card } from "@/components/shared/Card"
+import { UploadIcon } from "@/components/icons/Icons"
 
 export interface AvatarEditorProps {
   avatar: File | null
@@ -72,7 +72,7 @@ export const AvatarEditor: React.FC<AvatarEditorProps> = ({
           />
         )}
         <button type="button" onClick={handleIconClick} className="absolute bottom-0 left-0 m-2 text-slate-200">
-          <CupIcon height={80} width={80} color="wine" />
+          <UploadIcon height={80} width={80} color="wine" />
         </button>
       </div>
       <input

@@ -18,7 +18,7 @@ export default function AuthLayout({
   const { isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
-    redirect("/dashboard/profiles/me");
+    redirect("/pimpon/profiles/me");
   }
   
   return (
@@ -37,7 +37,7 @@ export default function AuthLayout({
         </div>
         {children}
         {/* OAuth buttons */}
-        {(title !="2FA") ? (
+        {(title !== "2FA" && title !== "RESET-PASSWORD") ? (
           <OAuthForm />) : (null
         )}
       </div>

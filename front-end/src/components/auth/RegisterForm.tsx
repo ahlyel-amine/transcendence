@@ -23,18 +23,18 @@ export default function RegisterForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-
+  
     // Reset errors
     setUsernameError("");
     setEmailError("");
     setPasswordError("");
     setPassword2Error("");
-
+  
     try {
       const result = await register(username, email, password, password2);
-
+      console.log("results in:", result);
       if (result?.success) {
-        showSuccessToast(result.error);
+        showSuccessToast(result.message);
         redirect("/login");
       } else if (result?.errors) {
         result.errors.forEach((error: any) => {
@@ -56,7 +56,15 @@ export default function RegisterForm() {
           }
         });
       } else if (result?.error) {
-        showErrorToast(result.error);
+        Object.entries(result.error).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              showErrorToast(`${field}: ${message}`);
+            });
+          } else {
+            showErrorToast(`${field}: ${messages}`);
+          }
+        });
       }
     } catch (error) {
       showErrorToast("An unexpected error occurred");
@@ -105,7 +113,7 @@ export default function RegisterForm() {
         type="submit"
         disabled={isSubmitting}
       />
-      <Link href="/login" className="flex justify-center items-center justify-center text-sm text-orange hover:underline">
+      <Link href="/login" className="flex items-center justify-center text-sm text-orange hover:underline">
         Already have an account? Login
       </Link>
     </form>
