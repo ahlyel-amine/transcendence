@@ -1,7 +1,7 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.utils.translation import gettext_lazy as _
 import game
 import ranking
@@ -131,5 +131,9 @@ def save_user_profile(sender, instance, **kwargs):
     else:
         Profile.objects.create(user=instance, display_name=instance.username)
 
+def delete_user_profile(sender, instance, **kwargs):
+    if instance.user:
+        instance.user.delete()
+
 post_save.connect(create_user_profile, sender=User)
-post_save.connect(save_user_profile, sender=User)
+post_delete.connect(delete_user_profile, sender=Profile)
