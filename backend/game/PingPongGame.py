@@ -23,12 +23,14 @@ async def set_timeout(delay, func, *args):
         await func()
 
 class PingPongGame:
-    def __init__(self, player1_id, player2_id, game_consumer: 'GameConsumer'):
+    def __init__(self, player1_id, player2_id, player_names, game_consumer: 'GameConsumer'):
         self.game_consumer = game_consumer
         self.scores = {'player1': 0, 'player2': 0}
         self.game_state = 'waiting'  # waiting, playing, game_over
         self.player1_id = player1_id
         self.player2_id = player2_id
+        self.player1_name = player_names[0]
+        self.player2_name = player_names[1]
         self.id_to_player = {player1_id: 'player1', player2_id: 'player2'}
         self.player_state = {'player1': False, 'player2': False}
 

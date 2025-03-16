@@ -19,7 +19,16 @@ mult_3d_to_2d_x = table_2d_width / (2 * table_3d_width)
 mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 
 game_over_data = None
-current_score = [0, 0]
+current_score = {
+    'scores': {
+        'player1': 0,
+        'player2': 0
+    },
+    'player_names': {
+        'player1': 'Player 1',
+        'player2': 'Player 2',
+    }
+}
 timer = -1
 youare = None
 
@@ -73,10 +82,29 @@ def print_timer():
         s = str(timer)
     print(term.move_xy(0, 2 + table_2d_height // 3) + term.center(s, table_2d_width + 1))
 
+# type ScoreUpdateData = {
+#   scores: {
+#     player1: number,
+#     player2: number
+#   },
+#   player_names: {
+#     player1: string,
+#     player2: string
+#   }
+# }
+
+def draw_score():
+    global current_score
+    if current_score is None:
+        print()
+        return
+    s = f"{current_score["player_names"]["player1"]} | {current_score["scores"]["player1"]} | {current_score["scores"]["player2"]} | {current_score["player_names"]["player2"]}"
+    print(term.center(s, table_2d_width + 1))
+
 def on_draw_game(game_state):
     with term.hidden_cursor():
         print(term.clear)
-        print(term.center(f"{current_score[0]} | {current_score[1]}", table_2d_width + 1))
+        draw_score()
         print(' +' + '-' * (table_2d_width - 2) + '+')
         offset_y = 2
         offset_x = 1
@@ -116,9 +144,9 @@ def on_game_over(_game_over_data):
     global game_over_data
     game_over_data = _game_over_data
 
-def on_update_score(score):
+def on_update_score(score_data):
     global current_score
-    current_score = [score['player1'], score['player2']]
+    current_score = score_data
 
 def on_whoami(data):
     global youare
@@ -131,7 +159,7 @@ def handle_data(data):
     if (data['type'] == 'game_update'):
         on_draw_game(data['game_state'])
     elif (data['type'] == 'score_update'):
-        on_update_score(data['scores'])
+        on_update_score(data)
     elif (data['type'] == 'timer_update'):
         on_update_timer(data['timer'])
     elif (data['type'] == 'game_over'):
@@ -193,9 +221,25 @@ async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
                 set_running(False)
                 break
 
+def reset_data():
+    global game_over_data, current_score, timer, youare
+    game_over_data = None
+    current_score = {
+        'scores': {
+            'player1': 0,
+            'player2': 0
+        },
+        'player_names': {
+            'player1': 'Player 1',
+            'player2': 'Player 2'
+        }
+    }
+    timer = -1
+    youare = None
+
 def draw_play_again():
     buttons = ["Play Again", "Exit"]
-    selected_index = 0
+    reset_data()
 
     """Draws the play again screen."""
     while True:
