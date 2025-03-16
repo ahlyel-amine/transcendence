@@ -242,30 +242,40 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
         Friendship.objects.create(
             creator=request.user, friend=friend, status="PENDING"
         )
-        # friendship.save()
         return Response(
             {"message": "Friend request sent successfully", "status_code": status.HTTP_200_OK},
             status=status.HTTP_200_OK,
         )
 
-    def delete(self, request, pk):
+    def delete(self, request, username):
         """
         Reject friend request  / Delete friend request / delete friend
         """
         try:
-            friendship = Friendship.objects.get(id=pk)
+            friend = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            friendship = Friendship.objects.get(
+                Q(creator=request.user, friend=friend)
+                |
+                Q(creator=friend, friend=request.user)
+            )
+
         except Friendship.DoesNotExist:
             return Response(
                 {"error": "Friendship not found", "status_code": status.HTTP_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
-
-        if friendship.creator == request.user or friendship.friend == request.user:
-            friendship.delete()
-            return Response(
-                {
-                    "message": "Friend request deleted successfully",
-                    "status_code": status.HTTP_200_OK,
-                },
-                status=status.HTTP_200_OK,
-            )
+        friendship.delete()
+        return Response(
+            {
+                "message": "Friend request deleted successfully",
+                "status_code": status.HTTP_200_OK,
+            },
+            status=status.HTTP_200_OK,
+        )

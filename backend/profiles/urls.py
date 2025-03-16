@@ -25,7 +25,7 @@ urlpatterns = [
         name="friend requests recieved list",
     ),
     path(
-        "friends/<int:pk>/",
+        "friends/<str:username>/",
         friendshipViews.FriendshipView.as_view(),
         name="send friend request / delete friend request",
     ),
