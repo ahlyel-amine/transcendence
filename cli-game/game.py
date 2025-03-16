@@ -58,12 +58,22 @@ mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     pass
 
-score = [0, 0]
+current_score = [0, 0]
+timer = -1
+youare = None
+
+def print_timer():
+    s = ""
+    if timer == 0:
+        s = "Go!"
+    else:
+        s = str(timer)
+    print(term.move_xy(0, 2 + table_2d_height // 3) + term.center(s, table_2d_width + 1))
 
 def draw_game(game_state):
     with term.hidden_cursor():
         print(term.clear)
-        print(term.center(f"{score[0]} | {score[1]}", table_2d_width + 1))
+        print(term.center(f"{current_score[0]} | {current_score[1]}", table_2d_width + 1))
         print(' +' + '-' * (table_2d_width - 2) + '+')
         offset_y = 2
         offset_x = 1
@@ -74,8 +84,18 @@ def draw_game(game_state):
         player1_pos = (table_3d_height + game_state['paddles']['player1']['z']) * mult_3d_to_2d_z
         player2_pos = (table_3d_height + game_state['paddles']['player2']['z']) * mult_3d_to_2d_z
 
-        print(term.move_xy(offset_x, offset_y + int(player1_pos)) + term.orange(term.bold('█')))
-        print(term.move_xy(offset_x + table_2d_width - 1, offset_y + int(player2_pos)) + term.bold('█'))
+        if youare == 'player1':
+            print(term.move_xy(offset_x, offset_y + int(player1_pos)) + term.orange(term.bold('█')))
+        else:
+            print(term.move_xy(offset_x, offset_y + int(player1_pos)) + term.bold('█'))
+
+        if youare == 'player2':
+            print(term.move_xy(offset_x + table_2d_width - 1, offset_y + int(player2_pos)) + term.orange(term.bold('█')))
+        else:
+            print(term.move_xy(offset_x + table_2d_width - 1, offset_y + int(player2_pos)) + term.bold('█'))
+
+        if timer >= 0:
+            print_timer()
 
         ball_x = (table_3d_width + game_state['ball_position']['x']) * mult_3d_to_2d_x
         ball_z = (table_3d_height + game_state['ball_position']['z']) * mult_3d_to_2d_z
@@ -85,14 +105,21 @@ def draw_game(game_state):
         print(term.move_xy(term.width - 1, term.height - 1))
     pass
 
-def draw_timer(timer):
-    pass
+def update_timer(_timer):
+    global timer
+    timer = _timer
 
 def draw_game_over(data):
-    pass
+    print("GameOver")
+    print(data)
 
 def update_score(score):
-    pass
+    global current_score
+    current_score = [score['player1'], score['player2']]
+
+def set_whoami(data):
+    global youare
+    youare = data['youare']
 
 def handle_data(data):
     if 'type' not in data:
@@ -102,11 +129,12 @@ def handle_data(data):
         draw_game(data['game_state'])
     elif (data['type'] == 'score_update'):
         update_score(data['scores'])
-        print("Score update")
     elif (data['type'] == 'timer_update'):
-        draw_timer(data['timer'])
+        update_timer(data['timer'])
     elif (data['type'] == 'game_over'):
         draw_game_over(data)
+    elif (data['type'] == 'whoami'):
+        set_whoami(data)
     
 
 async def handle_input(ws: aiohttp.ClientWebSocketResponse):
