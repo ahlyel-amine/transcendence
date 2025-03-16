@@ -17,6 +17,12 @@ table_2d_width = 42
 table_2d_height = int((table_2d_width * (table_3d_height / table_3d_width)) // 2)
 mult_3d_to_2d_x = table_2d_width / (2 * table_3d_width)
 mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
+
+game_over_data = None
+current_score = [0, 0]
+timer = -1
+youare = None
+
 # score = []
 
     #   const response = JSON.parse(msg.data);
@@ -58,9 +64,6 @@ mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     pass
 
-current_score = [0, 0]
-timer = -1
-youare = None
 
 def print_timer():
     s = ""
@@ -70,7 +73,7 @@ def print_timer():
         s = str(timer)
     print(term.move_xy(0, 2 + table_2d_height // 3) + term.center(s, table_2d_width + 1))
 
-def draw_game(game_state):
+def on_draw_game(game_state):
     with term.hidden_cursor():
         print(term.clear)
         print(term.center(f"{current_score[0]} | {current_score[1]}", table_2d_width + 1))
@@ -103,21 +106,21 @@ def draw_game(game_state):
         if (ball_x >= 0 and ball_x < table_2d_width - 1):
             print(term.move_xy(offset_x + int(ball_x), offset_y + int(ball_z)) + term.bold('o' if (ball_z - math.floor(ball_z)) > 0.5 else 'O'))
         print(term.move_xy(term.width - 1, term.height - 1))
-    pass
 
-def update_timer(_timer):
+def on_update_timer(_timer):
     global timer
     timer = _timer
 
-def draw_game_over(data):
-    print("GameOver")
-    print(data)
+def on_game_over(_game_over_data):
+    set_running(False)
+    global game_over_data
+    game_over_data = _game_over_data
 
-def update_score(score):
+def on_update_score(score):
     global current_score
     current_score = [score['player1'], score['player2']]
 
-def set_whoami(data):
+def on_whoami(data):
     global youare
     youare = data['youare']
 
@@ -126,15 +129,15 @@ def handle_data(data):
         return
 
     if (data['type'] == 'game_update'):
-        draw_game(data['game_state'])
+        on_draw_game(data['game_state'])
     elif (data['type'] == 'score_update'):
-        update_score(data['scores'])
+        on_update_score(data['scores'])
     elif (data['type'] == 'timer_update'):
-        update_timer(data['timer'])
+        on_update_timer(data['timer'])
     elif (data['type'] == 'game_over'):
-        draw_game_over(data)
+        on_game_over(data)
     elif (data['type'] == 'whoami'):
-        set_whoami(data)
+        on_whoami(data)
     
 
 async def handle_input(ws: aiohttp.ClientWebSocketResponse):
@@ -171,8 +174,6 @@ def between_callback(args):
     loop.run_until_complete(callback(args))
     loop.close()
 
-# _thread = threading.Thread(target=between_callback, args=("some text"))
-
 async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
     game_url = '/ws' + game_url.replace("/remote", "")
     async with session.ws_connect(ws_url(game_url)) as ws:
@@ -192,5 +193,43 @@ async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
                 set_running(False)
                 break
 
+def draw_play_again():
+    buttons = ["Play Again", "Exit"]
+    selected_index = 0
+
+    """Draws the play again screen."""
+    while True:
+        with term.fullscreen(), term.cbreak(), term.hidden_cursor():
+            if game_over_data is not None:
+                you_won = game_over_data['you_won']
+                print(term.clear)
+                print(term.move_y(term.height // 4) + term.center("👾 Game over"))
+                print(term.move_y(term.height // 4 + 2) + term.center(f"You {'won' if you_won else 'lost'}!"))
+                if you_won:
+                    print(term.move_y(term.height // 4 + 3) + term.center(f"{'+' if you_won else '-'}{game_over_data['added_xp']} XP"))
+
+            for i, button in enumerate(buttons):
+                button_text = f"[ {button} ]"
+                if i == selected_index:
+                    button_text = term.reverse(button_text)  # Highlight selected
+                print(term.move_y(term.height // 2 + i * 2) + term.center(button_text))
+
+            key = term.inkey()
+            print("Key pressed", key.name, file=open('log.txt', 'a'))
+
+            if key.name == "KEY_UP":
+                selected_index = (selected_index - 1) % len(buttons)  # Wrap around
+            elif key.name == "KEY_DOWN":
+                selected_index = (selected_index + 1) % len(buttons)  # Wrap around
+            elif key.name == "KEY_ENTER":
+                if selected_index == 0:
+                    return True
+                else:
+                    return False
+
 async def game_screen(game_url: str, session: aiohttp.ClientSession):
+    global game_over_data
+    game_over_data = None
+    print(term.clear)
     await connect_to_game(game_url, session)
+    return draw_play_again()

@@ -1,6 +1,8 @@
 # ----------------- CONFIG
 
-WS_PROTOCOL = 'ws'
+import os
+
+WS_PROTOCOL = os.getenv('WS_PROTOCOL') or 'ws'
 HTTP_PROTOCOL = 'http'
 
 URL = 'localhost:8000'

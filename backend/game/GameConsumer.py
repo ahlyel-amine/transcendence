@@ -8,7 +8,6 @@ from datetime import datetime
 from .models import Game, GameStat
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
-from channels.layers import get_channel_layer
 from django.contrib.auth.models import AnonymousUser
 from tournament.consumers import game_finished
 from django.contrib.auth.models import AnonymousUser

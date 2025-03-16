@@ -52,6 +52,8 @@ def get_input(prompt, hide=False):
                 print(term.move_y(term.height // 2) + term.move_down(1))
                 print(term.center("*" * len(user_input)) if hide else term.center(user_input), end="", flush=True)
             elif key.isprintable:
+                if len(user_input) >= term.width - 2:
+                    continue
                 user_input += key
                 print(term.move_y(term.height // 2) + term.move_down(1))
                 print(term.center("*" * len(user_input)) if hide else term.center(user_input), end="", flush=True)
