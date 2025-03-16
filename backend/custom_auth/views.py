@@ -16,7 +16,7 @@ from backend.config.apps.auth import EMAIL_HOST_USER
 from rest_framework.settings import api_settings
 from .serializer import signinSerializer, signoutSerializer
 from .utils import set_cookie__, validate_token
-
+from two_factor_apis.utils import check_2fa_stat
 
 def GenerateToken(user):
     refresh = RefreshToken.for_user(user)
@@ -40,6 +40,11 @@ class loginView(APIView):
         username = request.data.get("username")
         user = authenticate(username=username, password=request.data["password"], email=email)
         if user:
+            if check_2fa_stat(user.username):
+                return Response(
+                    {"data": {"user":user.username, "twofa_enabled": True}, "status_code": status.HTTP_400_BAD_REQUEST},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if user.is_active:
                 token = GenerateToken(user)
                 response = set_cookie__(token, request)
