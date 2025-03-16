@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 
 from .signals import oauth_token_obtained
 from .utils import generate_code_challenge, generate_code_verifier
-
+from two_factor_apis.utils import check_2fa_stat
 
 class OauthProviderLoginView(APIView):
     """
@@ -122,6 +122,11 @@ class OauthProviderCallbackView(APIView):
         if user:
             request.session = None
             if user.is_active:
+                if check_2fa_stat(user.username):
+                    return Response(
+                        {"data": {"user":user.username, "twofa_enabled": True}, "status_code": status.HTTP_400_BAD_REQUEST},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
                 token = GenerateToken(user)
                 response = set_cookie__(token, request)
                 response.data = {

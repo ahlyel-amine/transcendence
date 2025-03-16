@@ -4,11 +4,12 @@ from django.db.models import Q
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from django.contrib.auth.models import AnonymousUser
-
-
+from rest_framework.permissions import AllowAny 
+from custom_auth.utils import GenerateToken, set_cookie__
+from profiles.models import User
 from .models import TwoFaBase
 from .utils import (
     check_2fa_stat,
@@ -20,7 +21,6 @@ from .utils import (
     totp_check,
     set_2fa_status
 )
-
 
 @swagger_auto_schema(
     method="get",
@@ -177,12 +177,12 @@ def twofa_disable(request):
         type=openapi.TYPE_OBJECT,
         required=["code", "user"],
         properties={
+            "username": openapi.Schema(type=openapi.TYPE_STRING, description="User's username"),
             "code": openapi.Schema(
                 type=openapi.TYPE_STRING,
                 format=openapi.FORMAT_PASSWORD,
                 description="One time password",
             ),
-            "user": openapi.Schema(type=openapi.TYPE_STRING, description="User's username"),
         },
     ),
     responses={
@@ -196,15 +196,20 @@ def twofa_disable(request):
         )
     },
 )
+
+
 @api_view(["POST"])
+@permission_classes([AllowAny,])
 def twofa_verify(request):
-    user = request.user
-    if isinstance(user, AnonymousUser):
+    try :
+        username = request.data.get("username")
+        user = User.objects.get(username=username)
+    except User.DoesNotExist:
         return Response(
             {"Error": "User is not authenticated"},
             status=status.HTTP_401_UNAUTHORIZED
         )
-    
+
     twofa_obj = check_2fa_stat(user.username)
     if user and twofa_obj:
         hotp_verify = hotp_check(request.data.get("code"), twofa_obj)
@@ -212,8 +217,17 @@ def twofa_verify(request):
         response = Response()
         if hotp_verify or totp_verify:
             response = set_2fa_status(response, True)
+            if response.data.get("message") == "valid":
+                token = GenerateToken(user)
+                response = set_cookie__(token, request)
+                response.data = {
+                    "message": "Login successfully",
+                    "status_code": status.HTTP_201_CREATED,
+                }
         else:
             response = set_2fa_status(response, False)
         return response
 
     return Response({"error": "failed to validate"}, status=status.HTTP_404_NOT_FOUND)
+
+
