@@ -51,20 +51,20 @@ services:
       - app_network
 
 # # # - frontend ------------------------------------
-  frontend:
-    container_name: frontend
-    build: ./front-end
-    environment:
-      - API_BASE_URL=http://backend:8000/api
-      - RUN_LEVEL="dev"
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./front-end:/opt
-    depends_on:
-      - backend
-    networks:
-      - app_network
+  # frontend:
+  #   container_name: frontend
+  #   build: ./front-end
+  #   environment:
+  #     - API_BASE_URL=http://backend:8000/api
+  #     - RUN_LEVEL="dev"
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./front-end:/opt
+  #   depends_on:
+  #     - backend
+  #   networks:
+  #     - app_network
 
 volumes:
   backend-db-data:
