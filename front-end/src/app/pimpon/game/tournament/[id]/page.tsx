@@ -200,7 +200,7 @@ function Tournament({}: Props) {
     if (isPlaying) {
         setActionState("wait");
         if (isPlaying.game)
-          router.push("/game/remote/" + isPlaying.game);
+          router.push("/pimpon/game/remote/" + isPlaying.game);
     }
 
     // if player doesn't exist in any bracket or already lost setState to none

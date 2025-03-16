@@ -381,7 +381,7 @@ function RemoteGame({}: Props) {
   const [showPanel, setShowPanel] = useState(false);
   const [data, setData] = useState<Data>();
   const [loading, setLoading] = useState(true);
-  const [backUrl, setBackUrl] = useState<string>("/game");
+  const [backUrl, setBackUrl] = useState<string>("/pimpon/game");
   const animationFrameId = useRef<number | null>();
 
 

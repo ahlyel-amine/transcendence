@@ -24,8 +24,8 @@ async def create_game_and_notify(player1_consumer, player2_consumer, game_type):
     await game.asave()
 
     # Notify both users
-    await player1_consumer.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
-    await player2_consumer.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/game/remote/{game_id}"}))
+    await player1_consumer.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/pimpon/game/remote/{game_id}"}))
+    await player2_consumer.send(json.dumps({"status": "matched", "game_id": game_id, "url": f"/pimpon/game/remote/{game_id}"}))
 
 async def create_game_and_notify_group(player1_id, player2_id, group_name, game_type):
     game = await Game.objects.acreate(player_1_id=player1_id, player_2_id=player2_id, game_type=game_type)
@@ -219,12 +219,12 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         await self.send(json.dumps({
             "status": "matched",
             "game_id": event["game_id"],
-            "url": f"/game/remote/{event['game_id']}"
+            "url": f"/pimpon/game/remote/{event['game_id']}"
         }))
     
     async def send_tournament_link(self, event):
         tournament_id = event["tournament_id"]
-        await self.send(json.dumps({"status": "matched", "url": f"/game/tournament/{tournament_id}"}))
+        await self.send(json.dumps({"status": "matched", "url": f"/pimpon/game/tournament/{tournament_id}"}))
 
     def make_brackets(self, tournament: Tournament, players_ids: list[int]):
         finals = Bracket.objects.create(tournament=tournament, depth_level=0)

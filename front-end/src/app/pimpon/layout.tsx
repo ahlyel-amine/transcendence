@@ -4,6 +4,7 @@ import React, { ReactNode } from 'react';
 import SideBar from '../../components/pimpon/sidebar/sidebar';
 import Header from '../../components/pimpon/header/header';
 import LoadingFlag from '../../components/LoadingFlag';
+import { usePathname } from 'next/navigation';
 
 
 interface DashboardPageProps {
@@ -11,7 +12,11 @@ interface DashboardPageProps {
 }
 
 const DashboardPage: React.FC<DashboardPageProps> =  ({ children }) => {
- 
+  const path = usePathname();
+
+  if (path.startsWith('/pimpon/game')) {
+    return <div>{children}</div>
+  }
   
   return (
     <div className="min-h-screen flex m-0 md:flex-row flex-col bg-foreground ">

@@ -203,7 +203,7 @@ def between_callback(args):
     loop.close()
 
 async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
-    game_url = '/ws' + game_url.replace("/remote", "")
+    game_url = '/ws' + game_url.replace("/remote", "").replace("/pimpon", "")
     async with session.ws_connect(ws_url(game_url)) as ws:
         print("Connected ?", file=open('log.txt', 'a'));
         set_running(True)
