@@ -31,9 +31,14 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
-            user = serializer.save()
-            activation_email_sent.send(sender=self.__class__, user=user)
-
+            try:
+                user = serializer.save()
+                activation_email_sent.send(sender=self.__class__, user=user)
+            except Exception as e:
+                return Response(
+                    {"error": str(e), "status_code": status.HTTP_400_BAD_REQUEST},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             return Response(
                 {"message": "Please check your email to activate your account."},
                 status=status.HTTP_200_OK,
@@ -42,6 +47,7 @@ class RegisterView(APIView):
             {"error": serializer.errors, "status_code": status.HTTP_400_BAD_REQUEST},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
 class UploadAvatarView(generics.CreateAPIView):
     queryset = Profile.objects.all()
     serializer_class = AvatarSerializer
@@ -169,16 +175,21 @@ class EmailActivationView(APIView):
                     {"message": "User is already active", "status_code": status.HTTP_200_OK},
                     status=status.HTTP_200_OK,
                 )
+            activation_email_sent.send(sender=self.__class__, user=user)
+            return Response(
+                {"message": "Please check your email to activate your account."},
+                status=status.HTTP_200_OK,
+            )
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        activation_email_sent.send(sender=self.__class__, user=user)
-        return Response(
-            {"message": "Please check your email to activate your account."},
-            status=status.HTTP_200_OK,
-        )
+        except Exception as e:
+            return Response(
+                {"error": str(e), "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
 class SingleProfileView(APIView):
