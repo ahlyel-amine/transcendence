@@ -2,7 +2,25 @@ import base64
 import hashlib
 import random
 import string
+from io import BytesIO
+from PIL import Image
 
+
+def pixelate_image(image, pixel_size=10):
+
+    img = Image.open(BytesIO(image))
+
+    width, height = img.size
+    img_small = img.resize(
+        (width // pixel_size, height // pixel_size), 
+        resample=Image.NEAREST
+    )
+
+    img_pixelated = img_small.resize((width, height), Image.NEAREST)
+    output = BytesIO()
+    img_pixelated.save(output, format='JPEG')
+    pixelated_content = output.getvalue()
+    return pixelated_content
 
 def generate_code_verifier() -> str:
     """
