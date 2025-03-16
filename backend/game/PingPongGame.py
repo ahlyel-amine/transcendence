@@ -99,12 +99,17 @@ class PingPongGame:
             return high
         return val
 
-    def move_paddle(self, player, axis):
+    def move_paddle(self, player, axis, steps=False):
         if player not in ['player1', 'player2']:
             print('Invalid player')
             return
 
-        self.paddles[player]['axis'] = axis
+        if steps:
+            self.paddles[player]['axis'] = 0
+            self.paddles[player]['z'] += axis * config['paddleSpeed'] * 1/30
+            self.paddles[player]['z'] = self.clamp(self.paddles[player]['z'], -config['paddleMaxOffset'], config['paddleMaxOffset'])
+        else:
+            self.paddles[player]['axis'] = axis
 
     def move_paddles(self):
         if self.paddles['player1']['axis'] != 0:

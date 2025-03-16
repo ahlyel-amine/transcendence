@@ -1,8 +1,14 @@
+import math
 import aiohttp
 from blessed import Terminal
 from urls import ws_url
+from threading import Thread, Lock
+import asyncio
 
 term = Terminal()
+
+running_lock = Lock()
+is_running = False
 
 table_3d_width = 1.36
 table_3d_height = 0.77
@@ -52,11 +58,15 @@ mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
 #     pass
 
+score = [0, 0]
+
 def draw_game(game_state):
     with term.hidden_cursor():
-        # full_screen()
         print(term.clear)
+        print(term.center(f"{score[0]} | {score[1]}", table_2d_width + 1))
         print(' +' + '-' * (table_2d_width - 2) + '+')
+        offset_y = 2
+        offset_x = 1
         for _ in range(table_2d_height - 1):
             print(term.center(''))
         print(' +' + '-' * (table_2d_width - 2) + '+')
@@ -64,19 +74,24 @@ def draw_game(game_state):
         player1_pos = (table_3d_height + game_state['paddles']['player1']['z']) * mult_3d_to_2d_z
         player2_pos = (table_3d_height + game_state['paddles']['player2']['z']) * mult_3d_to_2d_z
 
-        print(term.move_xy(0, 1 + int(player1_pos)) + term.bold('█'))
-        print(term.move_xy(table_2d_width - 1, 1 + int(player2_pos)) + term.bold('█'))
+        print(term.move_xy(offset_x, offset_y + int(player1_pos)) + term.orange(term.bold('█')))
+        print(term.move_xy(offset_x + table_2d_width - 1, offset_y + int(player2_pos)) + term.bold('█'))
 
         ball_x = (table_3d_width + game_state['ball_position']['x']) * mult_3d_to_2d_x
         ball_z = (table_3d_height + game_state['ball_position']['z']) * mult_3d_to_2d_z
 
-        print(term.move_xy(int(ball_x), 1 + int(ball_z)) + term.bold('o'))
+        if (ball_x >= 0 and ball_x < table_2d_width - 1):
+            print(term.move_xy(offset_x + int(ball_x), offset_y + int(ball_z)) + term.bold('o' if (ball_z - math.floor(ball_z)) > 0.5 else 'O'))
+        print(term.move_xy(term.width - 1, term.height - 1))
     pass
 
 def draw_timer(timer):
     pass
 
 def draw_game_over(data):
+    pass
+
+def update_score(score):
     pass
 
 def handle_data(data):
@@ -86,24 +101,67 @@ def handle_data(data):
     if (data['type'] == 'game_update'):
         draw_game(data['game_state'])
     elif (data['type'] == 'score_update'):
+        update_score(data['scores'])
         print("Score update")
     elif (data['type'] == 'timer_update'):
         draw_timer(data['timer'])
     elif (data['type'] == 'game_over'):
         draw_game_over(data)
+    
+
+async def handle_input(ws: aiohttp.ClientWebSocketResponse):
+    with term.cbreak():
+        while get_is_running():
+            key = term.inkey()
+            try:
+                if key.name == "KEY_UP":
+                    await ws.send_json({'action': 'move_paddle', 'axis': -1, 'steps': True})
+                elif key.name == "KEY_DOWN":
+                    await ws.send_json({'action': 'move_paddle', 'axis': 1, 'steps': True})
+            except:
+                break
+
+def set_running(value):
+    running_lock.acquire()
+    global is_running
+    is_running = value
+    running_lock.release()
+
+def get_is_running():
+    running_lock.acquire()
+    value = is_running
+    running_lock.release()
+    return value
+
+async def callback(args):
+    await handle_input(args)
+
+def between_callback(args):
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+
+    loop.run_until_complete(callback(args))
+    loop.close()
+
+# _thread = threading.Thread(target=between_callback, args=("some text"))
 
 async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
     game_url = '/ws' + game_url.replace("/remote", "")
     async with session.ws_connect(ws_url(game_url)) as ws:
+        print("Connected ?", file=open('log.txt', 'a'));
+        set_running(True)
+        Thread(target=between_callback, args=(ws,)).start()
         async for msg in ws:
             if msg.type == aiohttp.WSMsgType.TEXT:
                 data = msg.json()
                 handle_data(data)
             elif msg.type == aiohttp.WSMsgType.CLOSED:
                 print("WebSocket closed")
+                set_running(False)
                 break
             elif msg.type == aiohttp.WSMsgType.ERROR:
                 print("WebSocket error")
+                set_running(False)
                 break
 
 async def game_screen(game_url: str, session: aiohttp.ClientSession):

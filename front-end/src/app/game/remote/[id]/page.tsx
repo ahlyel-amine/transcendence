@@ -555,10 +555,10 @@ function RemoteGame({}: Props) {
       return;
     
     if (e.key === "ArrowLeft") {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: -1 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: -1 }));
       playerAxis = -1;
     } else if (e.key === "ArrowRight") {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 1 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: 1 }));
       playerAxis = 1;
     }
   };
@@ -568,12 +568,12 @@ function RemoteGame({}: Props) {
       return;
 
     if (e.key === "ArrowLeft" && playerAxis === -1) {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: 0 }));
       playerAxis = 0;
     }
 
     if (e.key === "ArrowRight" && playerAxis === 1) {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: 0 }));
       playerAxis = 0;
     }
   };

@@ -132,9 +132,10 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if action == 'move_paddle' and hasattr(self, "game"):
             player = self.game.id_to_player.get(self.user_id)
             axis = data.get('axis')
+            steps = data.get('steps')
 
             if player and axis in [-1, 0, 1]:
-                self.game.move_paddle(player, axis)
+                self.game.move_paddle(player, axis, True if steps else False)
 
     async def game_loop(self):
         print(f"Game loop started id = {self.game_id} / user_id = {self.user_id}")
