@@ -27,7 +27,7 @@ def filter_user_info(user_info, info_map=None, email_suffix="Test"):
     if not email:
         email = f"{username}@{email_suffix}.com"
     if not avatar:
-        avatar = "/default.jpg"
+        avatar = "avatar/default.jpg"
     return {
         "username": username,
         "email": email,
