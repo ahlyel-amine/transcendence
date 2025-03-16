@@ -11,6 +11,8 @@ from .serializer import ProfileSerializer, RegisterSerializer, LeaderboardSerial
 from .signals import activation_email_sent
 from rest_framework.parsers import MultiPartParser, FormParser, FileUploadParser
 import os
+from oauthapis.utils import pixelate_image
+from django.core.files.base import ContentFile
 
 class LeaderboardView(ListAPIView):
 
@@ -103,13 +105,29 @@ class UploadAvatarView(generics.CreateAPIView):
         if profile.avatar != "avatars/default.jpg" and profile.avatar != "":
             if os.path.exists(profile.avatar.path):
                 os.remove(profile.avatar.path)
+        try:
+            image_bytes = avatar.read()
+            pixelated_image_io = pixelate_image(image_bytes)
+            
+            new_filename = f"{request.user.username}.png"
+            
+            profile.avatar.save(
+                new_filename, 
+                ContentFile(pixelated_image_io), 
+                save=False
+            )
+            profile.save()
+            
+            return Response(
+                {"message": "Avatar uploaded successfully"}, 
+                status=status.HTTP_200_OK
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Error processing image: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-        avatar.name = f"{request.user.username}.png"
-        profile.avatar = avatar
-        profile.save()
-        return Response(
-            {"message": "Avatar uploaded successfully"}, status=status.HTTP_200_OK
-        )
 
 class EmailActivationView(APIView):
     permission_classes = (AllowAny,)
