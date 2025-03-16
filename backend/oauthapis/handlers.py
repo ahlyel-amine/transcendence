@@ -1,13 +1,11 @@
 import os
-from io import BytesIO
 import requests
 from random import choice, randint
 from string import ascii_uppercase, digits
-from PIL import Image
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.base import ContentFile
 from profiles.models import User
-
+from .utils import pixelate_image
 from .signals import oauth_token_obtained
 from .views import OauthProviderCallbackView
 
@@ -35,23 +33,6 @@ def filter_user_info(user_info, info_map=None, email_suffix="Test"):
         "email": email,
         "avatar": avatar,
     }
-
-def pixelate_image(image, pixel_size=10):
-
-    img = Image.open(BytesIO(image))
-
-    width, height = img.size
-    img_small = img.resize(
-        (width // pixel_size, height // pixel_size), 
-        resample=Image.NEAREST
-    )
-
-    img_pixelated = img_small.resize((width, height), Image.NEAREST)
-    output = BytesIO()
-    img_pixelated.save(output, format='JPEG')
-    pixelated_content = output.getvalue()
-    return pixelated_content
-    
 
 
 def upload_avatar(image_url, username):

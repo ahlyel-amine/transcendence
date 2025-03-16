@@ -10,7 +10,7 @@ urlpatterns = [
         name="Oauth_login",
     ),
     path(
-        "api/oauth/<str:param>/callback/login/",
+        "api/oauth/<str:param>/callback/login",
         OauthProviderCallbackView.as_view(),
         name="Oauth_callback",
     ),

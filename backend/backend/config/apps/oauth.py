@@ -51,7 +51,7 @@ AUTH_PROVIDERS = {
     "42": {
         "LOGIN_URL_PARAMS": {
             "client_id": os.environ["FORTYTWO_CLIENT_ID"],
-            "redirect_uri": "/api/oauth/42/callback/login",
+            "redirect_uri": "http://localhost:3000/login/callback",
             "response_type": "code",
             "scope": "public",
             "state": "42",
