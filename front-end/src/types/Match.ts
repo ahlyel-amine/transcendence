@@ -3,9 +3,12 @@ export type Rank = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'radi
 
 interface Match {
     id: string;
+    playerUsername: string;
+    opponentUsername: string;
     playerAvatar: string;
     opponentAvatar: string;
-    score: string;
+    scorePlayer: string;
+    scoreopponent: string;
     time: string;
 }
 

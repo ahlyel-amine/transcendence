@@ -9,7 +9,7 @@ interface ButtonProps {
     showSpinner?: boolean;
 }
 
-const Button: React.FC<ButtonProps> = React.memo(({ name, icon, className, onClick, showSpinner = false }) => {
+const Button: React.FC<ButtonProps> = React.memo(({ name, icon, className, onClick, showSpinner = false ,...props}) => {
     const [loading, setLoading] = useState(false);
 
     const handleClick = useCallback(async () => {
@@ -25,6 +25,7 @@ const Button: React.FC<ButtonProps> = React.memo(({ name, icon, className, onCli
     return (
         <Card top={true} className="w-full max-w-xs">
         <button 
+            {...props}
             onClick={handleClick}
             className={`${className} w-full py-2 flex justify-center items-center transition font-bold relative`}
         >

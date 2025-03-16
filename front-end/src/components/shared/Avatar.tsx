@@ -1,8 +1,6 @@
 "use client";
 import UserProfile from "@/types/UserProfile";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Card } from "./Card";
 
 interface AvatarProps {
@@ -20,13 +18,13 @@ function Avatar({
   className,
   showBorder = true,
   borderClassName = "border-2 border-background",
-  isLink = true,
+  isLink = false,
 }: AvatarProps) {
   const router = useRouter();
 
   const handleClick = () => {
     if (isLink && profile?.display_name) {
-      router.push(new URL(`dashboard/profiles/${profile.display_name}`, window.location.origin).href);
+      router.push(new URL(`pimpon/profiles/${profile.display_name}`, window.location.origin).href);
     }
   };
 

@@ -21,17 +21,24 @@ const generateRandomTime = (index: number): string => {
   return `${value} ${unit}${value > 1 ? "s" : ""} ago`
 }
 
+
 export const generateFakeMatches = (count: number, userId: number): Match[] => {
   const random = seededRandom(userId)
   const userSkill = 0.4 + random() * 0.4 
 
   return Array.from({ length: count }, (_, i) => {
     const isWin = random() < userSkill
+    const score = generateRandomScore(isWin, random)
+    const [playerScore, opponentScore] = score.split(':')
+    
     return {
       id: `match-${userId}-${i}`,
+      playerUsername: `Player ${userId}`,
+      opponentUsername: `Opponent ${i}`,
       playerAvatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=player${userId}&backgroundColor=d1d4f9`,
       opponentAvatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent${i}&backgroundColor=c0aede`,
-      score: generateRandomScore(isWin, random),
+      scorePlayer: playerScore,
+      scoreopponent: opponentScore,
       time: generateRandomTime(i),
     }
   })
@@ -45,8 +52,7 @@ export const generatePerformanceData = (matches: Match[], userId: number) => {
 
   return matches
     .map((match, index) => {
-      const [playerScore, opponentScore] = match.score.split(":").map(Number)
-      const isWin = playerScore > opponentScore
+      const isWin = match.scorePlayer > match.scoreopponent
 
       totalWins += isWin ? 1 : 0
       totalGames += 1
@@ -66,7 +72,8 @@ export const generatePerformanceData = (matches: Match[], userId: number) => {
         name: `Game ${index + 1}`,
         skillValue: skillProgression,
         performance: Math.round(winRatio),
-        score: match.score,
+        scorePlayer: match.scorePlayer,
+        scoreopponent: match.scoreopponent,
         time: match.time,
         isWin,
       }
@@ -77,8 +84,7 @@ export const generatePerformanceData = (matches: Match[], userId: number) => {
 export const calculateStats = (matches: Match[]) => {
   const totalMatches = matches.length
   const wins = matches.filter((match) => {
-    const [playerScore, opponentScore] = match.score.split(":").map(Number)
-    return playerScore > opponentScore
+    return Number(match.scorePlayer) > Number(match.scoreopponent)
   }).length
 
   let currentStreak = 0
@@ -86,8 +92,7 @@ export const calculateStats = (matches: Match[]) => {
   let lastResult: boolean | null = null
 
   matches.forEach((match) => {
-    const [playerScore, opponentScore] = match.score.split(":").map(Number)
-    const isWin = playerScore > opponentScore
+    const isWin = Number(match.scorePlayer) > Number(match.scoreopponent)
 
     if (isWin === lastResult) {
       currentStreak++
@@ -109,4 +114,3 @@ export const calculateStats = (matches: Match[]) => {
     elo: Math.floor(1000 + (wins / totalMatches) * 1000),
   }
 }
-

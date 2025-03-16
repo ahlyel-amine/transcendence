@@ -1,35 +1,31 @@
-import { get } from "http";
-
+const SOCKET = "ws://localhost:8000/ws";
 const BASE_URL = "http://localhost:8000/api";
 const apiUrls = {
   // 2FA Endpoints
   twoFactorAuth: {
     /**
      * GET - Generate 2FA backup codes
-     * @param {string} id - The user ID
      */
-    generate2faBackupCode: (id: string) =>
-      `${BASE_URL}/2fa/api/2fa_backup/${id}/`, // Method: GET
+    generate2faBackupCode: () => `${BASE_URL}/2fa/api/2fa_backup/`, // Method: GET
 
     /**
      * DELETE - Disable 2FA for a user
-     * @param {string} userId - The user ID
+     * @param {string} user - The user ID
      */
-    disable2fa: (userId: string) =>
-      `${BASE_URL}/2fa/api/2fa_disable/?user=${userId}`, // Method: DELETE
+    disable2fa: (user: string) =>
+      `${BASE_URL}/2fa/api/2fa_disable/`, // Method: DELETE
 
     /**
      * GET - Generate 2FA QR code
-     * @param {string} id - The user ID
      */
-    generate2faQrCode: (id: string) => `${BASE_URL}/2fa/api/2fa_setup/${id}/`, // Method: GET
+    generate2faQrCode: () => `${BASE_URL}/2fa/api/2fa_setup/`, // Method: GET
 
     /**
      * GET - Check user’s 2FA status
-     * @param {string} userName - The username
+     * @param {string} user - The username
      */
-    check2faStatus: (userName: string) =>
-      `${BASE_URL}/2fa/api/2fa_stat/?user=${userName}`, // Method: GET
+    check2faStatus: (user: string) =>
+      `${BASE_URL}/2fa/api/2fa_stat/`, // Method: GET
 
     /**
      * POST - Verify one-time 2FA code
@@ -41,13 +37,11 @@ const apiUrls = {
   auth: {
     /**
      * POST - Activate inactive user
-     * @param {string} email - The user's email
      */
     activateUser: () => `${BASE_URL}/activate/`, // Method: POST
 
     /**
      * POST - Login user
-     * @param {object} data - {email: string || username: string, password: string}
      */
     loginUser: () => `${BASE_URL}/auth/login/`, // Method: POST
 
@@ -63,15 +57,18 @@ const apiUrls = {
 
     /**
      * POST - Reset password
-     * @param {string} email - The user's email
      */
     resetPassword: () => `${BASE_URL}/auth/reset_password/`, // Method: POST
 
     /**
      * POST - Confirm reset password
-     * @param {object} data - {email: string, token: string, new_password: string}
      */
     confirmResetPassword: () => `${BASE_URL}/auth/reset_password_confirm/`, // Method: POST
+
+    /**
+     * POST - Change password
+     */
+    changePassword: () => `${BASE_URL}/auth/change_password/`, // Method: POST
   },
 
   // Friends Management
@@ -83,15 +80,17 @@ const apiUrls = {
 
     /**
      * POST - Accept friend request
-     * @param {string} id - The user ID of the friend request to accept
+     * @param {string} username - The username of the friend request to accept
      */
-    acceptFriendRequest: (id: string) => `${BASE_URL}/friends/accept/${id}/`, // Method: POST
+    acceptFriendRequest: (username: string) =>
+      `${BASE_URL}/friends/accept/${username}/`, // Method: POST
 
     /**
      * POST - Block a friend
-     * @param {string} id - The user ID of the friend to block
+     * @param {string} username - The username of the friend to block
      */
-    blockFriend: (id: string) => `${BASE_URL}/friends/block/${id}/`, // Method: POST
+    blockFriend: (username: string) =>
+      `${BASE_URL}/friends/block/${username}/`, // Method: POST
 
     /**
      * GET - List blocked friends
@@ -110,9 +109,10 @@ const apiUrls = {
 
     /**
      * POST - Unblock a friend
-     * @param {string} id - The user ID of the friend to unblock
+     * @param {string} username - The username of the friend to unblock
      */
-    unblockUser: (id: string) => `${BASE_URL}/friends/unblock/${id}/`, // Method: POST
+    unblockUser: (username: string) =>
+      `${BASE_URL}/friends/unblock/${username}/`, // Method: POST
 
     /**
      * POST - Send a friend request
@@ -135,7 +135,22 @@ const apiUrls = {
      */
     getMessages: (userId: number) => `${BASE_URL}/messages/?user_id=${userId}`, // Method: GET
 
+    /**
+     * GET - Get chat users
+     */
     getChatUsers: () => `${BASE_URL}/chat_users/`, // Method: GET
+
+    /**
+     * GET - Get chat friends
+     */
+    getChatFriends: () => `${BASE_URL}/chat_friends/`, // Method: GET
+
+    /** 
+     * websocket - send chat messages
+     * @param {string} userId - The user ID you're chatting with
+     * @param {string} obj - The message object as body
+     * **/
+    sendChatMessage: (userId: string) => `${SOCKET}/chat/${userId}/`, // Method: websocket
   },
 
   // OAuth
@@ -174,8 +189,10 @@ const apiUrls = {
 
     /**
      * GET - List all profiles
+     * @param {string} search - A search term (optional)
      */
-    listAllProfiles: () => `${BASE_URL}/profiles/`, // Method: GET
+    listAllProfiles: (search?: string) =>
+      `${BASE_URL}/profiles/${search ? `?search=${search}` : ""}`, // Method: GET
 
     /**
      * GET - Retrieve specific user profile
@@ -193,6 +210,64 @@ const apiUrls = {
     registerUser: () => `${BASE_URL}/register/`, // Method: POST
   },
 
+  // Game Settings
+  gameSettings: {
+    /**
+     * GET - Get game settings
+     */
+    getGameSettings: () => `${BASE_URL}/game_settings/`, // Method: GET
+
+    /**
+     * PATCH - Update game settings
+     */
+    updateGameSettings: () => `${BASE_URL}/game_settings/`, // Method: PATCH
+    socketGame: () => `${SOCKET}/leaderboard/`, // Method: websocket
+  },
+
+  // Leaderboard
+  leaderboard: {
+    /**
+     * GET - Get leaderboard
+     */
+    getLeaderboard: () => `${BASE_URL}/leaderboard/`, // Method: GET
+
+
+  },
+
+  // Match History
+  matchHistory: {
+    /**
+     * GET - Get match history
+     */
+    getMatchHistory: () => `${BASE_URL}/macth_history/`, // Method: GET
+  }, 
+  
+  // Match against a user
+  matchAgainst: {
+    /**
+     * GET - Get match history
+     * @param {string} opponent - The opponent's username
+     */
+    getMatchHistory: (opponent: string) => `${BASE_URL}/macth_history?opponent=${opponent}`, // Method: GET
+  },
+
+  // Notifications
+  notifications: {
+    /**
+     * GET - Get notifications
+     */
+    getNotifications: () => `${BASE_URL}/notifications/`, // Method: GET
+
+    /**
+     * websocket - to get real-time notifications
+     * 
+     *  **/
+    getNotificationsWebsocket: () => `${SOCKET}/notifications/`, // Method: websocket
+  },
+
+
+
+  // Test
   test: {
     /**
      * GET - Test endpoint

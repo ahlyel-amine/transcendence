@@ -63,17 +63,6 @@ export function useProfile() {
   };
 
 
-/**
-   * Automatically fetch the profile data when the hook is used, if the data is not already loaded.
-   */
-useEffect(() => {
-  if (!userProfile) {
-    fetchUserProfile();
-  }
-}, [userProfile , fetchUserProfile]);
-
-
-
   /**
    * This function is used to update the user profile.
    * 
@@ -86,7 +75,6 @@ useEffect(() => {
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
     try {
       const updatedProfile = await apiPut('profile', 'updateProfile', profileData);
-      console.log('updatedProfile', updatedProfile.error);
       if (updatedProfile.ok)
       {
         setUserProfile(updatedProfile);
@@ -138,12 +126,51 @@ useEffect(() => {
     }
   }, []);
 
+
+/**
+ * This function is used to get a specific user profile by id.
+ *  
+ * @param {string} username The user username.
+ * @returns {UserProfile | null} The user profile object.
+ *  
+ * **/
+const getUserProfileById = useCallback(async (username: string) => {
+  try {
+    const profile = await apiGet('profile', 'getSpecificProfile', username);
+    console.log('profile', profile);
+    if (profile.username)
+    {
+      return { success: true, profile };
+    }
+    else
+    {
+      return { success: false, error: profile.error || 'Failed to get profile' };
+    }
+  } catch (error) {
+    console.error('Fetch user profile error:', error);
+    return null;
+  }
+}, []);
+
+
+const searchProfile = useCallback(async (searchTerm: string) => {
+  try {
+    const profiles = await apiGet('profile', 'listAllProfiles', searchTerm);
+    return { success: true, profiles };
+  } catch (error) {
+    console.error('Search profile error:', error);
+    return { success: false, error: 'Failed to search profiles' };
+  }
+}, []);
+
   return {
     userProfile,
     fetchUserProfile,
     updateUserProfile,
     deleteUserProfile,
     listAllProfiles,
+    getUserProfileById,
+    searchProfile,
     
   };
 }

@@ -7,7 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 export const showToast = (
   message: string,
   type: 'error' | 'warning' | 'success' | 'info',
-  delay: number = 5000,
+  delay: number = 3000,
   position: 'top-right' | 'top-center' | 'top-left' | 'bottom-right' | 'bottom-center' | 'bottom-left' = 'top-right',
   closeButton: boolean = false,
   hideProgressBar: boolean = true
@@ -57,7 +57,7 @@ export const showToast = (
 };
 
 // Separate functions for each toast type
-export const showErrorToast = (message: string, delay?: number) => showToast(message, 'error', delay);
-export const showWarningToast = (message: string, delay?: number) => showToast(message, 'warning', delay);
-export const showSuccessToast = (message: string, delay?: number) => showToast(message, 'success', delay);
-export const showInfoToast = (message: string, delay?: number) => showToast(message, 'info', delay);
+export const showErrorToast = (message: string, delay?: number) => showToast(message, 'error', delay = 3000);
+export const showWarningToast = (message: string, delay?: number) => showToast(message, 'warning', delay = 3000);
+export const showSuccessToast = (message: string, delay?: number) => showToast(message, 'success', delay = 3000);
+export const showInfoToast = (message: string, delay?: number) => showToast(message, 'info', delay = 3000);

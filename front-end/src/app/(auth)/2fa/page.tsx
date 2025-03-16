@@ -3,11 +3,15 @@ import React, { useState, useRef, useEffect } from "react";
 import SaveButton from "@/components/settings/shared/SaveButton";
 import { use2FA } from "@/store/twoFactorAuthStore";
 import { showErrorToast, showSuccessToast } from "@/app/utils/actions/toastActions";
+import { useProfile } from "@/store/profileStore";
+import { useRouter } from "next/navigation";
 
 function TwoFAVerificationPage() {
   const [code, setCode] = useState(["", "", "", "", "", ""]);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const { verify2FACode } = use2FA();
+  const {userProfile} = useProfile();
+  const router = useRouter();
 
   useEffect(() => {
     inputRefs.current = inputRefs.current.slice(0, 6);
@@ -38,10 +42,10 @@ function TwoFAVerificationPage() {
     const completeCode = code.join("");
     const userId = 1; // Replace with the actual user ID
 
-    const result = await verify2FACode(completeCode);
+    const result = await verify2FACode(completeCode,userProfile?.username??'');
     if (result.success) {
       showSuccessToast("2FA verification successful!");
-      // Redirect or perform other actions on successful verification
+      router.push("/pimpon/profiles/me");
     } else {
       showErrorToast("2FA verification failed: " + result.error);
     }
@@ -49,7 +53,7 @@ function TwoFAVerificationPage() {
 
   return (
     <div className="flex justify-center items-center p-4">
-      <div className="w-full max-w-md space-y-6 p-8">
+      <div className="flex flex-col overflow-hidden p-6">
         <h1 className="text-2xl font-bold text-center text-white">
           Two-Factor Authentication
         </h1>

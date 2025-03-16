@@ -4,6 +4,7 @@ import { apiPost, apiGet } from "@/app/utils/actions/apiActions";
 import { atomWithStorage } from "jotai/utils";
 import { ZodSchema } from "zod";
 import {
+  changePasswordSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
@@ -39,13 +40,11 @@ const validateAndShowErrors = (
  **/
 const isAuthenticatedAtom = atom<boolean>(false);
 
-
-
 /**
- *  
+ *
  * This atom is used to store the OAuth provider name.
  * It is initialized with a value of null, which means no provider is selected.
- * 
+ *
  * @returns {string | null} The OAuth provider name.
  **/
 
@@ -108,34 +107,24 @@ export function useAuth() {
    * @returns {Object} An object containing the success status and an error message if the registration fails.
    *
    * **/
-  const register = async (
-    username: string,
-    email: string,
-    password: string,
-    password2: string
-  ) => {
-    const validationErrors = validateAndShowErrors(registerSchema, {
-      username,
-      email,
-      password,
-      password2,
-    });
+  const register = async (username: string, email: string, password: string, password2: string ) => {
+    const validationErrors = validateAndShowErrors(registerSchema, { username, email, password, password2,});
     if (validationErrors.length > 0) {
       return { success: false, errors: validationErrors };
     }
     try {
-      const response = await apiPost("registration", "registerUser", {
+      const data = await apiPost("registration", "registerUser", {
         username,
         email,
         password,
         password2,
       });
-      if (response.message) {
-        return { success: true, message: response.message };
+      if (data.message) {
+        return { success: true, message: data.message };
       } else {
         return {
           success: false,
-          error: response.error || "Registration failed",
+          error: data.error || "Registration failed",
         };
       }
     } catch (error) {
@@ -167,15 +156,14 @@ export function useAuth() {
    *
    * **/
   const resetPasswordEmail = async (email: string) => {
-    const validationErrors = validateAndShowErrors(resetPasswordSchema, {
-      email,
-    });
-    if (validationErrors.length > 0) {
-      return { success: false, errors: validationErrors };
-    }
     try {
       const response = await apiPost("auth", "resetPassword", { email });
+      if(response.message){
       return { success: true, message: response.message };
+      }
+      else{
+        return { success: false, errors: response.error || "Failed to send reset email" };
+      }
     } catch (error) {
       console.error("Reset password email error:", error);
       return { success: false, error: "Failed to send reset email" };
@@ -196,27 +184,24 @@ export function useAuth() {
     newPassword: string,
     password2: string
   ) => {
-    const validationErrors = validateAndShowErrors(resetPasswordSchema, {
-      email,
-      token,
-      newPassword,
-      confirmPassword: password2,
-    });
-    if (validationErrors.length > 0) {
-      return { success: false, errors: validationErrors };
-    }
     try {
       const response = await apiPost("auth", "confirmResetPassword", {
-        email,
-        token,
-        newPassword,
+        email: email,
+        token : token,
+        password : newPassword,
+        confirmPassword : password2
       });
-      return { success: true, message: response.message };
-    } catch (error) {
-      console.error("Reset password error:", error);
-      return { success: false, error: "Failed to reset password" };
-    }
-  };
+      if(response.message){
+        return { success: true, message: response.message };
+        }
+        else{
+          return { success: false, errors: response.error || "Failed to send reset email" };
+        }
+      } catch (error) {
+        console.error("Reset password email error:", error);
+        return { success: false, error: "Failed to send reset email" };
+      }
+    };
 
   /**
    * This function is used to refresh the user token.
@@ -251,14 +236,16 @@ export function useAuth() {
         return { success: true };
       } else {
         console.error("No redirect URL found in the response");
-        return { success: false, error: "No redirect URL found in the response" };
+        return {
+          success: false,
+          error: "No redirect URL found in the response",
+        };
       }
     } catch (error) {
       console.error("OAuth login failed:", error);
       return { success: false, error: "OAuth login failed" };
     }
   };
-
 
   /**
    * This function is used to handle the OAuth callback.
@@ -267,24 +254,58 @@ export function useAuth() {
    * @returns {Promise<void>} - It does not return anything.
    * @throws {Error} - Throws an error if the OAuth callback fails.
    * **/
-  const handleOAuthCallback = useCallback(async (code: string) => { 
-    
-    try {
-      if (!provider) {
-        return { success: false, error: "Missing provider" };
+  const handleOAuthCallback = useCallback(
+    async (code: string) => {
+      try {
+        if (!provider) {
+          return { success: false, error: "Missing provider" };
+        }
+        const response = await apiGet("oauth", "oauthCallback", provider, {
+          code,
+        });
+        if (response.message) {
+          setIsAuthenticated(true);
+          return { success: true };
+        } else {
+          return {
+            success: false,
+            error: response.error || "OAuth callback failed",
+          };
+        }
+      } catch (error) {
+        console.error("OAuth callback error:", error);
+        return { success: false, error: "An unexpected error occurred" };
       }
-      const response = await apiGet("oauth", "oauthCallback", provider, { code });
+    },
+    [provider]
+  );
+
+  const changePassword = async ( oldPassword: string, newPassword: string, confirmPassword: string ) => {
+    const validationErrors = validateAndShowErrors(changePasswordSchema, {
+      oldPassword,
+      newPassword,
+      confirmPassword,
+    });
+    if (validationErrors.length > 0) {
+      return { success: false, errors: validationErrors };
+    }
+    try {
+      const response = await apiPost("auth", "changePassword", {
+          current_password : oldPassword,
+          new_password : newPassword,
+          confirm_password : confirmPassword
+      });
       if (response.message) {
-        setIsAuthenticated(true);
-        return { success: true };
-      } else {
-        return { success: false, error: response.error || "OAuth callback failed" };
+        return { success: true, message: response.message };
+      }
+      else {
+        return { success: false, error: response.error || "Failed to change password" };
       }
     } catch (error) {
-      console.error("OAuth callback error:", error);
-      return { success: false, error: "An unexpected error occurred" };
+      console.error("Change password error:", error);
+      return { success: false, error: "Failed to change password" };
     }
-  }, [provider]);
+  };
 
   return {
     isAuthenticated,
@@ -296,5 +317,6 @@ export function useAuth() {
     refreshToken,
     initiateOAuthLogin,
     handleOAuthCallback,
+    changePassword
   };
 }
