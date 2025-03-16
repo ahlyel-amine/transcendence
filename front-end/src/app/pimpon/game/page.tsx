@@ -1,6 +1,6 @@
 "use client"
-import { useRouter, useSearchParams } from 'next/navigation'
-import React, { Suspense, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import React, { useEffect, useState } from 'react'
 
 type Props = {}
 
@@ -13,7 +13,6 @@ function ChooseGameType() {
   const [status, setStatus] = useState<Status>("none");
   const [playersLeft, setPlayersLeft] = useState<number>(0);
   const [socket, setSocket] = useState<WebSocket>();
-  const user_id = useSearchParams().get("user_id");
   const [clicked, setClicked] = useState(false)
   const router = useRouter();
 
@@ -31,7 +30,7 @@ function ChooseGameType() {
         }
       } else if (data.status == "matched") {
         setStatus("joining...");
-        router.push(data.url + "?user_id=" + user_id);
+        router.push(data.url);
       }
     }
 
@@ -39,6 +38,12 @@ function ChooseGameType() {
       setStatus("none");
       setClicked(false);
       console.log("Disconnected from websocket");
+    }
+    
+    socket.onerror = () => {
+      setStatus("none");
+      setClicked(false);
+      console.log("Error connecting to websocket");
     }
 
     return () => {
@@ -49,16 +54,13 @@ function ChooseGameType() {
 
   const joinQueue = (gameMode: GameMode) => {
     setClicked(true)
-    setSocket((socket) => {
-      if (socket)
-        socket.close();
-      return new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode + "?user_id=" + user_id)
-    });
+    console.log("Joining queue for " + gameMode);
+    setSocket(new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode));
   }
 
   function QueueButton({gameMode}: {gameMode: GameMode}) {
     return (
-      <button disabled={status !== "none"} onClick={() => joinQueue(gameMode)} className='bg-white p-4 disabled:bg-slate-400 disabled:border-b-black/50 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
+      <button disabled={status !== "none" || clicked} onClick={() => joinQueue(gameMode)} className='bg-white p-4 disabled:bg-slate-400 disabled:border-b-black/50 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
         Play {gameMode}
       </button>
     )
@@ -78,9 +80,7 @@ function ChooseGameType() {
 function GameLobby({}: Props) {
 
   return (
-    <Suspense>
-      <ChooseGameType/>
-    </Suspense>
+    <ChooseGameType/>
   )
 }
 

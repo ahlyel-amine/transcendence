@@ -1,4 +1,5 @@
 "use client"
+import { useProfile } from '@/store/profileStore';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react'
 import Countdown, { CountdownRendererFn } from "react-countdown";
@@ -111,7 +112,7 @@ function Bracket({bracket}: {bracket: BracketObject}) {
     </div>
   )
 }
-type ActionButtonState = "Ready" | "wait" | "none"
+type ActionButtonState = "ready" | "wait" | "none"
 
 type ActionButtonProps = {
   action: ActionButtonState,
@@ -125,7 +126,7 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
   switch (action) {
     case "none":
       return <></>;
-    case "Ready":
+    case "ready":
       onAction = () => {
         socketRef.current?.send(JSON.stringify({action: "Ready"}));
       }
@@ -143,7 +144,6 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
 
 }
 
-
 type BracketsProps = {
   brackets: BracketObject[] | null;
   winner: string;
@@ -156,19 +156,6 @@ function Brackets({brackets, winner}: BracketsProps) {
 
   const semi_finals = brackets.filter(bracket => bracket.depth_level === 1)
   const finals = brackets.filter(bracket => bracket.depth_level === 0)
-
-  // const testBracket: BracketObject = {
-  //   id: 0,
-  //   state: "Playing",
-  //   depth_level: 0,
-  //   winner: "test1",
-  //   player_1: "test1",
-  //   player_2: "test2",
-  //   player_1_ready: true,
-  //   player_2_ready: true,
-  //   game: 0,
-  //   parent_bracket: 0,
-  // };
 
   return (
     <>
@@ -186,7 +173,7 @@ function Brackets({brackets, winner}: BracketsProps) {
 }
 
 function Tournament({}: Props) {
-  const user_id = useSearchParams().get("user_id") ?? "";
+  const user_id = useProfile().userProfile?.user;
   const { id } = useParams<{ id: string }>();
   const socketRef = useRef<WebSocket | null>(null); // Use useRef instead of useState
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
@@ -195,7 +182,6 @@ function Tournament({}: Props) {
   const router = useRouter();
 
   function updateActionState(brackets: BracketObject[]) {
-
     const winnerBracket = brackets.find(bracket => bracket.depth_level === 0 && bracket.state === "Finished")
 
     if (winnerBracket) {
@@ -205,7 +191,7 @@ function Tournament({}: Props) {
     }
 
     const isPlaying = brackets.find(bracket => {
-      if (bracket.player_1_id !== parseInt(user_id) && bracket.player_2_id !== parseInt(user_id)) {
+      if (bracket.player_1_id !== user_id && bracket.player_2_id !== user_id) {
         return false;
       }
       return bracket.state === "Playing"
@@ -214,22 +200,20 @@ function Tournament({}: Props) {
     if (isPlaying) {
         setActionState("wait");
         if (isPlaying.game)
-          router.push("/game/remote/" + isPlaying.game + "?user_id=" + user_id);
+          router.push("/pimpon/game/remote/" + isPlaying.game);
     }
 
     // if player doesn't exist in any bracket or already lost setState to none
     const playerExists = brackets.some(bracket => {
-      return bracket.player_1_id === parseInt(user_id) || bracket.player_2_id === parseInt(user_id)
+      return bracket.player_1_id === user_id || bracket.player_2_id === user_id
     })
 
     const playerLost = brackets.some(bracket => {
-      if (bracket.player_1_id !== parseInt(user_id) && bracket.player_2_id !== parseInt(user_id)) {
+      if (bracket.player_1_id !== user_id && bracket.player_2_id !== user_id) {
         return false;
       }
 
-      const displayName = bracket.player_1_id === parseInt(user_id) ? bracket.player_1 : bracket.player_2
-
-
+      const displayName = bracket.player_1_id === user_id ? bracket.player_1 : bracket.player_2
       return bracket.state === "Finished" && bracket.winner !== displayName
     })
 
@@ -241,9 +225,9 @@ function Tournament({}: Props) {
     // Search for a bracket that you have to be ready in
     const readyBracket = brackets.find(bracket => {
       if (bracket.state === "Ready") {
-        if (bracket.player_1_id === parseInt(user_id)) {
+        if (bracket.player_1_id === user_id) {
           return !bracket.player_1_ready
-        } else if (bracket.player_2_id === parseInt(user_id)) {
+        } else if (bracket.player_2_id === user_id) {
           return !bracket.player_2_ready
         }
       }
@@ -251,7 +235,7 @@ function Tournament({}: Props) {
     })
 
     if (readyBracket) {
-      setActionState("Ready")
+      setActionState("ready")
     } else {
       setActionState("wait")
     }
@@ -264,7 +248,7 @@ function Tournament({}: Props) {
       socketRef.current.close();
     }
 
-    const socket = new WebSocket(`ws://${window.location.hostname}:8000/ws/tournament/${id}?user_id=${user_id}`);
+    const socket = new WebSocket(`ws://${window.location.hostname}:8000/ws/tournament/${id}`);
     socketRef.current = socket;
 
     socket.onmessage = (msg) => {
@@ -276,7 +260,7 @@ function Tournament({}: Props) {
         updateActionState(data.brackets);
       } else if (data.status === "matched") {
         setActionState("wait");
-        router.push(data.url + "?user_id=" + user_id);
+        router.push(data.url);
       }
     };
 
@@ -287,7 +271,7 @@ function Tournament({}: Props) {
     return () => {
       socket.close();
     };
-  }, [id, user_id]);
+  }, [id]);
 
   return (
     <>

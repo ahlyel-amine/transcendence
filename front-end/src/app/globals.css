@@ -28,6 +28,7 @@
   box-sizing: border-box;
   font-family: 'Pixelify Sans', sans-serif;
   image-rendering: pixelated; /* Pixelation effect */
+
 }
 
 :root {

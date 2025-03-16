@@ -37,7 +37,7 @@ type Data = {
   composer: EffectComposer,
   canvasRef: RefObject<HTMLCanvasElement>,
   renderPass: RenderPixelatedPass,
-  setScores: React.Dispatch<React.SetStateAction<number[]>>,
+  setScoresData: React.Dispatch<React.SetStateAction<ScoreUpdateData>>,
   setTimer: React.Dispatch<React.SetStateAction<number>>,
   setWinner: React.Dispatch<React.SetStateAction<string>>,
   setShowPanel: React.Dispatch<React.SetStateAction<boolean>>,
@@ -59,8 +59,14 @@ type GameStateData = {
   ball_position: {x: number, z: number}
 }
 type ScoreUpdateData = {
-  player1: number,
-  player2: number
+  scores: {
+    player1: number,
+    player2: number
+  },
+  player_names: {
+    player1: string,
+    player2: string
+  }
 }
 // #endregion
 
@@ -214,9 +220,9 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
 
 
 
-    const helper1 = new THREE.PointLightHelper( pointLightRight, 0.1 );
-    const helper2 = new THREE.PointLightHelper( pointLightLeft, 0.1 );
-    scene.add(helper1,helper2);
+    // const helper1 = new THREE.PointLightHelper( pointLightRight, 0.1 );
+    // const helper2 = new THREE.PointLightHelper( pointLightLeft, 0.1 );
+    // scene.add(helper1,helper2);
 
     // directional.rotateX(Math.PI / 2);
 
@@ -355,19 +361,27 @@ const setupCameras = (camera: THREE.PerspectiveCamera,
 
 function RemoteGame({}: Props) {
   const { id } = useParams<{id: string}>();
-  const user_id = useSearchParams().get("user_id");
 
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [timer, setTimer] = useState(-1);
-  const [scores, setScores] = useState([0, 0]);
+  const [scoreData, setScoresData] = useState<ScoreUpdateData>({
+    scores: {
+      player1: 0,
+      player2: 0
+    },
+    player_names: {
+      player1: "--",
+      player2: "--"
+    }
+  });
   const [winner, setWinner] = useState("");
   const [gameOverInfo, setGameOverInfo] = useState("");
   const [showPanel, setShowPanel] = useState(false);
   const [data, setData] = useState<Data>();
   const [loading, setLoading] = useState(true);
-  const [backUrl, setBackUrl] = useState<string>("/game?user_id=" + user_id);
+  const [backUrl, setBackUrl] = useState<string>("/pimpon/game");
   const animationFrameId = useRef<number | null>();
 
 
@@ -388,7 +402,7 @@ function RemoteGame({}: Props) {
         break;
       case "Tournament":
         if (game_over_data.tournament_url)
-          setBackUrl(game_over_data.tournament_url + "?user_id=" + user_id);
+          setBackUrl(game_over_data.tournament_url);
         break;
     }
 
@@ -417,8 +431,8 @@ function RemoteGame({}: Props) {
     ball.position.z = game_state.ball_position.z;
   }
 
-  function onScoreUpdate(scores: ScoreUpdateData) {
-    setScores([scores['player1'], scores['player2']]);
+  function onScoreUpdate(score_data: ScoreUpdateData) {
+    setScoresData(score_data);
   }
 
   function onWhoami(youare: 'player1' | 'player2', game_data: Data) {
@@ -446,7 +460,7 @@ function RemoteGame({}: Props) {
           onGameUpdate(response.game_state, game_data);
           break;
         case 'score_update':
-          onScoreUpdate(response.scores);
+          onScoreUpdate(response);
           break;
         case 'whoami':
           onWhoami(response.youare, game_data);
@@ -497,7 +511,7 @@ function RemoteGame({}: Props) {
       composer,
       canvasRef,
       renderPass: renderPixelatedPass,
-      setScores,
+      setScoresData,
       setTimer,
       setWinner,
       setShowPanel,
@@ -511,7 +525,7 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}?user_id=${user_id}`);
+      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}`);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
       animate(dataTemp);
@@ -552,29 +566,29 @@ function RemoteGame({}: Props) {
   }, []);
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (!socketRef.current)
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN)
       return;
     
     if (e.key === "ArrowLeft") {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: -1 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: -1 }));
       playerAxis = -1;
     } else if (e.key === "ArrowRight") {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 1 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: 1 }));
       playerAxis = 1;
     }
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
-    if (!socketRef.current)
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN)
       return;
 
     if (e.key === "ArrowLeft" && playerAxis === -1) {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: 0 }));
       playerAxis = 0;
     }
 
     if (e.key === "ArrowRight" && playerAxis === 1) {
-      socketRef.current.send(JSON.stringify({ action: 'move_paddle', player: 'player1', axis: 0 }));
+      socketRef.current.send(JSON.stringify({ action: 'move_paddle', axis: 0 }));
       playerAxis = 0;
     }
   };
@@ -603,12 +617,22 @@ function RemoteGame({}: Props) {
       {/* Score */}
       <div className={`fixed mt-5 w-full flex justify-center text-4xl text-background`}>
         <div className='flex justify-center border-b-4 border-foreground bg-black'>
-          <div style={{backgroundColor: config.leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
-            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scores[0]}</div>
+          <div style={{backgroundColor: config.leftPlayerColor + "CC"}} className='flex justify-center items-center w-48'>
+            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.player_names.player1}</div>
           </div>
+
+          <div style={{backgroundColor: config.leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.scores.player1}</div>
+          </div>
+
           <div className='bg-foreground w-1'></div>
-          <div style={{backgroundColor: config.rightPlayerColor}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
-            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scores[1]}</div>
+
+          <div style={{backgroundColor: config.rightPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.scores.player2}</div>
+          </div>
+
+          <div style={{backgroundColor: config.rightPlayerColor + "CC"}} className='flex justify-center items-center w-48'>
+            <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.player_names.player2}</div>
           </div>
         </div>
       </div>
