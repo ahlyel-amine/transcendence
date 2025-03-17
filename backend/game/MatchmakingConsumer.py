@@ -1,5 +1,6 @@
 import json
 from asyncio import Queue
+from profiles.models import User
 from tournament.models import Bracket, Tournament
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .models import Game
@@ -11,6 +12,7 @@ from django.contrib.auth.models import AnonymousUser
 from datetime import datetime, timedelta
 from tournament.consts import timeout_after_seconds
 from django.contrib.auth.models import AnonymousUser
+from notification.consumers import set_user_state
 
 normal_game_queue = Queue()
 ranked_game_queue = Queue()
@@ -76,6 +78,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         await self.matchmake()
 
     async def disconnect(self, close_code):
+        await set_user_state(self.user_id, "online")
+
         if self.connected:
             if self.user_id in connected_ids:
                 connected_ids.remove(self.user_id)
@@ -112,6 +116,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
             await self.handle_ranked_game()
         elif self.game_mode == "tournament":
             await self.handle_tournament()
+        
+        await set_user_state(self.user_id, "inQueue")
 
 
     # async def receive(self, text_data):

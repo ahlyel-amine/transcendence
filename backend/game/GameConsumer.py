@@ -4,13 +4,13 @@ from profiles.models import Stats
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .PingPongGame import PingPongGame
 from datetime import datetime
-# from uuid import uuid4
 from .models import Game, GameStat
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from django.contrib.auth.models import AnonymousUser
 from tournament.consumers import game_finished
 from django.contrib.auth.models import AnonymousUser
+from notification.consumers import set_user_state
 
 games = {}
 
@@ -66,6 +66,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         self.room_group_name = f"game_{self.room_name}"
 
         await self.accept()
+        await set_user_state(self.user_id, "playing")
 
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -108,6 +109,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         await self.close()
 
     async def disconnect(self, close_code):
+        await set_user_state(self.user_id, "online")
+
         if hasattr(self, "user_id"):
             print("User", self.user_id, "disconnected from game")
         else:

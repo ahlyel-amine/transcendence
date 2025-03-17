@@ -1,8 +1,8 @@
+from game.models import Game
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth.models import AnonymousUser
 from rest_framework.authtoken.models import Token
 from profiles.models import User
-from game.MatchmakingConsumer import create_game_and_notify_group
 from notification.models import Notification
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
@@ -10,7 +10,54 @@ from asgiref.sync import async_to_sync
 import json
 
 user_game_invites = {}
+
+# STATES: offline (or Not exist), online, inQueue, playing
 user_states = {}
+
+
+async def create_game_and_notify_group(player1_id, player2_id, group_name, game_type):
+    game = await Game.objects.acreate(player_1_id=player1_id, player_2_id=player2_id, game_type=game_type)
+    game_id = game.id
+    await game.asave()
+
+    print("Sending to Both players")
+
+    # Notify both users
+    
+    await get_channel_layer().group_send(
+        group_name,
+        {
+            "type": "game_matched",
+            "game_id": game_id, 
+        }
+    )
+    return game
+
+@database_sync_to_async
+def set_user_state(user_id, state):
+    user = User.objects.get(id=user_id)
+    user_states[user.username] = state
+    notify_user_state_change(user.username, state)
+
+def notify_user_state_change(username, state):
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        "notification",
+        {
+            "type": "send_notification",
+            "data": {
+                "title": "State Change",
+                "message": f"{username} state has been changed to {state}",
+                "new_state": state,
+                "user": username,
+                "is_read": False,
+                "dont_show": True,
+                "type": "state_change",
+            },
+        },
+    )
+
+
 
 @database_sync_to_async
 def notif_game_invite(user_to, user_from):
@@ -57,8 +104,9 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
         if user_from.is_authenticated:
             self.room_group_name = f"user_{user_from.id}"
             await self.channel_layer.group_add(self.room_group_name, self.channel_name)
-            user_states[user_from.username] = "online"
+            await self.channel_layer.group_add("notification", self.channel_name)
             await self.accept()
+            await set_user_state(user_from.id, "online")
         else:
             await self.close()
     
@@ -106,11 +154,13 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
                 if not value:
                     del user_game_invites[key]
         if user.username in user_states:
-            del user_states[user.username]
+            await set_user_state(user.id, "offline")
         if hasattr(self, "room_group_name"):
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
     async def send_notification(self, event):
+        print("Sending Notification")
+        print(event)
         await self.send_json(event["data"])
 
     async def game_matched(self, event):
