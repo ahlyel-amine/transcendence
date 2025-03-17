@@ -76,7 +76,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         print(f"User {self.user_id} connected to game")
 
         # Check if in memory game doesn't exist
-        if not games.get(self.game_id):
+        if not games.get(self.game_id) and game.player_1_id == self.user_id:
             player_1_name, player_2_name = await self.get_players_display_names(game)
             self.game = PingPongGame(game.player_1_id, game.player_2_id, (player_1_name, player_2_name), self)
             self.game.set_player_state(self.user_id, True)

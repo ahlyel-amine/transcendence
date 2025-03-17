@@ -148,9 +148,14 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
 type BracketsProps = {
   brackets: BracketObject[] | null;
   winner: string;
+  error?: string;
 }
 
-function Brackets({brackets, winner}: BracketsProps) {
+function Brackets({brackets, winner, error}: BracketsProps) {
+  if (error) {
+    return <div>{error}</div>
+  }
+
   if (!brackets) {
     return <div>Loading...</div>
   }
@@ -180,6 +185,7 @@ function Tournament({}: Props) {
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
   const [actionState, setActionState] = useState<ActionButtonState>("none");
   const [winner, setWinner] = useState<string>("Winner");
+  const [error, setError] = useState<string | undefined>(undefined);
   const router = useRouter();
 
   function updateActionState(brackets: BracketObject[]) {
@@ -245,12 +251,7 @@ function Tournament({}: Props) {
 
 
   useEffect(() => {
-    if (socketRef.current) {
-      socketRef.current.close();
-    }
-
     const socket = apiWebSocket("tournament", 'socket', id);
-    socketRef.current = socket;
 
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data);
@@ -263,15 +264,18 @@ function Tournament({}: Props) {
         setActionState("wait");
         router.push(data.url);
       }
+      else if (data.status === "error") {
+        setError(data.message);
+      }
     };
 
     socket.onclose = () => {
       console.log("Disconnected from WebSocket");
     };
 
-    return () => {
-      socket.close();
-    };
+    socketRef.current = socket;
+
+    return () => socketRef.current?.close();
   }, [id]);
 
   return (
@@ -280,7 +284,7 @@ function Tournament({}: Props) {
         {actionState !== "none" && <ActionButton action={actionState} socketRef={socketRef} />}
       </div>
       <div className="flex h-screen justify-center gap-10 items-center">
-        <Brackets brackets={brackets} winner={winner} />
+        <Brackets brackets={brackets} winner={winner} error={error} />
       </div>
     </>
   );

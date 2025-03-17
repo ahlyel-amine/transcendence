@@ -288,6 +288,7 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
     def unreadyPlayer(self):
         queryBracket = Bracket.objects.filter(Q(player_1_id=self.user_id) | Q(player_2_id=self.user_id), tournament=self.tourn_id, state="Ready")
 
+
         if queryBracket.exists():
             readyBracket = queryBracket.get()
             if readyBracket.player_1_id == int(self.user_id):

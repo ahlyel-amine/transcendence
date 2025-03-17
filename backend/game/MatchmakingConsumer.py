@@ -78,9 +78,9 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         await self.matchmake()
 
     async def disconnect(self, close_code):
-        await set_user_state(self.user_id, "online")
-
         if self.connected:
+            await set_user_state(self.user_id, "online")
+
             if self.user_id in connected_ids:
                 connected_ids.remove(self.user_id)
 
@@ -117,7 +117,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         elif self.game_mode == "tournament":
             await self.handle_tournament()
         
-        await set_user_state(self.user_id, "inQueue")
+        if hasattr(self, 'user_id'):
+            await set_user_state(self.user_id, "inQueue")
 
 
     # async def receive(self, text_data):
