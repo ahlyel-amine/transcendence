@@ -13,6 +13,8 @@ from rest_framework.parsers import MultiPartParser, FormParser, FileUploadParser
 import os
 from oauthapis.utils import pixelate_image
 from django.core.files.base import ContentFile
+from .models import Friendship
+from django.db.models import Q
 
 class LeaderboardView(ListAPIView):
 
@@ -199,13 +201,27 @@ class SingleProfileView(APIView):
 
     def get(self, request, username):
         try:
-            print(username)
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        blocked = Friendship.objects.filter(
+            Q(
+                Q(friend=user) & Q(creator=self.request.user) & Q(Q(blocked_by_creator=True) | Q(blocked_by_friend=True))
+            )
+            | 
+            Q(
+                Q(friend=self.request.user) & Q(creator=user) & Q(Q(blocked_by_friend=True) | Q(blocked_by_creator=True))
+            )
+        )
+        if blocked.exists():
+            return Response(
+                {"error": "User is blocked", "status_code": status.HTTP_400_BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         serializer = ProfileSerializer(Profile.objects.get(user=user))
         return Response(serializer.data)
 
@@ -276,5 +292,17 @@ class ProfilesListView(ListAPIView):
     search_fields = ["user__username"]
 
     def get_queryset(self):
-        queryset = Profile.objects.exclude(user=self.request.user)
+        blocked_users = Friendship.objects.filter(
+            (Q(creator=self.request.user) & Q(blocked_by_creator=True) & Q(blocked_by_friend=False))
+            | (Q(friend=self.request.user) & Q(blocked_by_friend=True) & Q(blocked_by_creator=False))
+        ).values_list('creator_id', 'friend_id')
+
+        blocked_user_ids = set()
+        for creator_id, friend_id in blocked_users:
+            blocked_user_ids.add(creator_id)
+            blocked_user_ids.add(friend_id)
+
+        queryset = Profile.objects.exclude(user=self.request.user).exclude(
+            user__id__in=blocked_user_ids
+        )
         return queryset
