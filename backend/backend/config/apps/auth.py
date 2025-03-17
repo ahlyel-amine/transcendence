@@ -12,6 +12,7 @@ EMAIL_HOST_PASSWORD = os.environ["EMAIL_PASSWORD"]
 DEFAULT_FROM_EMAIL = "bleuuone@gmail.com"
 EMAIL_USE_SSL = False
 EMAIL_USE_TLS = True
+MAIL_TIMEOUT = 5
 BACKEND_URL = os.environ["HOST_URL"]
 
 # Password validation
