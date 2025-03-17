@@ -26,20 +26,6 @@ done
 
 >&2 echo "Postgres is up - executing command"
 
-# Run migrations
 python dev.py makemigrations
 python dev.py migrate
-python dev.py loaddata admin
-
-if [ "$#" -eq 0 ]; then
-    echo "No command provided, starting Django development server"
-    if [ "$RUN_LEVEL" = "dev.py" ]; then
-        #exec python manage.py runserver 0.0.0.0:8000
-        exec python dev.py runserver 0.0.0.0:8000
-    else
-        exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application
-    #     exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application
-    fi
-else
-    exec "$@"
-fi
+exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application

@@ -1,10 +1,13 @@
 "use client"
+
+import { apiGet, apiWebSocket } from '@/app/utils/actions/apiActions';
+import { ButtonCard } from '@/components/buttons/Iconbutton';
+import { CupIcon } from '@/components/icons/Icons';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import React, { RefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
-import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
 
 // Constants
 const config = {
@@ -19,8 +22,6 @@ const config = {
 
 // Variables
 let playerAxis: number = 0;
-
-let gui: GUI | null = null;
 
 const GameState = {
   gamePaused: false,
@@ -141,49 +142,40 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     scene.add(ambient);
 
     const pointLightRight = new THREE.PointLight( config.rightPlayerColor, 15);
+    pointLightRight.name = "pointLightRight";
     pointLightRight.castShadow = true;
     pointLightRight.shadow.bias = -0.0001;
     pointLightRight.position.set(1, 2, 0);
     scene.add(pointLightRight);
 
     const pointLightLeft = new THREE.PointLight( config.leftPlayerColor, 15);
+    pointLightLeft.name = "pointLightLeft";
     pointLightLeft.castShadow = true;
     pointLightLeft.shadow.bias = -0.0001;
     pointLightLeft.position.set(-1, 2, 0);
     scene.add(pointLightLeft);
 
-    // Debug GUI
-    gui = new GUI();
 
-    gui.add(GameState, 'gamePaused').name('Pause Game');
+    // configGroup.addColor(config, 'leftPlayerColor').onChange((val) => {
+    //   pointLightLeft.color.set(val);
+    // });
 
-    const configGroup = gui.addFolder('Config');
-
-    // configGroup.add(config, 'paddleMaxOffset', 0.1, 1);
-    configGroup.add(config, 'paddleSpeed', 1, 2);
-    configGroup.add(config, 'ballInitialVelocity', 1, 2);
-    // configGroup.add(config, 'paddleColliderWidth', 0.01, 0.2);
-    configGroup.addColor(config, 'leftPlayerColor').onChange((val) => {
-      pointLightLeft.color.set(val);
-    });
-
-    configGroup.addColor(config, 'rightPlayerColor').onChange((val) => {
-      pointLightRight.color.set(val);
-    });
-    configGroup.add(config, 'timerBetweenRounds', 1, 10,1);
+    // configGroup.addColor(config, 'rightPlayerColor').onChange((val) => {
+    //   pointLightRight.color.set(val);
+    // });
 
 
-    const lightGroup = gui.addFolder('Light');
+    // const lightGroup = gui.addFolder('Light');
 
-    lightGroup.add(pointLightRight.position, 'x', -2, 2).onChange((val) => {
-      pointLightLeft.position.x = -val;
-    });
-    lightGroup.add(pointLightRight.position, 'y', -2, 2).onChange((val) => {
-      pointLightLeft.position.y = val;
-    });
-    lightGroup.add(pointLightRight.position, 'z', -2, 2).onChange((val) => {
-      pointLightLeft.position.z = val;
-    });
+    // lightGroup.add(pointLightRight.position, 'x', -2, 2).onChange((val) => {
+    //   pointLightLeft.position.x = -val;
+    // });
+    // lightGroup.add(pointLightRight.position, 'y', -2, 2).onChange((val) => {
+    //   pointLightLeft.position.y = val;
+    // });
+    // lightGroup.add(pointLightRight.position, 'z', -2, 2).onChange((val) => {
+    //   pointLightLeft.position.z = val;
+    // });
 
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.03, 12, 12),
@@ -198,16 +190,16 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     ball.name = "ball";
     scene.add(ball);
 
-    const ballGroup = gui.addFolder('Ball');
+    // const ballGroup = gui.addFolder('Ball');
 
     // ball controls
-    ballGroup.add(ball.position, 'x', -2, 2);
-    ballGroup.add(ball.position, 'y', -2, 2);
-    ballGroup.add(ball.position, 'z', -2, 2);
-    ballGroup.add(ball.geometry.parameters, 'radius', 0.01, 0.1).onChange((radius) => {
-      ball.geometry.dispose();
-      ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
-    });
+    // ballGroup.add(ball.position, 'x', -2, 2);
+    // ballGroup.add(ball.position, 'y', -2, 2);
+    // ballGroup.add(ball.position, 'z', -2, 2);
+    // ballGroup.add(ball.geometry.parameters, 'radius', 0.01, 0.1).onChange((radius) => {
+    //   ball.geometry.dispose();
+    //   ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
+    // });
 
     // for (let x = -1.3; x <= 1.3; x += .05) {
     //   let heh = new THREE.Mesh(
@@ -231,27 +223,9 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     const composer = new EffectComposer( renderer );
     const renderPixelatedPass = new RenderPixelatedPass( 1, scene, camera );
 
-    gui.add(renderPixelatedPass, 'pixelSize', 1, 16, 1).name('Pixel Size').onChange((val) => {
-      renderPixelatedPass.setPixelSize(val);
-    });
-
-    const saveBool = {value: false};
-    gui.add(saveBool, 'value').name('Save Data').onChange((val) => {
-      if (val && gui) {
-        const newConf = gui.save();
-        const newConfStr = JSON.stringify(newConf);
-
-        // download json
-        const a = document.createElement('a');
-        const file = new Blob([newConfStr], {type: 'application/json'});
-        a.href = URL.createObjectURL(file);
-        a.download = 'config.json';
-        a.click();
-        a.remove();
-
-        saveBool.value = false;
-      }
-    })
+    // gui.add(renderPixelatedPass, 'pixelSize', 1, 16, 1).name('Pixel Size').onChange((val) => {
+    //   renderPixelatedPass.setPixelSize(val);
+    // });
 
     renderPixelatedPass.normalEdgeStrength = 0;
     renderPixelatedPass.depthEdgeStrength = 0;
@@ -504,6 +478,8 @@ function RemoteGame({}: Props) {
     fixResponsive(renderer, camera, canvasRef);
     setupCameras(camera, 0, 3.5);
 
+
+
     const dataTemp = {
       scene,
       camera,
@@ -522,6 +498,21 @@ function RemoteGame({}: Props) {
       setLoading(false);
       setData(dataTemp);
 
+      apiGet("gameSettings", "getGameSettings").then((settings) => {
+        console.log(settings);
+
+        const pointLeft = (dataTemp.scene.getObjectByName("pointLightLeft") as THREE.PointLight)
+        pointLeft.color.set(settings.player1_color);
+        pointLeft.position.set(-settings.lightOffsets.x, settings.lightOffsets.y, settings.lightOffsets.z);
+
+        const pointRight = (dataTemp.scene.getObjectByName("pointLightRight") as THREE.PointLight)
+        pointRight.color.set(settings.player2_color);
+        pointRight.position.set(settings.lightOffsets.x, settings.lightOffsets.y, settings.lightOffsets.z);
+
+        (dataTemp.renderPass as RenderPixelatedPass).setPixelSize(settings.pixel_size);
+
+      })
+
       if (socketRef.current !== null) {
         return
       }
@@ -537,11 +528,6 @@ function RemoteGame({}: Props) {
 
       if (socketRef.current) {
         socketRef.current.close();
-      }
-
-      // Cleanup GUI
-      if (gui) {
-        gui.destroy();
       }
 
       // Cleanup Three.js resources
@@ -605,6 +591,8 @@ function RemoteGame({}: Props) {
     animationFrameId.current = requestAnimationFrame(() => animate(data));
   };
 
+  const router = useRouter();
+
   return (
     <>
       {/* Loading Screen */}
@@ -646,6 +634,10 @@ function RemoteGame({}: Props) {
         </div>
         <div className='h-1/2'>
         </div>
+      </div>
+
+      <div className='fixed bottom-5 lef-5'>
+        <ButtonCard icon={CupIcon} size='md' onClick={() => router.push("/pimpon/game")} />
       </div>
 
       {/* Finish Panel */}
