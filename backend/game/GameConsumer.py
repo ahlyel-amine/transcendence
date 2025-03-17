@@ -109,7 +109,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         await self.close()
 
     async def disconnect(self, close_code):
-        await set_user_state(self.user_id, "online")
+        await set_user_state(self.user_id, "offline")
 
         if hasattr(self, "user_id"):
             print("User", self.user_id, "disconnected from game")
