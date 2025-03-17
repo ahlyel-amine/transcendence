@@ -1,3 +1,4 @@
+import threading
 from django.contrib.auth import authenticate
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -17,6 +18,9 @@ from rest_framework.settings import api_settings
 from .serializer import signinSerializer, signoutSerializer
 from .utils import set_cookie__, validate_token
 from two_factor_apis.utils import check_2fa_stat
+from logging import getLogger
+
+logger = getLogger(__name__)
 
 def GenerateToken(user):
     refresh = RefreshToken.for_user(user)
@@ -99,14 +103,7 @@ class ResetPasswordView(APIView):
         email = request.data.get("email")
         user = User.objects.filter(email=email).first()
         if user:
-            token = default_token_generator.make_token(user)
-            send_mail(
-                "Password Reset",
-                f"Your password reset token is {token}",
-                EMAIL_HOST_USER,
-                [email],
-                fail_silently=False,
-            )
+            self._send_reset_email_async(user, email)
             return Response(
                 {"message": "Password reset token sent to your mail"}, status=status.HTTP_200_OK
             )
@@ -114,6 +111,27 @@ class ResetPasswordView(APIView):
             {"error": "User not found.", "status_code": status.HTTP_404_NOT_FOUND},
             status=status.HTTP_404_NOT_FOUND,
         )
+    
+    def _send_reset_email_async(self, user, email):
+        """Send reset email asynchronously with proper error handling"""
+        def send_email_task():
+            try:
+                token = default_token_generator.make_token(user)
+                send_mail(
+                    "Password Reset",
+                    f"Your password reset token is {token}",
+                    EMAIL_HOST_USER,
+                    [email],
+                    fail_silently=True
+                )
+            except Exception as e:
+                logger.error(f"Failed to send password reset email: {str(e)}")
+                
+        email_thread = threading.Thread(target=send_email_task)
+        email_thread.daemon = True
+        email_thread.start()
+        logger.debug(f"Email thread status: {'running' if email_thread.is_alive() else 'completed'}")
+        
 
 
 class ResetPasswordConfirmView(APIView):
