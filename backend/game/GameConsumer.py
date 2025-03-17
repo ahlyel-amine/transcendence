@@ -47,9 +47,10 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             await self.accept()
             stat_p1 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_1_id)
             stat_p2 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_2_id)
+            player_1_name, player_2_name = await self.get_players_display_names(game)
             await self.score_update({
                 "scores": {"player1": stat_p1.points_scored, "player2": stat_p2.points_scored},
-                "player_names": {"player1": game.player_1.display_name, "player2": game.player_2.display_name}
+                "player_names": {"player1": player_1_name, "player2": player_2_name}
             })
             await self.send(json.dumps({"status": "error", "message": "Game already finished"}))
             await self.close()
