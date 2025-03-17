@@ -1,4 +1,5 @@
 "use client"
+import { apiWebSocket } from '@/app/utils/actions/apiActions';
 import { useProfile } from '@/store/profileStore';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react'
@@ -248,7 +249,7 @@ function Tournament({}: Props) {
       socketRef.current.close();
     }
 
-    const socket = new WebSocket(`ws://${window.location.hostname}:8000/ws/tournament/${id}`);
+    const socket = apiWebSocket("tournament", 'socket', id);
     socketRef.current = socket;
 
     socket.onmessage = (msg) => {

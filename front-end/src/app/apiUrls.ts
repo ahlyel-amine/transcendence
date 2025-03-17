@@ -202,6 +202,19 @@ const apiUrls = {
       `${BASE_URL}/profiles/${username}/`, // Method: GET
   },
 
+  // Game Sockets
+  matchmaking: {
+    queueUp: (gameMode: string) => `${SOCKET}/matchmaking/${gameMode}/`,
+  },
+
+  game: {
+    socket: (gameId: string) => `${SOCKET}/game/${gameId}/`,
+  },
+
+  tournament: {
+    socket: (tournamentId: string) => `${SOCKET}/tournament/${tournamentId}/`,
+  },
+
   // User Registration
   registration: {
     /**

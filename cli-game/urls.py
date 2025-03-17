@@ -3,9 +3,9 @@
 import os
 
 WS_PROTOCOL = os.getenv('WS_PROTOCOL') or 'ws'
-HTTP_PROTOCOL = 'http'
+HTTP_PROTOCOL = os.getenv('HTTP_PROTOCOL') or 'http'
 
-URL = 'localhost:8000'
+URL = os.getenv('HOST_URL') or 'localhost:8000'
 
 def ws_url(path):
     return f'{WS_PROTOCOL}://{URL}{path}'
