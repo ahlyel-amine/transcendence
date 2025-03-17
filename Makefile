@@ -1,6 +1,6 @@
 
 prod:
-	docker-compose -f docker-compose.yml -f services/docker-compose.yml up --build -d
+	docker-compose -f docker-compose.yml up --build
 
 prod-services:
 	docker-compose -f docker-compose.yml up --build -d
