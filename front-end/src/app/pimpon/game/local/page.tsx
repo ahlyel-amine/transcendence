@@ -158,6 +158,8 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     // Debug GUI
     const gui = new GUI();
 
+    gui.close()
+
     gui.add(GameState, 'gamePaused').name('Pause Game');
 
     const configGroup = gui.addFolder('Config');
@@ -214,24 +216,6 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
       ball.geometry.dispose();
       ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
     });
-
-    // for (let x = -1.3; x <= 1.3; x += .05) {
-    //   let heh = new THREE.Mesh(
-    //     new THREE.SphereGeometry(0.03, 12, 12),
-    //     new THREE.MeshStandardMaterial({ color: 0xAAAAAA })
-    //   );
-    //   heh.position.set(x, 0.8 + bouncingFunc(x), 0);
-    //   scene.add(heh);
-    // }
-
-
-
-    const helper1 = new THREE.PointLightHelper( pointLight, 0.1 );
-    const helper2 = new THREE.PointLightHelper( pointLight2, 0.1 );
-    scene.add(helper1,helper2);
-
-    // directional.rotateX(Math.PI / 2);
-
 
     // Pixel Effect
     const composer = new EffectComposer( renderer );
