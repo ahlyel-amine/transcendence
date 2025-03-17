@@ -6,15 +6,14 @@ interface ButtonCardProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   icon: React.ComponentType<{ className?: string }>
   size?: "sm" | "md" | "lg"
   className?: string
-  onClick?: () => void
 }
 
-export function ButtonCard({ icon: Icon, size = "md", className, onClick, ...props }: ButtonCardProps) {
+export function ButtonCard({ icon: Icon, size = "md", className, ...props }: ButtonCardProps) {
   return (
     <button
       className={`box-drop-shadow-top flex items-center disabled:bg-gray justify-center  transition-colors hover:bg-wine${
         size === "sm" ? "h-8 w-8" : size === "md" ? "h-12 w-12" : "h-16 w-16"
-      } ${className || ""}`} onClick={onClick || () => {}}
+      } ${className || ""}`}
       {...props}
     >
       <Icon
