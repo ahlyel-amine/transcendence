@@ -637,7 +637,7 @@ function RemoteGame({}: Props) {
       </div>
 
       <div className='fixed bottom-5 lef-5'>
-        <ButtonCard icon={CupIcon} size='md' onClick={() => router.push("/pimpon/game")} />
+        <ButtonCard icon={CupIcon} size='md' onClick={() => router.push(`/pimpon/game`)} />
       </div>
 
       {/* Finish Panel */}
