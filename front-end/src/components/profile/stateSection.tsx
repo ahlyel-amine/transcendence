@@ -7,7 +7,7 @@ import MatchHistory from "./matchHistory";
 interface StatsSectionProps {
   winStreaks: number;
   matchesPlayed: number;
-  globalRank: number;
+  winrates:  number;
   matches: Match[];
   rank?: Rank;
 }
@@ -15,7 +15,7 @@ interface StatsSectionProps {
 export default function StatsSection({
   winStreaks,
   matchesPlayed,
-  globalRank,
+  winrates,
   matches,
   rank,
 }: StatsSectionProps) {
@@ -32,7 +32,7 @@ export default function StatsSection({
             {/* <div className="absolute -left-1 -top-1 text-white/20">{winStreaks}</div> */}
           </div>
         </div>
-        <div className="  text-xs sm:text-sm text-white">Win Streaks</div>
+        <div className="  text-xs sm:text-sm text-white text-center">Win Streaks</div>
       </Card>
 
       {/* Stats Column */}
@@ -42,17 +42,17 @@ export default function StatsSection({
           <div className="  text-xl sm:text-2xl text-white mb-1">
             {matchesPlayed}
           </div>
-          <div className="  text-[10px] sm:text-xs text-green text-center">
+          <div className="  text-white  text-xs sm:text-xl text-center">
             Matches Played
           </div>
         </Card>
         {/* Global Rank */}
         <Card className="flex flex-col h-full items-center justify-center p-3 sm:p-4 bg-wisteria ">
           <div className="  text-xl sm:text-2xl text-white mb-1">
-            {globalRank}
+            {isNaN(winrates) ? 0 : winrates}%
           </div>
-          <div className="  text-[10px] sm:text-xs text-green text-center">
-            Global Rank
+          <div className="  text-white  text-xs sm:text-xl text-center">
+            Win Rate
           </div>
         </Card>
       </div>
@@ -64,7 +64,7 @@ export default function StatsSection({
         <div className="w-16 h-16 sm:w-24 sm:h-24 relative mb-2">
           <RankIcon rank={rank} className="absolute top-0 left-0" />
         </div>
-        <div className="  text-xs sm:text-sm ">{rank?.toLocaleLowerCase()}</div>
+        <div className=" text-white  text-xs sm:text-xl ">{rank?.toLocaleLowerCase()}</div>
       </Card>
     </Card>
   );

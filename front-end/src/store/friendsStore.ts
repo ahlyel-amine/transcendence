@@ -1,73 +1,26 @@
 import { atom, useAtom } from 'jotai';
-import { apiGet, apiPost, apiPut, apiDelete } from '@/app/utils/actions/apiActions';
+import { apiGet, apiPost, apiDelete } from '@/app/utils/actions/apiActions';
 
+interface Friendship {
+  created: string; 
+  creator: string; 
+  friend: string; 
+}
 
-/**
- *
- * This atom is used to store the friends list of the user.
- * It is initialized with an empty array.
- * 
- * @returns {Array} The friends list of the user. 
-**/
-const friendsListAtom = atom<any[]>([]);
+const friendsListAtom = atom<Friendship[]>([]);
+const blockedFriendsListAtom = atom<Friendship[]>([]);
+const receivedFriendRequestsAtom = atom<Friendship[]>([]);
+const sentFriendRequestsAtom = atom<Friendship[]>([]);
 
-/**
- *
- * This atom is used to store the blocked friends list of the user.
- * It is initialized with an empty array.
- * 
- * @returns {Array} The blocked friends list of the user.
- * **/
-const blockedFriendsListAtom = atom<any[]>([]);
-
-/**
- *
- * This atom is used to store the received friend requests of the user.
- * It is initialized with an empty array.
- * 
- * @returns {Array} The received friend requests of the user.
- * **/
-const receivedFriendRequestsAtom = atom<any[]>([]);
-
-/**
- *
- * This atom is used to store the sent friend requests of the user.
- * It is initialized with an empty array.
- * 
- * @returns {Array} The sent friend requests of the user.
- * **/
-const sentFriendRequestsAtom = atom<any[]>([]);
-
-
-
-/** 
- * This hook is used to handle user friends.
- * It provides functions to get friends, blocked friends, received friend requests, sent friend requests, send friend request, accept friend request, reject friend request, block friend, and unblock friend.
- * 
- * @example
- * const {getFriends} = useFriends();
- * 
- * <Button onClick={getFriends} />
- *  
- * @returns {Object} An object containing the friends list, blocked friends list, received friend requests, sent friend requests, and functions to handle user friends.
-**/
 export function useFriends() {
   const [friendsList, setFriendsList] = useAtom(friendsListAtom);
   const [blockedFriendsList, setBlockedFriendsList] = useAtom(blockedFriendsListAtom);
   const [receivedFriendRequests, setReceivedFriendRequests] = useAtom(receivedFriendRequestsAtom);
   const [sentFriendRequests, setSentFriendRequests] = useAtom(sentFriendRequestsAtom);
 
-
-
-  /** 
-   * This function is used to get the friends list of the user.
-   * 
-   * @returns {Array}
-   *  
-   * **/
   const getFriends = async () => {
     try {
-      const friends = await apiGet('friends', 'getFriends');
+      const friends: Friendship[] = await apiGet('friends', 'getFriends');
       setFriendsList(friends);
       return friends;
     } catch (error) {
@@ -76,16 +29,9 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to get the blocked friends list of the user.
-   * 
-   * @returns {Array}
-   *  
-   * **/
   const getBlockedFriends = async () => {
     try {
-      const blockedFriends = await apiGet('friends', 'getBlockedFriends');
+      const blockedFriends: Friendship[] = await apiGet('friends', 'getBlockedFriends');
       setBlockedFriendsList(blockedFriends);
       return blockedFriends;
     } catch (error) {
@@ -94,16 +40,9 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to get the received friend requests of the user.
-   * 
-   * @returns {Array}
-   *  
-   * **/
   const getReceivedFriendRequests = async () => {
     try {
-      const receivedRequests = await apiGet('friends', 'getReceivedFriendRequests');
+      const receivedRequests: Friendship[] = await apiGet('friends', 'getReceivedFriendRequests');
       setReceivedFriendRequests(receivedRequests);
       return receivedRequests;
     } catch (error) {
@@ -112,16 +51,9 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to get the sent friend requests of the user.
-   * 
-   * @returns {Array}
-   *  
-   * **/
   const getSentFriendRequests = async () => {
     try {
-      const sentRequests = await apiGet('friends', 'getSentFriendRequests');
+      const sentRequests: Friendship[] = await apiGet('friends', 'getSentFriendRequests');
       setSentFriendRequests(sentRequests);
       return sentRequests;
     } catch (error) {
@@ -130,18 +62,9 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to send a friend request to a user.
-   * 
-   * @param {string} id The id of the user to send the friend request to.
-   * @returns {Object} An object containing the success status and an error message if the request fails to send.
-   * 
-   * **/
-
-  const sendFriendRequest = async (id: string) => {
+  const sendFriendRequest = async (username: string) => {
     try {
-      const result = await apiPost('friends', 'sendFriendRequest', {}, id);
+      const result = await apiPost('friends', 'sendFriendRequest', {}, username);
       await getSentFriendRequests();
       return { success: true, result };
     } catch (error) {
@@ -150,17 +73,9 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to accept a friend request.
-   * 
-   * @param {string} id The id of the friend request to accept.
-   * @returns {Object} An object containing the success status and an error message if the request fails to accept.
-   * 
-   * **/
-  const acceptFriendRequest = async (id: string) => {
+  const acceptFriendRequest = async (username: string) => {
     try {
-      const result = await apiPost('friends', 'acceptFriendRequest', {}, id);
+      const result = await apiPost('friends', 'acceptFriendRequest', {}, username);
       await getFriends();
       await getReceivedFriendRequests();
       return { success: true, result };
@@ -170,19 +85,10 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to reject a friend request.
-   * 
-   * @param {string} id The id of the friend request to reject.
-   * @returns {Object} An object containing the success status and an error message if the request fails to reject.
-   *    
-   * **/
-
-  const rejectFriendRequest = async (id: string) => {
+  const rejectFriendRequest = async (username: string) => {
     try {
-      const result = await apiDelete('friends', 'deleteFriendRequest', id);
-      //TODO strigfy() the response
+      const result = await apiDelete('friends', 'deleteFriendRequest', username);
+      await getFriends();
       await getReceivedFriendRequests();
       return { success: true, result };
     } catch (error) {
@@ -191,17 +97,9 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to block a friend.
-   * 
-   * @param {string} id The id of the friend to block.
-   * @returns {Object} An object containing the success status and an error message if the request fails to block.
-   * 
-   * **/
-  const blockFriend = async (id: string) => {
+  const blockFriend = async (username: string) => {
     try {
-      const result = await apiPost('friends', 'blockFriend', {}, id);
+      const result = await apiPost('friends', 'blockFriend', {}, username);
       await getFriends();
       await getBlockedFriends();
       return { success: true, result };
@@ -211,23 +109,31 @@ export function useFriends() {
     }
   };
 
-
-  /** 
-   * This function is used to unblock a friend.
-   * 
-   * @param {string} id The id of the friend to unblock.
-   * @returns {Object} An object containing the success status and an error message if the request fails to unblock.
-   *  
-   * **/
-  const unblockFriend = async (id: string) => {
+  const unblockFriend = async (username: string) => {
     try {
-      const result = await apiPost('friends', 'unblockUser', {}, id);
+      const result = await apiPost('friends', 'unblockUser', {}, username);
       await getBlockedFriends();
       return { success: true, result };
     } catch (error) {
       console.error('Unblock friend error:', error);
       return { success: false, error: 'Failed to unblock friend' };
     }
+  };
+
+  const checkIfAlreadySentRequest = (username: string) =>
+    sentFriendRequests.some((request) => request.friend === username);
+
+  const checkIfReceivedRequest = (username: string) =>
+    receivedFriendRequests.some((request) => request.creator === username);
+
+  const checkIfAreFriends = (username: string) =>
+    friendsList.some((friendship) => friendship.friend === username || friendship.creator === username);
+
+  const getAllData = async () => {
+    await getFriends();
+    await getBlockedFriends();
+    await getReceivedFriendRequests();
+    await getSentFriendRequests();
   };
 
   return {
@@ -244,6 +150,9 @@ export function useFriends() {
     rejectFriendRequest,
     blockFriend,
     unblockFriend,
+    checkIfAlreadySentRequest,
+    checkIfReceivedRequest,
+    checkIfAreFriends,
+    getAllData,
   };
 }
-

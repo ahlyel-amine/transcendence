@@ -49,16 +49,16 @@ export function SearchResults({
                 className="flex items-center gap-3 p-3 hover:bg-[#3d3048] cursor-pointer border-b border-[#3d3048] last:border-b-0"
                 onClick={() => onSelectUser(user)}
                 role="button"
-                aria-label={`Select user ${user.display_name}`}
+                aria-label={`Select user ${user.username}`}
               >
                 <img
                   src={user.avatar || "/placeholder.svg"}
-                  alt={user.display_name}
+                  alt={user.username}
                   className="w-8 h-8 border-2 border-[#3d3048] pixelated"
                 />
                 <div className="flex flex-col">
                   <span className="text-sm text-[#ffffff]">
-                    {user.display_name}
+                    {user.username}
                   </span>
                   <span className="text-xs text-[#9c94aa]">
                     Lvl {user.level} | {user.rank}

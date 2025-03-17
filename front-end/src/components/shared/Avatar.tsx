@@ -2,29 +2,37 @@
 import UserProfile from "@/types/UserProfile";
 import { useRouter } from "next/navigation";
 import { Card } from "./Card";
+import { useProfile } from "@/store/profileStore";
 
 interface AvatarProps {
-  profile?: UserProfile;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   showBorder?: boolean;
   borderClassName?: string;
   isLink?: boolean;
+  username?: string;
+  avatar?: string;
 }
 
 function Avatar({
-  profile,
   size = "md",
   className,
   showBorder = true,
   borderClassName = "border-2 border-background",
   isLink = false,
+  username,
+  avatar,
 }: AvatarProps) {
   const router = useRouter();
+  const { userProfile } = useProfile();
 
+  if(!avatar)
+  {
+     avatar = userProfile?.avatar;
+  }
   const handleClick = () => {
-    if (isLink && profile?.display_name) {
-      router.push(new URL(`pimpon/profiles/${profile.display_name}`, window.location.origin).href);
+    if (isLink && username) {
+      router.push(new URL(`pimpon/profiles/${username}`, window.location.origin).href);
     }
   };
 
@@ -44,7 +52,7 @@ function Avatar({
         onClick={handleClick}
       >
         <img
-          src={profile?.avatar || "/images/avatar.svg"}
+          src={avatar || "/images/avatar.svg"}
           alt="Avatar"
           className="w-full h-full object-cover"
         />

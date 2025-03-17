@@ -29,6 +29,7 @@ export default function LoginForm() {
       const result = await login(emailOrUsername, password);
       if (result?.success) {      
           showSuccessToast('Login successful');
+          router.push("/");
         }
         else if (result?.errors) {
         result.errors.forEach((error: any) => {

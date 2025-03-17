@@ -3,7 +3,7 @@ import React from "react";
 import Image from "next/image";
 import PaddleAnim from "@/components/3dAnimations/PaddleAnim";
 import OAuthForm from "@/components/auth/OAuthForm";
-import { redirect, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/authStore";
 
 export default function AuthLayout({
@@ -17,10 +17,6 @@ export default function AuthLayout({
   console.log("Title:", title);
   const { isAuthenticated } = useAuth();
 
-  if (isAuthenticated) {
-    redirect("/pimpon/profiles/me");
-  }
-  
   return (
     <div className="flex h-screen w-screen flex-col md:flex-row">
       {/* Left Section for the form */}
@@ -37,8 +33,8 @@ export default function AuthLayout({
         </div>
         {children}
         {/* OAuth buttons */}
-        {(title !== "2FA" && title !== "RESET-PASSWORD") ? (
-          <OAuthForm />) : (null
+        {(title !== "LOGIN" && title !== "REGISTER") ? (
+          null) : (<OAuthForm />
         )}
       </div>
 

@@ -4,15 +4,13 @@ import { Card } from "../shared/Card";
 import Match from "@/types/Match";
 
 interface MatchesSidebarProps {
-  matchesTogether: number;
-  winsAgainst: number;
   matches: Match[];
 }
 
-function MatchesSidebar({ matchesTogether, winsAgainst, matches: initialMatches }: MatchesSidebarProps) {
-  const [matches, setMatches] = useState<Match[]>(initialMatches);
+function MatchesSidebar({ matches }: MatchesSidebarProps) {
 
-
+  const matchesTogether = matches.length;
+  const winsAgainst = matches.filter((match) => match.player1_score > match.player2_score).length;
   return (
     <div className="flex flex-col h-full gap-12 ">
       {/* Stats Cards */}
@@ -22,7 +20,7 @@ function MatchesSidebar({ matchesTogether, winsAgainst, matches: initialMatches 
           <div className="  text-7xl text-white mb-4">
             {matchesTogether}
           </div>
-          <div className=" text-2xl text-white">Matches Together</div>
+          <div className=" text-3xl text-nowrap text-white">Matches Together</div>
         </Card>
 
         {/* Wins Against */}
@@ -30,13 +28,13 @@ function MatchesSidebar({ matchesTogether, winsAgainst, matches: initialMatches 
           <div className="text-7xl text-white mb-4">
             {winsAgainst}
           </div>
-          <div className="text-2xl text-white">Wins Against</div>
+          <div className="text-3xl text-white">Wins Against</div>
         </Card>
       </Card>
       
       {/* Match History */}
-      <Card top className="flex flex-col flex-grow bg-wine p-4 h-full">
-        <h1 className="  text-2xl text-white mb-4">Match Against</h1>
+      <Card top className="flex flex-col flex-grow bg-wine h-full">
+        <h1 className=" text-3xl text-white mb-4">Match Against</h1>
         <MatchHistory matches={matches} side />
       </Card>
     </div>

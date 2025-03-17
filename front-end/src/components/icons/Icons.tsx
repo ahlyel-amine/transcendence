@@ -875,6 +875,54 @@ const UploadIcon: React.FC<IconProps> = ({
   </div>
 );
 
+
+
+const PendingIcon : React.FC<IconProps> = ({
+  height = 24,
+  width = 24,
+  color = "background",
+  className = "",
+}) => (
+  <div className={className}>
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M22 13H20V14H22V13Z" fill={`var(--${color})`}/>
+      <path d="M23 11H22V13H23V11Z" fill={`var(--${color})`}/>
+      <path d="M22 10H20V11H22V10Z" fill={`var(--${color})`}/>
+      <path d="M20 11H19V13H20V11Z" fill={`var(--${color})`}/>
+      <path d="M19 19H17V20H19V19Z" fill={`var(--${color})`}/>
+      <path d="M20 17H19V19H20V17Z" fill={`var(--${color})`}/>
+      <path d="M19 16H17V17H19V16Z" fill={`var(--${color})`}/>
+      <path d="M17 17H16V19H17V17Z" fill={`var(--${color})`}/>
+      <path d="M11 20H10V22H11V20Z" fill={`var(--${color})`}/>
+      <path d="M13 22H11V23H13V22Z" fill={`var(--${color})`}/>
+      <path d="M14 20H13V22H14V20Z" fill={`var(--${color})`}/>
+      <path d="M13 19H11V20H13V19Z" fill={`var(--${color})`}/>
+      <path d="M7 19H5V20H7V19Z" fill={`var(--${color})`}/>
+      <path d="M14 2H13V4H14V2Z" fill={`var(--${color})`}/>
+      <path d="M13 4H11V5H13V4Z" fill={`var(--${color})`}/>
+      <path d="M13 1H11V2H13V1Z" fill={`var(--${color})`}/>
+      <path d="M11 2H10V4H11V2Z" fill={`var(--${color})`}/>
+      <path d="M8 17H7V19H8V17Z" fill={`var(--${color})`}/>
+      <path d="M8 5H7V7H8V5Z" fill={`var(--${color})`}/>
+      <path d="M7 7H5V8H7V7Z" fill={`var(--${color})`}/>
+      <path d="M7 16H5V17H7V16Z" fill={`var(--${color})`}/>
+      <path d="M7 4H5V5H7V4Z" fill={`var(--${color})`}/>
+      <path d="M5 17H4V19H5V17Z" fill={`var(--${color})`}/>
+      <path d="M5 11H4V13H5V11Z" fill={`var(--${color})`}/>
+      <path d="M5 5H4V7H5V5Z" fill={`var(--${color})`}/>
+      <path d="M4 10H2V11H4V10Z" fill={`var(--${color})`}/>
+      <path d="M4 13H2V14H4V13Z" fill={`var(--${color})`}/>
+      <path d="M2 11H1V13H2V11Z" fill={`var(--${color})`}/>
+    </svg>
+  </div>
+);
+
 export {
   CancelIcon,
   ChatIcon,
@@ -892,5 +940,6 @@ export {
   AddFriendIcon,
   BlockIcon,
   UnblockIcon,
-  UploadIcon
+  UploadIcon,
+  PendingIcon
 };

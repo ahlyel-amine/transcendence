@@ -3,11 +3,14 @@ import {
   AddFriendIcon,
   BlockIcon,
   ChatIcon,
-  NotificationIcon,
 } from "../icons/Icons";
 import Avatar from "../shared/Avatar";
 import UserProfile from "@/types/UserProfile";
 import { Card } from "../shared/Card";
+import { useFriends } from "@/store/friendsStore";
+import FriendsButton from "./graph/friends/FriendsButton";
+import { showInfoToast } from "@/app/utils/actions/toastActions";
+import { useRouter } from "next/navigation";
 
 interface ProfileHeaderProps {
   profile: UserProfile;
@@ -18,6 +21,16 @@ export default function ProfileHeader({
   profile,
   isme = false,
 }: ProfileHeaderProps) {
+
+  const {blockFriend} = useFriends();
+  const router = useRouter();
+  const handleBlockUser = () => {
+    blockFriend(profile.username);
+    showInfoToast(`Blocked ${profile.username} successfully`);
+    router.push("/");
+  };
+
+  
   return (
     <>
       <Card
@@ -33,7 +46,8 @@ export default function ProfileHeader({
           <div className="flex flex-col gap-2">
             {/* Avatar */}
             <Avatar
-              profile={profile}
+              username={profile.username}
+              avatar={profile.avatar}
               size="xl"
               borderClassName="border-4 border-wine"
               className="justify-center items-center flex"
@@ -43,21 +57,19 @@ export default function ProfileHeader({
             <div className="flex flex-row gap-3">
               {/* Action buttons grid */}
               <div className="grid grid-cols-2 gap-2">
-                <button className="bg-green h-16 w-16 ">
-                  <AddFriendIcon
-                    height={38}
-                    width={38}
-                    className="flex justify-center items-center"
-                  />
-                </button>
-                <button className="bg-orange h-16 w-16 ">
+              <FriendsButton profile={profile} />
+                <button className="bg-orange h-16 w-16 "
+                onClick={() => handleBlockUser()}
+                >
                   <BlockIcon
                     height={38}
                     width={38}
                     className="flex justify-center items-center"
                   />
                 </button>
-                <button className="bg-foreground w-36 h-14 col-span-2 p-2 flex items-center justify-center">
+                <button className="bg-foreground w-36 h-14 col-span-2 p-2 flex items-center justify-center"
+                onClick={() => router.push(`/pimpon/chat/${profile.username}`)}
+                >
                   <ChatIcon
                     height={38}
                     width={38}
@@ -76,14 +88,16 @@ export default function ProfileHeader({
               </h1>
             </div>
             <div className="text-center sm:text-right mt-2 sm:mt-0">
-              <h2 className="  text-base sm:text-lg md:text-[64px] text-background opacity-50">
-                {profile.display_name.split(" ").map((part, index) => (
-                  <div key={index}>
-                    {part}
-                    <br />
-                  </div>
-                ))}
-              </h2>
+              {profile.username !== profile.display_name && (
+                <h2 className="text-base sm:text-lg md:text-[64px] text-background opacity-50">
+                  {profile.display_name.split(" ").map((part, index) => (
+                    <div key={index}>
+                      {part}
+                      <br />
+                    </div>
+                  ))}
+                </h2>
+              )}
             </div>
           </div>
         </div>

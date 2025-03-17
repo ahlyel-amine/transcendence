@@ -33,12 +33,12 @@ export const generateFakeMatches = (count: number, userId: number): Match[] => {
     
     return {
       id: `match-${userId}-${i}`,
-      playerUsername: `Player ${userId}`,
-      opponentUsername: `Opponent ${i}`,
-      playerAvatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=player${userId}&backgroundColor=d1d4f9`,
-      opponentAvatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent${i}&backgroundColor=c0aede`,
-      scorePlayer: playerScore,
-      scoreopponent: opponentScore,
+      player_1_username: `Player ${userId}`,
+      player_2_username: `Opponent ${i}`,
+      player_1_avatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=player${userId}&backgroundColor=d1d4f9`,
+      player_2_avatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent${i}&backgroundColor=c0aede`,
+      player1_score: playerScore,
+      player2_score: opponentScore,
       time: generateRandomTime(i),
     }
   })
@@ -52,7 +52,7 @@ export const generatePerformanceData = (matches: Match[], userId: number) => {
 
   return matches
     .map((match, index) => {
-      const isWin = match.scorePlayer > match.scoreopponent
+      const isWin = match.player1_score > match.player2_score
 
       totalWins += isWin ? 1 : 0
       totalGames += 1
@@ -72,8 +72,8 @@ export const generatePerformanceData = (matches: Match[], userId: number) => {
         name: `Game ${index + 1}`,
         skillValue: skillProgression,
         performance: Math.round(winRatio),
-        scorePlayer: match.scorePlayer,
-        scoreopponent: match.scoreopponent,
+        scorePlayer: match.player1_score,
+        scoreopponent: match.player2_score,
         time: match.time,
         isWin,
       }
@@ -84,7 +84,7 @@ export const generatePerformanceData = (matches: Match[], userId: number) => {
 export const calculateStats = (matches: Match[]) => {
   const totalMatches = matches.length
   const wins = matches.filter((match) => {
-    return Number(match.scorePlayer) > Number(match.scoreopponent)
+    return Number(match.player1_score) > Number(match.player2_score)
   }).length
 
   let currentStreak = 0
@@ -92,7 +92,7 @@ export const calculateStats = (matches: Match[]) => {
   let lastResult: boolean | null = null
 
   matches.forEach((match) => {
-    const isWin = Number(match.scorePlayer) > Number(match.scoreopponent)
+    const isWin = Number(match.player1_score) > Number(match.player2_score)
 
     if (isWin === lastResult) {
       currentStreak++

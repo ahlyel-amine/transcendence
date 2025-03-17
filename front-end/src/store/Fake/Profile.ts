@@ -10,13 +10,14 @@ import { Rank } from "@/types/Match"
 const generateFakeProfile = (): UserProfile => ({
   user: 1,
   display_name: "Test User",
-  username : "testuser",
+  username: "testuser",
   avatar: "https://api.dicebear.com/6.x/pixel-art/svg?seed=test-user&backgroundColor=d1d4f9",
   xp: 4500,
   level: 5,
   rank: "bronze" as Rank,
   xp_progress: "60%",
   xp_to_next_level: "1000",
+  win_streak: 0
 })
 
 const generateFakeProfiles = (count: number): UserProfile[] => {
@@ -30,6 +31,7 @@ const generateFakeProfiles = (count: number): UserProfile[] => {
     rank: ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'radiant', 'unranked'][i % 4] as Rank,
     xp_progress: `${Math.floor(Math.random() * 100)}`,
     xp_to_next_level: (Math.floor(Math.random() * 2000) + 500).toString(),
+    win_streak: Math.floor(Math.random() * 10),
   }))
 }
 

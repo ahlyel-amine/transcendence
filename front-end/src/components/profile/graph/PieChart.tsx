@@ -7,7 +7,7 @@ interface WinRatePieChartProps {
 }
 
 export default function WinRatePieChart({ matches }: WinRatePieChartProps) {
-  const winCount = matches.filter(match => match.scorePlayer > match.scoreopponent).length;
+  const winCount = matches.filter(match => match.player1_score > match.player2_score).length;
   const lossCount = matches.length - winCount;
   const winPercentage = matches.length > 0 ? Math.round((winCount / matches.length) * 100) : 0;
   

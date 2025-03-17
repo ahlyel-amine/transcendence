@@ -1,10 +1,13 @@
 'use client';
 
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect } from 'react';
 import SideBar from '../../components/pimpon/sidebar/sidebar';
 import Header from '../../components/pimpon/header/header';
 import LoadingFlag from '../../components/LoadingFlag';
 import { usePathname } from 'next/navigation';
+import { useNotifications } from '@/store/NotificationStore';
+import { useProfile } from '@/store/profileStore';
+import { useFriends } from '@/store/friendsStore';
 
 
 interface DashboardPageProps {
@@ -13,6 +16,41 @@ interface DashboardPageProps {
 
 const DashboardPage: React.FC<DashboardPageProps> =  ({ children }) => {
   const path = usePathname();
+  const {caliingwebsocket} = useNotifications();
+  const {userProfile,fetchUserProfile} = useProfile();
+  const {getAllData} = useFriends();
+
+    /**
+   * Automatically fetch the profile data when the hook is used, if the data is not already loaded.
+   */
+
+    useEffect(() => {
+      getAllData();
+    }, []);
+
+useEffect(() => {
+  if (!userProfile) {
+    fetchUserProfile();
+  }
+
+}, [userProfile, fetchUserProfile]);
+
+useEffect(() => {
+  let wsNotif: any = null;
+  
+  const setupWebSocket = async () => {
+    wsNotif = await caliingwebsocket();
+  };
+  
+  setupWebSocket();
+  
+  // Cleanup WebSocket connection on unmount
+  return () => {
+    if (wsNotif) {
+      wsNotif.close();
+    }
+  };
+}, []);
 
   if (path.startsWith('/pimpon/game')) {
     return <div>{children}</div>

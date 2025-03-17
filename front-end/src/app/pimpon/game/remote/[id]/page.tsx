@@ -1,5 +1,4 @@
 "use client"
-import { apiWebSocket } from '@/app/utils/actions/apiActions';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import React, { RefObject, useEffect, useRef, useState } from 'react'
@@ -526,7 +525,7 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-      socketRef.current = apiWebSocket("game", "socket", id);
+      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}`);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
       animate(dataTemp);

@@ -121,7 +121,7 @@ const RankIcon: React.FC<IconProps> = ({ rank, height = 90, width = 90, classNam
     radiant: RadiantIcon,
     unranked: Unranked,
   };
-  const IconComponent = icons[rank??'unranked'];
+  const IconComponent = icons[(rank?.toLowerCase() as Rank)??'unranked'];
   return IconComponent ? <IconComponent height={height} width={width} className={className} /> : null;
 };
 

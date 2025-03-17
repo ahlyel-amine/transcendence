@@ -1,5 +1,4 @@
 "use client"
-import { apiWebSocket } from '@/app/utils/actions/apiActions';
 import { useProfile } from '@/store/profileStore';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react'
@@ -148,14 +147,9 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
 type BracketsProps = {
   brackets: BracketObject[] | null;
   winner: string;
-  error?: string;
 }
 
-function Brackets({brackets, winner, error}: BracketsProps) {
-  if (error) {
-    return <div>{error}</div>
-  }
-
+function Brackets({brackets, winner}: BracketsProps) {
   if (!brackets) {
     return <div>Loading...</div>
   }
@@ -185,7 +179,6 @@ function Tournament({}: Props) {
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
   const [actionState, setActionState] = useState<ActionButtonState>("none");
   const [winner, setWinner] = useState<string>("Winner");
-  const [error, setError] = useState<string | undefined>(undefined);
   const router = useRouter();
 
   function updateActionState(brackets: BracketObject[]) {
@@ -251,7 +244,12 @@ function Tournament({}: Props) {
 
 
   useEffect(() => {
-    const socket = apiWebSocket("tournament", 'socket', id);
+    if (socketRef.current) {
+      socketRef.current.close();
+    }
+
+    const socket = new WebSocket(`ws://${window.location.hostname}:8000/ws/tournament/${id}`);
+    socketRef.current = socket;
 
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data);
@@ -264,18 +262,15 @@ function Tournament({}: Props) {
         setActionState("wait");
         router.push(data.url);
       }
-      else if (data.status === "error") {
-        setError(data.message);
-      }
     };
 
     socket.onclose = () => {
       console.log("Disconnected from WebSocket");
     };
 
-    socketRef.current = socket;
-
-    return () => socketRef.current?.close();
+    return () => {
+      socket.close();
+    };
   }, [id]);
 
   return (
@@ -284,7 +279,7 @@ function Tournament({}: Props) {
         {actionState !== "none" && <ActionButton action={actionState} socketRef={socketRef} />}
       </div>
       <div className="flex h-screen justify-center gap-10 items-center">
-        <Brackets brackets={brackets} winner={winner} error={error} />
+        <Brackets brackets={brackets} winner={winner} />
       </div>
     </>
   );

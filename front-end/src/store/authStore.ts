@@ -42,6 +42,13 @@ const isAuthenticatedAtom = atom<boolean>(false);
 
 /**
  *
+ * this atom is used to store the 2fa status of the user.
+ * it is initialized with a value of false, which means the user is not allowed to go to 2fa page.
+ * **/
+const is2faAtom = atom<boolean>(false);
+
+/**
+ *
  * This atom is used to store the OAuth provider name.
  * It is initialized with a value of null, which means no provider is selected.
  *
@@ -64,6 +71,7 @@ const providerAtom = atomWithStorage<string | null>("auth-provider", null);
 export function useAuth() {
   const [isAuthenticated, setIsAuthenticated] = useAtom(isAuthenticatedAtom);
   const [provider, setProvider] = useAtom(providerAtom);
+  const [is2fa, setIs2fa] = useAtom(is2faAtom);
 
   /**
    * This function is used to login a user.
@@ -87,6 +95,9 @@ export function useAuth() {
       if (response.message) {
         setIsAuthenticated(true);
         return { success: true };
+      } else if (response.data) {
+        setIs2fa(true);
+        return { success: true, data: response.data };
       } else {
         return { success: false, error: response.error || "Login failed" };
       }
@@ -107,8 +118,18 @@ export function useAuth() {
    * @returns {Object} An object containing the success status and an error message if the registration fails.
    *
    * **/
-  const register = async (username: string, email: string, password: string, password2: string ) => {
-    const validationErrors = validateAndShowErrors(registerSchema, { username, email, password, password2,});
+  const register = async (
+    username: string,
+    email: string,
+    password: string,
+    password2: string
+  ) => {
+    const validationErrors = validateAndShowErrors(registerSchema, {
+      username,
+      email,
+      password,
+      password2,
+    });
     if (validationErrors.length > 0) {
       return { success: false, errors: validationErrors };
     }
@@ -158,11 +179,13 @@ export function useAuth() {
   const resetPasswordEmail = async (email: string) => {
     try {
       const response = await apiPost("auth", "resetPassword", { email });
-      if(response.message){
-      return { success: true, message: response.message };
-      }
-      else{
-        return { success: false, errors: response.error || "Failed to send reset email" };
+      if (response.message) {
+        return { success: true, message: response.message };
+      } else {
+        return {
+          success: false,
+          errors: response.error || "Failed to send reset email",
+        };
       }
     } catch (error) {
       console.error("Reset password email error:", error);
@@ -187,21 +210,23 @@ export function useAuth() {
     try {
       const response = await apiPost("auth", "confirmResetPassword", {
         email: email,
-        token : token,
-        password : newPassword,
-        confirmPassword : password2
+        token: token,
+        password: newPassword,
+        confirmPassword: password2,
       });
-      if(response.message){
+      if (response.message) {
         return { success: true, message: response.message };
-        }
-        else{
-          return { success: false, errors: response.error || "Failed to send reset email" };
-        }
-      } catch (error) {
-        console.error("Reset password email error:", error);
-        return { success: false, error: "Failed to send reset email" };
+      } else {
+        return {
+          success: false,
+          errors: response.error || "Failed to send reset email",
+        };
       }
-    };
+    } catch (error) {
+      console.error("Reset password email error:", error);
+      return { success: false, error: "Failed to send reset email" };
+    }
+  };
 
   /**
    * This function is used to refresh the user token.
@@ -266,6 +291,9 @@ export function useAuth() {
         if (response.message) {
           setIsAuthenticated(true);
           return { success: true };
+        } else if (response.data) {
+          setIs2fa(true);
+          return { success: true, data: response.data };
         } else {
           return {
             success: false,
@@ -280,7 +308,11 @@ export function useAuth() {
     [provider]
   );
 
-  const changePassword = async ( oldPassword: string, newPassword: string, confirmPassword: string ) => {
+  const changePassword = async (
+    oldPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ) => {
     const validationErrors = validateAndShowErrors(changePasswordSchema, {
       oldPassword,
       newPassword,
@@ -291,15 +323,17 @@ export function useAuth() {
     }
     try {
       const response = await apiPost("auth", "changePassword", {
-          current_password : oldPassword,
-          new_password : newPassword,
-          confirm_password : confirmPassword
+        current_password: oldPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
       });
       if (response.message) {
         return { success: true, message: response.message };
-      }
-      else {
-        return { success: false, error: response.error || "Failed to change password" };
+      } else {
+        return {
+          success: false,
+          error: response.error || "Failed to change password",
+        };
       }
     } catch (error) {
       console.error("Change password error:", error);
@@ -317,6 +351,7 @@ export function useAuth() {
     refreshToken,
     initiateOAuthLogin,
     handleOAuthCallback,
-    changePassword
+    changePassword,
+    is2fa,
   };
 }

@@ -12,7 +12,7 @@ const generateFakeContact = (id: number): ChatContact => ({
     ["d1d4f9", "b6e3f4", "c0aede", "ffd5dc"][id % 4]
   }`,
   lastMessage: ["Hello there!", "What's up?", "Good game!", "Are you ready?"][id % 4],
-  timestamp:  Date().toString(), // Use ISO string for consistency
+  timestamp: new Date().toISOString(), // Fixed: Use toISOString() for consistency
   status: (["online", "away", "offline"] as const)[id % 3],
   unreadCount: Math.floor(Math.random() * 5),
 })
@@ -21,9 +21,9 @@ const generateFakeContacts = (count: number): ChatContact[] => {
   return Array.from({ length: count }, (_, i) => ({
     userId: i + 1,
     displayName: `Youssef Lyoussfi`,
-    avatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=youssef&backgroundColor=d1d4f9`,
+    avatar: `https://api.dicebear.com/6.x/pixel-art/svg?seed=user-${i+1}&backgroundColor=d1d4f9`,
     lastMessage: "Ey yooo but whats up",
-    timestamp:  Date().toString(), // Use ISO string for consistency
+    timestamp: new Date().toISOString(), // Fixed: Use toISOString() for consistency
     status: i === 0 ? "online" : i === 1 ? "away" : "offline",
     unreadCount: i === 0 ? 2 : 0,
   }))
@@ -39,8 +39,8 @@ const generateFakeMessage = (id: number, senderId: number): ChatMessage => ({
         ? "test test ..... longer text"
         : id % 5 === 0
           ? "Ey yooo whats up"
-          : "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollis anim id est laborum",
-  timestamp: new Date().toISOString(), // Use ISO string for consistency
+          : "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  timestamp: new Date().toISOString(),
 })
 
 const generateFakeMessages = (count: number, currentUserId: number, contactId: number): ChatMessage[] => {
@@ -60,7 +60,7 @@ export function useFakeChats() {
   const [chatUsers, setChatContacts] = useAtom(chatContactsAtom)
   const [selectedChatUser, setSelectedContact] = useAtom(selectedContactAtom)
   const [chatMessages, setChatMessages] = useAtom(chatMessagesAtom)
-  const [currentUserId, setCurrentUserId] = useAtom(currentUserIdAtom)
+  const [currentUserId] = useAtom(currentUserIdAtom) // Removed unused setter
 
   // Simulated API call delay
   const simulateDelay = () => new Promise((resolve) => setTimeout(resolve, 500))
@@ -68,7 +68,7 @@ export function useFakeChats() {
   // Fetch fake contacts
   const fetchChatUsers = async () => {
     await simulateDelay()
-    const contacts = generateFakeContacts(100)
+    const contacts = generateFakeContacts(5)
     setChatContacts(contacts)
     return contacts
   }
@@ -79,7 +79,7 @@ export function useFakeChats() {
   const fetchChatMessages = async (contactId: number) => {
     await simulateDelay()
 
-    // Predefined messages to match the Figma design
+    // Predefined messages with variety to test UI
     const messages = [
       {
         id: "1",
@@ -90,7 +90,7 @@ export function useFakeChats() {
       {
         id: "2",
         senderId: currentUserId,
-        text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollis anim id est laborum",
+        text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
         timestamp: new Date().toISOString(),
       },
       {
@@ -113,6 +113,8 @@ export function useFakeChats() {
 
   // Send a fake message
   const sendChatMessage = async (contactId: number, text: string) => {
+    if (!text.trim()) return null;
+    
     await simulateDelay()
 
     const newMessage: ChatMessage = {
@@ -154,6 +156,12 @@ export function useFakeChats() {
     return contact
   }
 
+  // Get messages for the currently selected chat
+  const getSelectedChatMessages = () => {
+    if (!selectedChatUser) return []
+    return chatMessages[selectedChatUser.userId] || []
+  }
+
   // Initialize contacts if empty
   useEffect(() => {
     if (chatUsers.length === 0) {
@@ -170,5 +178,6 @@ export function useFakeChats() {
     fetchChatMessages,
     sendChatMessage,
     selectChatUser,
+    getSelectedChatMessages, // New helper function
   }
 }

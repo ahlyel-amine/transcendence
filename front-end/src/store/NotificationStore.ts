@@ -49,7 +49,15 @@ export function useNotifications() {
           ...message,
           read: false,
         };
-        setNotifications((prev) => [newNotification, ...prev]);
+        // if(message.type === "game_invite"){
+        //   showInfoToast(message.message);
+        // }
+        // else if(message.type === "friend_request"){
+        //   showInfoToast(message.message);
+        // }
+        // else if(message.type === "friendship"){
+        // else{
+        setNotifications((prev) => [message, ...prev]);
         setUnreadCount((prev) => prev + 1);
         showInfoToast(message.message);
       };
@@ -126,3 +134,5 @@ export function useNotifications() {
     caliingwebsocket
   };
 }
+
+
