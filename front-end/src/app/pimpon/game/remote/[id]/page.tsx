@@ -156,6 +156,8 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     // Debug GUI
     gui = new GUI();
 
+    gui.close();
+
     gui.add(GameState, 'gamePaused').name('Pause Game');
 
     const configGroup = gui.addFolder('Config');
@@ -199,16 +201,16 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     ball.name = "ball";
     scene.add(ball);
 
-    const ballGroup = gui.addFolder('Ball');
+    // const ballGroup = gui.addFolder('Ball');
 
     // ball controls
-    ballGroup.add(ball.position, 'x', -2, 2);
-    ballGroup.add(ball.position, 'y', -2, 2);
-    ballGroup.add(ball.position, 'z', -2, 2);
-    ballGroup.add(ball.geometry.parameters, 'radius', 0.01, 0.1).onChange((radius) => {
-      ball.geometry.dispose();
-      ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
-    });
+    // ballGroup.add(ball.position, 'x', -2, 2);
+    // ballGroup.add(ball.position, 'y', -2, 2);
+    // ballGroup.add(ball.position, 'z', -2, 2);
+    // ballGroup.add(ball.geometry.parameters, 'radius', 0.01, 0.1).onChange((radius) => {
+    //   ball.geometry.dispose();
+    //   ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
+    // });
 
     // for (let x = -1.3; x <= 1.3; x += .05) {
     //   let heh = new THREE.Mesh(
