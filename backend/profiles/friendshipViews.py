@@ -85,7 +85,7 @@ def block_friend(request, username):
 
         if friendship.creator == request.user:
             friendship.blocked_by_creator = True
-        else:
+        elif friendship.friend == request.user:
             friendship.blocked_by_friend = True
         friendship.save()
     else:
@@ -143,7 +143,7 @@ def unblock_friend(request, username):
             else:
                 friendship.blocked_by_creator = False
                 friendship.save()
-        else:
+        elif friendship.friend == request.user:
             if not friendship.blocked_by_creator:
                 friendship.delete()
             else:
@@ -193,6 +193,12 @@ def accept_friend_request(request, username):
             status=status.HTTP_404_NOT_FOUND,
         )
 
+    if friendship.blocked_by_creator or friendship.blocked_by_friend:
+        return Response(
+            {"error": "Forbidden", "status_code": status.HTTP_403_FORBIDDEN},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
     friendship.status = "ACCEPTED"
     friendship.save()
     return Response(
@@ -235,8 +241,8 @@ class FriendshipView(generics.CreateAPIView, generics.DestroyAPIView):
             Q(creator=request.user, friend=friend) | Q(creator=friend, friend=request.user)
         ).exists():
             return Response(
-                {"error": "Friendship already exists", "status_code": status.HTTP_400_BAD_REQUEST},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"error": "Forbidden", "status_code": status.HTTP_403_FORBIDDEN},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         Friendship.objects.create(
