@@ -2,6 +2,7 @@ import Link from 'next/link';
 import React, { useState, useRef, useEffect } from 'react';
 import Notification from './notification';
 import { useAuth } from '@/store/authStore';
+import { useProfile } from '@/store/profileStore';
 import { redirect } from 'next/navigation';
 
 interface ProfileProps {
@@ -11,6 +12,7 @@ interface ProfileProps {
 function Profile({ className = '' }: ProfileProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { logout } = useAuth();
+  const {userProfile} = useProfile();
 
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -46,8 +48,8 @@ function Profile({ className = '' }: ProfileProps) {
   return (
     <div className={`md:relative flex space-x-4 ${className}`} ref={profileDropdownRef}>
       <img
-        src={'/images/ayel-fil.jpg'}
-        alt="Profile"
+        src={userProfile?.avatar || '/placeholder.svg'}
+        alt={userProfile?.username || 'User'}
         className="w-10 h-10 md:w-20 md:h-20 border-4 border-foreground md:border-background cursor-pointer"
         onClick={toggleDropdown}
       />

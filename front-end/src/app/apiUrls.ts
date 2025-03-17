@@ -207,19 +207,6 @@ const apiUrls = {
       `${BASE_URL}/profiles/${username}/`, // Method: GET
   },
 
-  // Game Sockets
-  matchmaking: {
-    queueUp: (gameMode: string) => `${SOCKET}/matchmaking/${gameMode}/`,
-  },
-
-  game: {
-    socket: (gameId: string) => `${SOCKET}/game/${gameId}/`,
-  },
-
-  tournament: {
-    socket: (tournamentId: string) => `${SOCKET}/tournament/${tournamentId}/`,
-  },
-
   // User Registration
   registration: {
     /**
@@ -239,7 +226,6 @@ const apiUrls = {
      * PATCH - Update game settings
      */
     updateGameSettings: () => `${BASE_URL}/game_settings/`, // Method: PATCH
-    socketGame: () => `${SOCKET}/leaderboard/`, // Method: websocket
   },
 
   // Leaderboard
@@ -253,20 +239,25 @@ const apiUrls = {
   },
 
   // Match History
-  matchHistory: {
+  Matches: {
     /**
      * GET - Get match history
      */
     getMatchHistory: () => `${BASE_URL}/macth_history/`, // Method: GET
-  }, 
+  
   
   // Match against a user
-  matchAgainst: {
     /**
      * GET - Get match history
      * @param {string} opponent - The opponent's username
      */
-    getMatchHistory: (opponent: string) => `${BASE_URL}/macth_history?opponent=${opponent}`, // Method: GET
+    getMatchAgainst: (opponent: string) => `${BASE_URL}/macth_history?opponent=${opponent}`, // Method: GET
+
+    /**
+     * GET - Get match history
+     * @param {string} username - The opponent's username
+     */
+    getUserMatchHistory: (username: string) => `${BASE_URL}/match_history/${username}/`, // Method: GET
   },
 
   // Notifications

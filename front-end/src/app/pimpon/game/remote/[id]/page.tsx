@@ -1,4 +1,5 @@
 "use client"
+
 import { apiGet, apiWebSocket } from '@/app/utils/actions/apiActions';
 import { ButtonCard } from '@/components/buttons/Iconbutton';
 import { CupIcon } from '@/components/icons/Icons';
@@ -515,7 +516,7 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-      socketRef.current = apiWebSocket("game", "socket", id);
+      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}`);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
       animate(dataTemp);

@@ -1,6 +1,7 @@
+import { Card } from "@/components/shared/Card"
 import Match from "@/types/Match"
 import React from "react"
-import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
+import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
 
 interface PerformanceGraphProps {
   matches: Match[]
@@ -11,24 +12,32 @@ const calculatePerformanceMetrics = (matches: Match[]) => {
 
   return matches
     .map((match, index) => {
-      const isWin = match.scorePlayer > match.scoreopponent
+      const isWin = match.player1_score > match.player2_score
       
-      totalXp += isWin ? 10 : 2
+      totalXp += isWin ? 50 : 0
       
       return {
         id: `game-${index}`,
         name: `Game ${index + 1}`,
         xp: totalXp,
-        scorePlayer: match.scorePlayer,
-        scoreopponent: match.scoreopponent,
+        scorePlayer: match.player1_score, 
+        scoreopponent: match.player2_score,
         time: match.time,
         isWin,
       }
     })
-    .reverse()
 }
 
 export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
+
+  if (matches.length === 0) {
+    return (
+      <Card top className="flex flex-col justify-center  p-6 h-[364px] bg-wine shadow-lg">
+        <h3 className="text-lg flex justify-center font-semibold text-foreground">Performance Progress</h3>
+        <p className="text-sm justify-center items-center flex text-foreground opacity-70 mt-2">No matches played yet</p>
+      </Card>
+    )
+  }
   const data = calculatePerformanceMetrics(matches)
 
   const CustomDot = (props: any) => {
@@ -40,28 +49,40 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
         key={payload.id}
         x={cx - 6}
         y={cy - 6}
-        width="12"
-        height="12"
+        width="14"
+        height="14"
       >
-        <circle cx="6" cy="6" r="5" fill={win ? "#73b06f" : "#f26434"} stroke="#fff" strokeWidth="1" />
+        <circle 
+          cx="6" 
+          cy="6" 
+          r="5" 
+          fill={win ? "#73b06f" : "#f26434"} 
+          stroke="#fff" 
+          strokeWidth="2"
+          opacity={0.9}
+        />
+        {win && <circle cx="7" cy="7" r="2" fill="#fff" />}
       </svg>
     )
   }
 
   return (
-    <div className="p-6 bg-wine ">
-      {/* Legend */}
-      <div className="flex items-center gap-4 mb-6">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-orange " />
-          <span className="text-sm text-foreground">XP Progress</span>
+    <Card top className="p-6 bg-wine h-[364px] shadow-lg">
+      {/* Title and Legend */}
+      <div className="mb-4">
+        <h3 className="text-lg flex font-semibold text-foreground mb-2">Performance Progress</h3>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded-sm bg-orange" />
+            <span className="text-sm text-foreground">XP Progress</span>
+          </div>
+          <div className="text-xs text-foreground opacity-70">Experience points earned over games</div>
         </div>
-        <div className="text-xs text-foreground opacity-60">Experience points over games</div>
       </div>
 
-      {/* Graph Container with Checkerboard Pattern */}
-      <div
-        className="relative h-[200px] w-full"
+      {/* Graph Container with Improved Background */}
+      <div 
+        className="relative h-[250px] w-full rounded-md overflow-hidden"
         style={{
           background: `
             linear-gradient(45deg, #322947 25%, transparent 25%),
@@ -72,40 +93,59 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
           backgroundColor: "#58406b",
           backgroundSize: "20px 20px",
           backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+          boxShadow: "inset 0 0 10px rgba(0,0,0,0.3)",
         }}
       >
         {/* Axis Lines */}
-        <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-foreground/20" />
-        <div className="absolute left-0 bottom-0 right-0 h-[2px] bg-foreground/20" />
+        <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-foreground/30" />
+        <div className="absolute left-0 bottom-0 right-0 h-[2px] bg-foreground/30" />
 
         {/* Graph */}
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
+          <LineChart data={data} margin={{ top: 15, right: 15, left: 10, bottom: 15 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#73b06f40" />
             <XAxis
               dataKey="name"
               stroke="#73b06f"
-              tick={{ fill: "#ebdbb2"}}
+              tick={{ fill: "#ebdbb2" }}
               tickLine={{ stroke: "#73b06f" }}
               axisLine={{ stroke: "#73b06f" }}
-              label={{ value: "Games", position: "insideBottom", offset: -5, fill: "#ebdbb2" }}
+              label={{ 
+                value: "Game History", 
+                position: "insideBottom", 
+                offset: -5, 
+                fill: "#ebdbb2",
+                fontSize: 12
+              }}
             />
             <YAxis
               stroke="#73b06f"
               tick={{ fill: "#ebdbb2" }}
               tickLine={{ stroke: "#73b06f" }}
               axisLine={{ stroke: "#73b06f" }}
-              label={{ value: "XP", angle: -90, position: "insideLeft", fill: "#ebdbb2" }}
+              label={{ 
+                value: "Experience Points", 
+                angle: -90, 
+                position: "insideLeft", 
+                fill: "#ebdbb2",
+                fontSize: 12
+              }}
+              domain={[0, 'dataMax + 50']}
             />
             <Tooltip
+              cursor={{ stroke: '#ffffff50', strokeWidth: 1 }}
               content={({ active, payload }) => {
                 if (active && payload && payload.length) {
                   const data = payload[0].payload
                   return (
-                    <div className="bg-background border-2 border-green p-2">
-                      <p className="text-xs text-orange">{data.xp} XP</p>
-                      <p className="text-xs text-foreground">Score: {data.scorePlayer}-{data.scoreopponent}</p>
+                    <div className="bg-background border-2 border-green p-3 rounded-md shadow-md">
+                      <p className="text-sm font-bold text-orange mb-1">{data.xp} XP</p>
+                      <div className="h-px w-full bg-foreground/20 mb-2"></div>
+                      <p className="text-xs text-foreground">Match Score: <span className={data.isWin ? "text-green" : "text-orange"}>{data.scorePlayer}-{data.scoreopponent}</span></p>
                       <p className="text-xs text-foreground">{data.time}</p>
-                      <p className="text-xs text-[#73b06f]">{data.isWin ? "Victory" : "Defeat"}</p>
+                      <p className="text-xs font-semibold mt-1" style={{ color: data.isWin ? '#73b06f' : '#f26434' }}>
+                        {data.isWin ? "Victory (+50 XP)" : "Defeat"}
+                      </p>
                     </div>
                   )
                 }
@@ -116,25 +156,27 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
               type="monotone"
               dataKey="xp"
               stroke="#f26434"
-              strokeWidth={2}
+              strokeWidth={3}
               dot={CustomDot}
-              isAnimationActive={false}
+              isAnimationActive={true}
+              animationDuration={800}
+              activeDot={{ r: 8, stroke: '#fff', strokeWidth: 2 }}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
       {/* Graph Legend */}
-      <div className="mt-4 grid grid-cols-2 gap-4">
+      <div className="mt-5 flex justify-between px-4">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-green" />
-          <span className="text-xs text-foreground">Win (+10 XP)</span>
+          <span className="text-xs text-foreground">Win (+50 XP)</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-orange" />
-          <span className="text-xs text-foreground">Loss (+2 XP)</span>
+          <span className="text-xs text-foreground">Loss (no XP)</span>
         </div>
       </div>
-    </div>
+    </Card>
   )
 }

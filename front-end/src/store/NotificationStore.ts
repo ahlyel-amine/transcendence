@@ -49,6 +49,7 @@ export function useNotifications() {
           ...message,
           read: false,
         };
+
         if (message.type !== "state_change") {
           setNotifications((prev) => [newNotification, ...prev]);
           setUnreadCount((prev) => prev + 1);
@@ -128,3 +129,5 @@ export function useNotifications() {
     caliingwebsocket
   };
 }
+
+

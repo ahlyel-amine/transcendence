@@ -8,6 +8,7 @@ import UserProfile from '@/types/UserProfile';
   * 
   * @typedef {Object} UserProfile
   * @property {number} user The user id.
+  * @property {number} win_streak The win streak of the user.
   * @property {string} display_name The display name of the user.
   * @property {string} avatar The avatar of the user.
   * @property {number} xp The experience points of the user.

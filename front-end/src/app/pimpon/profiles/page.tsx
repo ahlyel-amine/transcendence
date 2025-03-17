@@ -34,7 +34,7 @@ export default function ProfileListPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {profiles.map((profile) => (
                 <div  key={profile.user} className="bg-[#3d3048] p-4  hover:bg-[#4a3a5a] transition-colors">
-                  <Avatar profile={profile} className=" mx-auto mb-2" size="xl" borderClassName="border-4 border-green" />
+                  {/* <Avatar profile={profile} className=" mx-auto mb-2" size="xl" borderClassName="border-4 border-green" /> */}
                   <h3 className="  text-lg text-[#ffffff] text-center">{profile.display_name}</h3>
                   <p className="  text-sm text-[#9c94aa] text-center">Level {profile.level}</p>
                   <p className="  text-sm text-[#73b06f] text-center">{profile.rank}</p>

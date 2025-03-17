@@ -17,35 +17,7 @@ export function Header({ className }: HeaderProps) {
   const Title = pathname ? pathname.substring(pathname.lastIndexOf('/') + 1).toUpperCase() : '';
 
   const [_, setSelectedUser] = useState<null | UserProfile>(null);
-  const {caliingwebsocket} = useNotifications();
-    const {userProfile,fetchUserProfile} = useProfile();
-
-    /**
-   * Automatically fetch the profile data when the hook is used, if the data is not already loaded.
-   */
-useEffect(() => {
-  if (!userProfile) {
-    fetchUserProfile();
-  }
-}, [userProfile , fetchUserProfile]);
-
-useEffect(() => {
-  let wsNotif: any = null;
   
-  const setupWebSocket = async () => {
-    wsNotif = await caliingwebsocket();
-  };
-  
-  setupWebSocket();
-  
-  // Cleanup WebSocket connection on unmount
-  return () => {
-    if (wsNotif) {
-      wsNotif.close();
-    }
-  };
-}, []);
-
   const handleUserSelect = (user: UserProfile) => {
     setSelectedUser(user);
     console.log("Selected User:", user);

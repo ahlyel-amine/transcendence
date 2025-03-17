@@ -1,5 +1,4 @@
 "use client"
-import { apiWebSocket } from '@/app/utils/actions/apiActions'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 
@@ -56,7 +55,7 @@ function ChooseGameType() {
   const joinQueue = (gameMode: GameMode) => {
     setClicked(true)
     console.log("Joining queue for " + gameMode);
-    setSocket(apiWebSocket("matchmaking", 'queueUp', gameMode));
+    setSocket(new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode));
   }
 
   function QueueButton({gameMode}: {gameMode: GameMode}) {

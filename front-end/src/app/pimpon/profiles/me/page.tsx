@@ -1,92 +1,38 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import PerformanceGraph from "@/components/profile/graph/PerformanceGraph";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import StatsSection from "@/components/profile/stateSection";
 import { useProfile } from "@/store/profileStore";
-import Match from "@/types/Match";
 import FriendRequestsContainer from "@/components/profile/me/FriendSection";
-import LineGraph from "@/components/profile/graph/lineGraph";
+import { useFriends } from "@/store/friendsStore";
+import { useMatches } from "@/store/MatchStore";
 
 const ProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [winrate, setWinrate] = useState(0);
   const { userProfile } = useProfile();
+  const {matchHistory,getMatchHistory,getWinRate} = useMatches();
 
-  // Add effect to simulate loading and check for profile
   useEffect(() => {
-    // Short timeout to simulate loading (remove if not needed)
     const timer = setTimeout(() => {
       setLoading(false);
       if (!userProfile) {
         setError("Unable to load profile information");
       }
+      
+      
+      const fetchWinRate = async () => {
+        const rate = await getWinRate(matchHistory);
+        setWinrate(rate);
+      };
+      
+      fetchWinRate();
     }, 500);
 
     return () => clearTimeout(timer);
   }, [userProfile]);
-
-  const mockMatches: Match[] = [
-    {
-      id: "1",
-      playerUsername: "Player 1",
-      opponentUsername: "Opponent 1",
-      playerAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=player1&backgroundColor=d1d4f9",
-      opponentAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent1&backgroundColor=c0aede",
-      scorePlayer: "11",
-      scoreopponent: "0",
-      time: "1 min ago",
-    },
-    {
-      id: "2",
-      playerUsername: "Player 2",
-      opponentUsername: "Opponent 2",
-      playerAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=player2&backgroundColor=b6e3f4",
-      opponentAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent2&backgroundColor=ffd5dc",
-      scorePlayer: "11",
-      scoreopponent: "3",
-      time: "20 min ago",
-    },
-    {
-      id: "3",
-      playerUsername: "Player 3",
-      opponentUsername: "Opponent 3",
-      playerAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=player3&backgroundColor=d1d4f9",
-      opponentAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent3&backgroundColor=c0aede",
-      scorePlayer: "11",
-      scoreopponent: "3",
-      time: "2 days ago",
-    },  {
-      id: "3",
-      playerUsername: "Player 3",
-      opponentUsername: "Opponent 3",
-      playerAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=player3&backgroundColor=d1d4f9",
-      opponentAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent3&backgroundColor=c0aede",
-      scorePlayer: "11",
-      scoreopponent: "3",
-      time: "2 days ago",
-    },  {
-      id: "3",
-      playerUsername: "Player 3",
-      opponentUsername: "Opponent 3",
-      playerAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=player3&backgroundColor=d1d4f9",
-      opponentAvatar:
-        "https://api.dicebear.com/6.x/pixel-art/svg?seed=opponent3&backgroundColor=c0aede",
-      scorePlayer: "11",
-      scoreopponent: "3",
-      time: "2 days ago",
-    },
-  ];
-
   return (
     <div className="h-full w-full flex gap-4 ">
       <div className="w-full mx-auto px-2 py-4 sm:p-4 lg:p-6">
@@ -110,15 +56,15 @@ const ProfilePage: React.FC = () => {
               <ProfileHeader isme={true} profile={userProfile} />
 
               {/* graph  */}
-              <PerformanceGraph matches={mockMatches} />
+              <PerformanceGraph matches={matchHistory} />
 
               {/* stats */}
               <StatsSection
                 rank={userProfile.rank}
-                winStreaks={6}
-                matchesPlayed={123}
-                globalRank={69}
-                matches={mockMatches}
+                winStreaks={userProfile.win_streak}
+                matchesPlayed={matchHistory.length}
+                winrates={winrate}
+                matches={matchHistory}
               />
             </div>
 

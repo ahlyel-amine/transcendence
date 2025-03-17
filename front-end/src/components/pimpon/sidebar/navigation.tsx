@@ -54,17 +54,17 @@ function Navigation() {
       ),
       alt: "trophy",
     },
-    {
-      href: "/pimpon/chat",
-      icon: (
-        <ChatIcon
-          width={78}
-          height={54}
-          color={isActive("/pimpon/chat") ? "foreground" : "orange"}
-        />
-      ),
-      alt: "Chat",
-    },
+    // {
+    //   href: "/pimpon/chat",
+    //   icon: (
+    //     <ChatIcon
+    //       width={78}
+    //       height={54}
+    //       color={isActive("/pimpon/chat") ? "red" : "orange"}
+    //     />
+    //   ),
+    //   alt: "Chat",
+    // },
   ];
 
   return (
@@ -73,14 +73,11 @@ function Navigation() {
         <Link
         key={href}
         href={href}
-        className="flex items-center justify-center p-2 h-full w-full z-50  relative"
+        className="flex items-center justify-center p-2 h-full w-full relative"
         >
-          {isActive(href) && (
-              <ActiveIndicator />
-          )}
           <div
             className={`transition duration-300 ease-in-out ${
-              isActive(href) ? "text-foreground" : "text-orange"
+              isActive(href) ? "text-red" : "text-orange"
             }`}
           >
             {icon}

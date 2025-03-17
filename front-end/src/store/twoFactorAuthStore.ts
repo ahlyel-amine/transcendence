@@ -44,10 +44,6 @@ export function use2FA() {
     }
   };
 
-  useEffect(() => {
-    check2FAStatus();
-  }
-  , []);
   /**
    * This function is used to generate a 2FA backup code.
    *   * 
@@ -107,11 +103,15 @@ export function use2FA() {
    * **/
   const verify2FACode = async (code: string,userName :string ) => {
     try {
-      const response = await apiPost('twoFactorAuth', 'verify2faCode', { code, user: userName });
+      const response = await apiPost('twoFactorAuth', 'verify2faCode', { code, username: userName });
       
       if (response.message === "valid") {
         return { success: true };
-      } else {
+      }        
+        else if (response.status_code === 201) {
+          return { success: true };
+        }
+      else {
         return { success: false, error: 'Invalid verification code' };
       }
     } catch (error) {

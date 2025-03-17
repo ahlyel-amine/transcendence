@@ -4,25 +4,39 @@ import PerformanceGraph from '@/components/profile/graph/PerformanceGraph';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import StatsSection from '@/components/profile/stateSection';
 import MatchesSidebar from '@/components/profile/matchesSidebar';
-import { generateFakeMatches, calculateStats, generatePerformanceData } from '@/store/Fake/matches';
 import UserProfile from '@/types/UserProfile';
 import {useProfile } from '@/store/profileStore';
+import { useMatches } from '@/store/MatchStore';
+import { useRouter } from 'next/navigation';
 
 const ProfilePage: React.FC<{ params: Promise<{ id: string }> }> = ({ params }) => {
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [CurruserProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { getUserProfileById } = useProfile();
-
+  const {getUserProfileById } = useProfile();
+  const {getUserMatchHistory,getWinRate} = useMatches();
+  const [winrate, setWinrate] = useState(0);
+  const [matches, setMatches] = useState([]);
+  
   const unwrappedParams = React.use(params);
   
   useEffect(() => {
     if (unwrappedParams?.id) {
       getUserProfileById(unwrappedParams.id)
-        .then((response) => {
+        .then(async (response) => {
           console.log('response', response);
           if (response?.success) {
             setUserProfile(response.profile);
+
+            const matchHistorys = await getUserMatchHistory(response.profile.username);
+            setMatches(matchHistorys);
+            
+            const fetchWinRate = async () => {
+              const rate = matchHistorys.length > 0 ? await getWinRate(matches) : 0;
+              setWinrate(rate);
+            };
+            
+            fetchWinRate();
           } else {
             setError(response?.error || 'Failed to get profile information');
           }
@@ -37,12 +51,7 @@ const ProfilePage: React.FC<{ params: Promise<{ id: string }> }> = ({ params }) 
     }
   }, [unwrappedParams?.id, getUserProfileById]);
 
-  // Generate fake matches for the user if profile exists
-  const mockMatches = userProfile ? generateFakeMatches(10, userProfile.user) : [];
   
-  // Calculate performance data and stats if profile exists
-  const performanceData = userProfile ? generatePerformanceData(mockMatches, userProfile.user) : [];
-  const stats = userProfile ? calculateStats(mockMatches) : { winStreaks: 0, matchesPlayed: 0, elo: 0 };
 
   return (
     <div className="h-full w-full flex gap-4">
@@ -51,29 +60,29 @@ const ProfilePage: React.FC<{ params: Promise<{ id: string }> }> = ({ params }) 
           <div className="flex flex-col text-4xl h-full bg-background items-center justify-center text-center text-forground">Loading...</div>
         ) : error ? (
           <div className="flex flex-col text-4xl h-full bg-background items-center justify-center text-center text-red">{error}</div>
-        ) : !userProfile ? (
+        ) : !CurruserProfile ? (
           <div className="flex flex-col text-4xl h-full bg-background items-center justify-center text-center text-red">User not found.</div>
         ) : (
           <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
             {/* Main Content */}
             <div className="bg-background border-2 border-background p-4 flex-1 flex flex-col gap-4 sm:gap-6">
               {/* Profile Header */}
-              <ProfileHeader profile={userProfile}/>
+              <ProfileHeader profile={CurruserProfile}/>
               {/* Graph */}
-              <PerformanceGraph matches={mockMatches} />
+              <PerformanceGraph matches={matches} />
               {/* Stats */}
               <StatsSection
-                rank={userProfile.rank}
-                winStreaks={stats.winStreaks}
-                matchesPlayed={stats.matchesPlayed}
-                globalRank={Math.floor(stats.elo / 100)}
-                matches={mockMatches}
+                rank={CurruserProfile.rank}
+                winStreaks={CurruserProfile.win_streak}
+                matchesPlayed={matches.length}
+                winrates={winrate}
+                matches={matches}
               />
             </div>
 
             {/* Sidebar - Shows as full width on mobile, side panel on desktop */}
             <div className="bg-background border-2 border-background p-4 lg:w-[400px]">
-              <MatchesSidebar matchesTogether={3} winsAgainst={1} matches={mockMatches} />
+              <MatchesSidebar  matches={matches} />
             </div>
           </div>
         )}
