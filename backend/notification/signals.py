@@ -19,7 +19,7 @@ def notify_friendship_status(sender, instance, created, **kwargs):
             user=instance.friend if created else instance.creator,
             title="new friend request" if created else "friend request accepted",
             message=notification_message,
-            friend=instance.creator if created else instance.friend,
+            friend=instance.creator.username if created else instance.friend.username,
             type="friendship",
         )
         notification.save()
