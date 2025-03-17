@@ -5,7 +5,6 @@ import { ScrollableContents } from "../shared/ScrolContents";
 import { ChatIcon } from "../icons/Icons";
 import { ChatContact } from "@/types/Chat";
 import MessageBubble from "./MessageBubble";
-import { useFakeChats } from "@/store/Fake/chat";
 
 interface ChatRoomProps {
   contact: ChatContact;
@@ -15,7 +14,7 @@ interface ChatRoomProps {
 export const ChatRoom = ({ contact, currentUserId }: ChatRoomProps) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { sendChatMessage } = useFakeChats();
+  // const { sendChatMessage } = useFakeChats();
 
   // const handleSendMessage = (e: React.FormEvent) => {
   //   e.preventDefault();

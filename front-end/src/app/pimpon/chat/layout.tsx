@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect } from "react";
 import { ChatList } from "@/components/chat/ChatList";
-import { useFakeChats } from "@/store/Fake/chat";
 import { useState } from "react";
 
 export default function ChatLayout({
@@ -11,15 +10,15 @@ export default function ChatLayout({
 }) {
   const [searchQuery, setSearchQuery] = useState("");
   // const { chatUsers, fetchChatUsers, selectedChatUser, selectChatUser } = useChat(); // Use for real data
-  const { chatUsers, fetchChatUsers, selectedChatUser, selectChatUser } = useFakeChats();
+  // const { chatUsers, fetchChatUsers, selectedChatUser, selectChatUser } = useFakeChats();
 
-  useEffect(() => {
-    fetchChatUsers();
-  }, [fetchChatUsers]);
+  // useEffect(() => {
+  //   fetchChatUsers();
+  // }, [fetchChatUsers]);
 
   return (
     <div className="flex h-full w-full bg-background p-12">
-      <ChatList
+      {/* <ChatList
         contacts={chatUsers}
         selectedContact={selectedChatUser}
         onSelectContact={selectChatUser}
@@ -41,7 +40,7 @@ export default function ChatLayout({
         ) : (
           children
         )}
-      </div>
+      </div> */}
     </div>
   );
 }

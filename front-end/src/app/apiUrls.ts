@@ -221,7 +221,6 @@ const apiUrls = {
      * PATCH - Update game settings
      */
     updateGameSettings: () => `${BASE_URL}/game_settings/`, // Method: PATCH
-    socketGame: () => `${SOCKET}/leaderboard/`, // Method: websocket
   },
 
   // Leaderboard

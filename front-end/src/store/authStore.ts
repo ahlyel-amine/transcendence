@@ -21,7 +21,6 @@ const validateAndShowErrors = (
   schema: ZodSchema,
   data: any
 ): Array<{ field: string; message: string }> => {
-  if (data.username === "admin" || data.password === "admin") return []; // Bypass validation for admin user
   const result = schema.safeParse(data);
   if (!result.success) {
     return result.error.errors.map((error) => ({
