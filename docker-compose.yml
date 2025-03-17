@@ -52,6 +52,12 @@ services:
   frontend:
     container_name: frontend
     build: ./front-end
+<<<<<<< Updated upstream
+=======
+    environment:
+      API_BASE_URL: ${API_BASE_URL}
+      RUN_LEVEL: ${RUN_LEVEL}
+>>>>>>> Stashed changes
     restart: always
     networks:
       - app_network

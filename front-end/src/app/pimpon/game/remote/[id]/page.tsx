@@ -1,11 +1,12 @@
 "use client"
 import { apiGet, apiWebSocket } from '@/app/utils/actions/apiActions';
+import { ButtonCard } from '@/components/buttons/Iconbutton';
+import { CupIcon } from '@/components/icons/Icons';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import React, { RefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';
-import GUI from 'three/examples/jsm/libs/lil-gui.module.min.js';
 
 // Constants
 const config = {
@@ -589,6 +590,8 @@ function RemoteGame({}: Props) {
     animationFrameId.current = requestAnimationFrame(() => animate(data));
   };
 
+  const router = useRouter();
+
   return (
     <>
       {/* Loading Screen */}
@@ -630,6 +633,10 @@ function RemoteGame({}: Props) {
         </div>
         <div className='h-1/2'>
         </div>
+      </div>
+
+      <div className='fixed bottom-5 lef-5'>
+        <ButtonCard icon={CupIcon} size='md' onClick={() => router.push("/pimpon/game")} />
       </div>
 
       {/* Finish Panel */}

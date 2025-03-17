@@ -4,6 +4,7 @@
 /migrations/*
 /__pycache__
 .env
+.env.local
 *.pyc
 *_initial.py
 /backend/.venv
