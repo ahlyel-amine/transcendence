@@ -159,8 +159,6 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
     async def send_notification(self, event):
-        print("Sending Notification")
-        print(event)
         await self.send_json(event["data"])
 
     async def game_matched(self, event):

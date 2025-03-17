@@ -49,9 +49,11 @@ export function useNotifications() {
           ...message,
           read: false,
         };
-        setNotifications((prev) => [newNotification, ...prev]);
-        setUnreadCount((prev) => prev + 1);
-        showInfoToast(message.message);
+        if (message.type !== "state_change") {
+          setNotifications((prev) => [newNotification, ...prev]);
+          setUnreadCount((prev) => prev + 1);
+          showInfoToast(message.message);
+        }
       };
 
       wsNotif.onclose = () => {

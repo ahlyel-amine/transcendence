@@ -11,8 +11,8 @@ config = {
     "speedMultiplier": 0.01,
     "ballInitialVelocity": 1.8,
     "paddleColliderWidth": 0.16,
-    "timerBetweenRounds": 1,
-    "winningCondition": 2
+    "timerBetweenRounds": 3,
+    "winningCondition": 11
 }
 
 async def set_timeout(delay, func, *args):
