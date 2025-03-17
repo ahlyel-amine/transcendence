@@ -15,11 +15,14 @@ def notify_friendship_status(sender, instance, created, **kwargs):
             else f"{instance.friend.username} accepted your friend request."
         )
 
-        Notification.objects.create(
+        notification = Notification.objects.create(
             user=instance.friend if created else instance.creator,
             title="new friend request" if created else "friend request accepted",
             message=notification_message,
+            friend=instance.creator if created else instance.friend,
+            type="friendship",
         )
+        notification.save()
 
         channel_layer = get_channel_layer()
         async_to_sync(channel_layer.group_send)(
@@ -27,8 +30,12 @@ def notify_friendship_status(sender, instance, created, **kwargs):
             {
                 "type": "send_notification",
                 "data": {
+                    "id": notification.id,
                     "title": "Friendship Update",
                     "message": notification_message,
+                    "friend": instance.creator.username if created else instance.friend.username,
+                    "is_read": False,
+                    "type": "friendship",
                 },
             },
         )

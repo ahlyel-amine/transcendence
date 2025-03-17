@@ -23,6 +23,12 @@ class MatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = self.get_queryset()
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+    
+    @action(detail=False, methods=['get'])
+    def user_match_history(self, request, username):
+        queryset = self.get_queryset().filter(Q(player_1__user__username=username) | Q(player_2__user__username=username))
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
 class GameSettingsView(APIView):
     serializer_class = GameSettingsSerializer

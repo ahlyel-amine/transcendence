@@ -5,4 +5,4 @@ from rest_framework import serializers
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ["title", "message", "created_at"]
+        fields = ["id", "title", "message", "created_at", "is_read", "type", "friend"]
