@@ -5,6 +5,6 @@ WORKDIR /opt
 COPY . .
 
 RUN npm install
-RUN npm run build
+RUN npm install -g next
 
-ENTRYPOINT [ "npm", "run", "start" ]
+ENTRYPOINT [ "npm", "run", "dev" ]

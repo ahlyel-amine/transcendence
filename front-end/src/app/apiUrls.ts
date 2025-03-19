@@ -1,6 +1,6 @@
 const HOST = process.env.HOST_URL
-const SOCKET = `wss://${HOST}/ws`;
-const BASE_URL = `https://${HOST}/api`;
+const SOCKET = `ws://${HOST}/ws`;
+const BASE_URL = `http://${HOST}/api`;
 const apiUrls = {
   // 2FA Endpoints
   twoFactorAuth: {
