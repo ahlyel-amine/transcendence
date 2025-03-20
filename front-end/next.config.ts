@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
 
 module.exports = {
   env: {
-    HOST_URL: env.HOST_URL,
+    API_HOST_URL: env.API_HOST_URL,
+    SOCKET_HOST_URL: env.SOCKET_HOST_URL,
   },
 }
 

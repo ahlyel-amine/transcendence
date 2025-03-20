@@ -1,0 +1,11 @@
+FROM node:latest
+
+WORKDIR /opt
+
+COPY . .
+
+RUN npm install && npm install -g next
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT [ "/entrypoint.sh" ]

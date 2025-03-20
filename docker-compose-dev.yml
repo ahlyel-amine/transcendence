@@ -54,9 +54,10 @@ services:
 # - frontend ------------------------------------
   frontend:
     container_name: frontend
-    build: ./front-end
+    build: 
+      context: ./front-end
+      dockerfile: Dockerfile.dev
     environment:
-      - API_BASE_URL=http://backend:8000/api
       - RUN_LEVEL=${RUN_LEVEL}
     ports:
       - "3000:3000"
