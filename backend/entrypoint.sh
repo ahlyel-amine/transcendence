@@ -28,4 +28,10 @@ done
 
 python dev.py makemigrations
 python dev.py migrate
-exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application
+
+if [ "$RUN_LEVEL" = "dev" ]; then
+    python dev.py loaddata admin
+    python dev.py runserver 0.0.0.0:8000
+else
+    exec daphne -p 8000 -b 0.0.0.0 backend.asgi:application
+fi

@@ -1,6 +1,7 @@
-const HOST = process.env.HOST_URL
-const SOCKET = `wss://${HOST}/ws`;
-const BASE_URL = `https://${HOST}/api`;
+const SOCKET_HOST = process.env.SOCKET_HOST_URL
+const API_HOST = process.env.API_HOST_URL
+const SOCKET = `${SOCKET_HOST}/ws`;
+const BASE_URL = `${API_HOST}/api`;
 const apiUrls = {
   // 2FA Endpoints
   twoFactorAuth: {
@@ -44,11 +45,7 @@ const apiUrls = {
     /**
      * POST - Login user
      */
-    loginUser: () => {
-      console.log(HOST)
-      
-      return `${BASE_URL}/auth/login/`
-    }, // Method: POST
+    loginUser: () => `${BASE_URL}/auth/login/`, // Method: POST
 
     /**
      * POST - Logout user

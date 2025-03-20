@@ -4,7 +4,8 @@ WORKDIR /opt
 
 COPY . .
 
-RUN npm install
-RUN npm run build
+RUN npm install && npm run build; 
 
-ENTRYPOINT [ "npm", "run", "start" ]
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT [ "/entrypoint.sh" ]
