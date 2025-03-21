@@ -55,7 +55,7 @@ function ChooseGameType() {
   const joinQueue = (gameMode: GameMode) => {
     setClicked(true)
     console.log("Joining queue for " + gameMode);
-    setSocket(new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode));
+    setSocket(new WebSocket("ws://" + window.location.hostname + ":8000/ws/matchmaking/" + gameMode + "/"));
   }
 
   function QueueButton({gameMode}: {gameMode: GameMode}) {

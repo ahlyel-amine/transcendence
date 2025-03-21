@@ -76,7 +76,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         print(f"User {self.user_id} connected to game")
 
         # Check if in memory game doesn't exist
-        if not games.get(self.game_id) and game.player_1_id == self.user_id:
+        if not games.get(self.game_id):# and game.player_1_id == self.user_id:
             player_1_name, player_2_name = await self.get_players_display_names(game)
             self.game = PingPongGame(game.player_1_id, game.player_2_id, (player_1_name, player_2_name), self)
             self.game.set_player_state(self.user_id, True)
@@ -100,7 +100,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if self.game.player_state["player1"] and self.game.player_state["player2"]:
             self.game.game_state = "playing"
             game.is_started = True
-            await sync_to_async(game.save)()
+            await game.asave()
             asyncio.create_task(self.game_loop())
         
     async def accept_error_and_close(self, message):
@@ -109,15 +109,18 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         await self.close()
 
     async def disconnect(self, close_code):
-        await set_user_state(self.user_id, "offline")
 
         if hasattr(self, "user_id"):
             print("User", self.user_id, "disconnected from game")
+
+            await set_user_state(self.user_id, "offline")
+
+            if hasattr(self, "game_id"):
+                if self.game_id in games:
+                    games[self.game_id].set_player_state(self.user_id, False)
         else:
             print("Disconnected from the game")
 
-        if hasattr(self, "game"):
-            self.game.set_player_state(self.user_id, False)
 
             # What to do when both disconnected
 
