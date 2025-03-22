@@ -516,7 +516,7 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}/`);
+      socketRef.current = apiWebSocket("game", "joinGame", id);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
       animate(dataTemp);

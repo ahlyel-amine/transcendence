@@ -1,3 +1,5 @@
+import { join } from "path";
+
 const SOCKET_HOST = process.env.SOCKET_HOST_URL
 const API_HOST = process.env.API_HOST_URL
 const SOCKET = `${SOCKET_HOST}/ws`;
@@ -223,6 +225,15 @@ const apiUrls = {
      * PATCH - Update game settings
      */
     updateGameSettings: () => `${BASE_URL}/game_settings/`, // Method: PATCH
+  },
+
+  // Game
+  game: {
+    matchmaking: (gameMode: string) => `${SOCKET}/matchmaking/${gameMode}/`, // Method: websocket
+
+    joinGame: (gameId: string) => `${SOCKET}/game/${gameId}/`, // Method: websocket
+
+    joinTournament: (tournamentId: string) => `${SOCKET}/tournament/${tournamentId}/`, // Method: websocket
   },
 
   // Leaderboard
