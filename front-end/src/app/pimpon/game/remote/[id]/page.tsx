@@ -516,7 +516,7 @@ function RemoteGame({}: Props) {
       if (socketRef.current !== null) {
         return
       }
-      socketRef.current = new WebSocket(`ws://${window.location.hostname}:8000/ws/game/${id}`);
+      socketRef.current = apiWebSocket("game", "joinGame", id);
       setupWebSocket(socketRef.current, dataTemp);
       installKeyListeners();
       animate(dataTemp);
@@ -634,10 +634,6 @@ function RemoteGame({}: Props) {
         </div>
         <div className='h-1/2'>
         </div>
-      </div>
-
-      <div className='fixed bottom-5 lef-5'>
-        <ButtonCard icon={CupIcon} size='md' onClick={() => router.push(`/pimpon/game`)} />
       </div>
 
       {/* Finish Panel */}

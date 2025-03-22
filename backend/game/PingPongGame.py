@@ -11,8 +11,8 @@ config = {
     "speedMultiplier": 0.01,
     "ballInitialVelocity": 1.8,
     "paddleColliderWidth": 0.16,
-    "timerBetweenRounds": 3,
-    "winningCondition": 11
+    "timerBetweenRounds": 1,
+    "winningCondition": 2
 }
 
 async def set_timeout(delay, func, *args):
@@ -35,7 +35,7 @@ class PingPongGame:
         self.player_state = {'player1': False, 'player2': False}
 
         self.reset_round(1)
-    
+
     def set_player_state(self, player_id, state):
         self.player_state[self.id_to_player[player_id]] = state
 
@@ -93,7 +93,7 @@ class PingPongGame:
             rand_z = uniform(min_offset, max_offset)
 
             self.ball_velocity['z'] = rand_z / (60 * steps_count_x)
-    
+
     def clamp(self, val, low, high):
         if val < low:
             return low
@@ -129,7 +129,6 @@ class PingPongGame:
         self.ball_movement()
         self.ball_collision()
 
-    
     async def stop_timer(self):
         self.timer = -1
         await self.game_consumer.send_timer()
