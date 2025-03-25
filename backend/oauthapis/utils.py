@@ -18,7 +18,7 @@ def pixelate_image(image, pixel_size=10):
 
     img_pixelated = img_small.resize((width, height), Image.NEAREST)
     output = BytesIO()
-    img_pixelated.save(output, format='JPEG')
+    img_pixelated.save(output, format=img.format)
     pixelated_content = output.getvalue()
     return pixelated_content
 

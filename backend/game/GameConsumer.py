@@ -257,56 +257,63 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
     async def send_game_over(self, game: Game):
         """Sends the game over data to the clients."""
-
+        # Extract only the serializable data from the game object
+        game_data = {
+            'id': str(game.id),
+            'winner_id': game.winner_id,
+            'loser_id': game.loser_id,
+            'game_type': game.game_type,
+            'tournament_id': str(game.tournament_id) if game.tournament_id else None
+        }
+        print("-"*100, game_data, "-"*100, games, "-"*100, flush=True, sep="\n")
         await self.channel_layer.group_send(
             self.room_group_name,
             {
                 'type': 'game_over',
-                'game': game,
+                'game_data': game_data,
             }
         )
     
     async def game_over(self, event):
-        game = event['game']
-        you_won = self.user_id == game.winner_id
-        if game.game_type == "Unranked":
+        game_data = event['game_data']
+        you_won = self.user_id == game_data['winner_id']
+        game_type = game_data['game_type']
+        
+        if game_type == "Unranked":
             await self.send(json.dumps({
                 'game_over': True,
                 'type': 'game_over',
-                'game_type': game.game_type,
+                'game_type': game_type,
                 'you_won': you_won,
                 'added_xp': 50 if you_won else 0
             }))
-        elif game.game_type == "Ranked":
+        elif game_type == "Ranked":
             await self.send(json.dumps({
                 'game_over': True,
                 'type': 'game_over',
-                'game_type': game.game_type,
+                'game_type': game_type,
                 'you_won': you_won,
                 'added_xp': 50 if you_won else 0,
                 'added_elo': 50 if you_won else 0
             }))
-        elif game.game_type == "Tournament":
+        elif game_type == "Tournament":
             # Notify tournament brackets change
-            await game_finished(game.id, game.tournament_id)
+            await game_finished(game_data['id'], game_data['tournament_id'])
 
             await self.send(json.dumps({
                 'game_over': True,
                 'type': 'game_over',
-                'game_type': game.game_type,
-                'tournament_url': f'/game/tournament/{game.tournament_id}',
+                'game_type': game_type,
+                'tournament_url': f'/game/tournament/{game_data["tournament_id"]}',
                 'you_won': you_won,
             }))
-            pass
-
         # if self.game_id in games:
         #     games.pop(self.game_id)
         # print("games:", games)
         # games.pop(int(self.game_id))
         # games.keys
         await self.close()
-
-
+    
     async def send_scores(self):
         """Sends the current scores to the clients."""
 
