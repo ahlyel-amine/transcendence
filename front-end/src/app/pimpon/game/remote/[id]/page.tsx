@@ -44,6 +44,11 @@ type Data = {
   setShowPanel: React.Dispatch<React.SetStateAction<boolean>>,
 }
 
+type PlayerColors = {
+  player1: string,
+  player2: string
+}
+
 // #region Backend Types
 type GameOverData = {
   you_won: boolean,
@@ -357,6 +362,10 @@ function RemoteGame({}: Props) {
   const [loading, setLoading] = useState(true);
   const [backUrl, setBackUrl] = useState<string>("/pimpon/game");
   const animationFrameId = useRef<number | null>();
+  const [playerColors, setPlayerColors] = useState<PlayerColors>({
+    player1: config.leftPlayerColor,
+    player2: config.rightPlayerColor
+  });
 
 
   function onGameOver(game_over_data: GameOverData) {
@@ -510,7 +519,10 @@ function RemoteGame({}: Props) {
         pointRight.position.set(settings.lightOffsets.x, settings.lightOffsets.y, settings.lightOffsets.z);
 
         (dataTemp.renderPass as RenderPixelatedPass).setPixelSize(settings.pixel_size);
-
+        setPlayerColors({
+          player1: settings.player1_color,
+          player2: settings.player2_color
+        });
       })
 
       if (socketRef.current !== null) {
@@ -605,21 +617,21 @@ function RemoteGame({}: Props) {
       {/* Score */}
       <div className={`fixed mt-5 w-full flex justify-center text-4xl text-background`}>
         <div className='flex justify-center border-b-4 border-foreground bg-black'>
-          <div style={{backgroundColor: config.leftPlayerColor + "CC"}} className='flex justify-center items-center w-48'>
+          <div style={{backgroundColor: playerColors.player1 + "CC"}} className='flex justify-center items-center w-48'>
             <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.player_names.player1}</div>
           </div>
 
-          <div style={{backgroundColor: config.leftPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+          <div style={{backgroundColor: playerColors.player1 + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
             <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.scores.player1}</div>
           </div>
 
           <div className='bg-foreground w-1'></div>
 
-          <div style={{backgroundColor: config.rightPlayerColor + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
+          <div style={{backgroundColor: playerColors.player2 + "AA"}} className={`h-16 w-16 flex justify-center items-center shadow-toplight`}>
             <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.scores.player2}</div>
           </div>
 
-          <div style={{backgroundColor: config.rightPlayerColor + "CC"}} className='flex justify-center items-center w-48'>
+          <div style={{backgroundColor: playerColors.player2 + "CC"}} className='flex justify-center items-center w-48'>
             <div style={{textShadow: `0px 4px 0px #FFFFFF50`}}>{scoreData.player_names.player2}</div>
           </div>
         </div>
