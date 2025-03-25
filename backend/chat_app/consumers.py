@@ -19,7 +19,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
         user_to_username = self.scope["url_route"]["kwargs"]["username"]
         try:
-            user_to = await self.get_profile_by_username(user_to_username)
+            user_to = await Profile.objects.aget(user__username=user_to_username)
             user_to_id = await self.get_user_id_from_profile(user_to)
             
             if await self.usersAreSame(user.id, user_to_id):
@@ -37,9 +37,6 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         self.receiver = user_to
         await self.accept()
 
-    @database_sync_to_async
-    def get_profile_by_username(self, username):
-        return Profile.objects.get(user__username=username)
         
     @database_sync_to_async
     def get_user_id_from_profile(self, profile):
