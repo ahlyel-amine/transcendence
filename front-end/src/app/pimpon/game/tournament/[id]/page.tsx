@@ -24,18 +24,19 @@ type BracketObject = {
 }
 
 type BracketRowProps = {
-  name: string | null,
+  text: string | null,
+  username?: string,
   score?: string,
   bracket?: BracketObject
 }
 
-function BracketRow({name, score = "-", bracket}: BracketRowProps) {
+function BracketRow({text, username, score = "-", bracket}: BracketRowProps) {
 
-  if (name === null) {
-    name = "TBD"
+  if (text === null) {
+    text = "TBD"
   }
-  if (name.length > 9) {
-    name = name.slice(0, 9) + '...'
+  if (text.length > 9) {
+    text = text.slice(0, 9) + '...'
   }
 
   const getRowStyle = () :{bg: string, text: string} =>  {
@@ -44,14 +45,14 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
     }
 
     if (bracket.state === "Finished") {
-      return bracket.winner === name ? { bg: "bg-green", text: "text-black" } : { bg: "bg-red", text: "text-black" }
+      return bracket.winner === text ? { bg: "bg-green", text: "text-black" } : { bg: "bg-red", text: "text-black" }
     }
     if (bracket.state === "Playing") {
       return { bg: "bg-blue", text: "text-white" }
     }
 
     if (bracket.state === "Ready") {
-      const isPLayer1 = name === bracket.player_1;
+      const isPLayer1 = text === bracket.player_1;
       if (isPLayer1) {
         return bracket.player_1_ready ? { bg: "bg-lime-500", text: "text-black" } : { bg: "bg-yellow", text: "text-black" }
       } else {
@@ -59,19 +60,18 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
       }
     }
 
-    if (bracket.state === "Waiting" && name !== "TBD") {
+    if (bracket.state === "Waiting" && text !== "TBD") {
       return {bg: "bg-gray-500", text: "text-gray-500"}
     }
 
     return {bg: "bg-gray-900", text: "text-gray-500"}
   }
 
-
   const rowStyle = getRowStyle()
 
   return (
     <div className={`bg-black flex border-t-[2px] box-border`}>
-      <div className={`${rowStyle.text} ${rowStyle.bg} w-full overflow-hidden px-1`}>{name}</div>
+      <div className={`${rowStyle.text} ${rowStyle.bg} w-full overflow-hidden px-1`}>{text}</div>
       <div className='w-8 text-center'>{score}</div>
     </div>
   )
@@ -100,6 +100,7 @@ function Bracket({bracket}: {bracket: BracketObject}) {
   if (bracket.timeout_time) {
     console.log("timeout_time", bracket.timeout_time)
   }
+  // bracket.pl
 
   return (
     <div className='flex flex-col w-32 gap-1'>
@@ -108,8 +109,8 @@ function Bracket({bracket}: {bracket: BracketObject}) {
       // <CountDOwn date={new Date(bracket.timeout_time)} />
       <Countdown date={Date.parse(bracket.timeout_time)}  renderer={renderer}/>
       }
-      <BracketRow name={player1} score={score1} bracket={bracket} />
-      <BracketRow name={player2} score={score2} bracket={bracket} />
+      <BracketRow text={player1} username={bracket.player_1_username ?? undefined} score={score1} bracket={bracket} />
+      <BracketRow text={player2} username={bracket.player_2_username ?? undefined} score={score2} bracket={bracket} />
     </div>
   )
 }
@@ -167,7 +168,7 @@ function Brackets({brackets, winner}: BracketsProps) {
         {finals.map(bracket => <Bracket key={bracket.id} bracket={bracket}/>)}
       </div>
       <div>
-        <BracketRow name={winner} score="👑"/>
+        <BracketRow text={winner} score="👑"/>
       </div>
     </>
   )
