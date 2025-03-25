@@ -14,8 +14,8 @@ type BracketObject = {
   winner: string | null,
   player_1: string | null,
   player_2: string | null,
-  player_1_id: number | null,
-  player_2_id: number | null,
+  player_1_username: string | null,
+  player_2_username: string | null,
   player_1_ready: boolean,
   player_2_ready: boolean,
   timeout_time: string | null,
@@ -174,7 +174,7 @@ function Brackets({brackets, winner}: BracketsProps) {
 }
 
 function Tournament({}: Props) {
-  const user_id = useProfile().userProfile?.user;
+  const username = useProfile().userProfile?.username;
   const { id } = useParams<{ id: string }>();
   const socketRef = useRef<WebSocket | null>(null); // Use useRef instead of useState
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
@@ -192,7 +192,7 @@ function Tournament({}: Props) {
     }
 
     const isPlaying = brackets.find(bracket => {
-      if (bracket.player_1_id !== user_id && bracket.player_2_id !== user_id) {
+      if (bracket.player_1_username !== username && bracket.player_2_username !== username) {
         return false;
       }
       return bracket.state === "Playing"
@@ -206,15 +206,15 @@ function Tournament({}: Props) {
 
     // if player doesn't exist in any bracket or already lost setState to none
     const playerExists = brackets.some(bracket => {
-      return bracket.player_1_id === user_id || bracket.player_2_id === user_id
+      return bracket.player_1_username === username || bracket.player_2_username === username
     })
 
     const playerLost = brackets.some(bracket => {
-      if (bracket.player_1_id !== user_id && bracket.player_2_id !== user_id) {
+      if (bracket.player_1_username !== username && bracket.player_2_username !== username) {
         return false;
       }
 
-      const displayName = bracket.player_1_id === user_id ? bracket.player_1 : bracket.player_2
+      const displayName = bracket.player_1_username === username ? bracket.player_1 : bracket.player_2
       return bracket.state === "Finished" && bracket.winner !== displayName
     })
 
@@ -226,9 +226,9 @@ function Tournament({}: Props) {
     // Search for a bracket that you have to be ready in
     const readyBracket = brackets.find(bracket => {
       if (bracket.state === "Ready") {
-        if (bracket.player_1_id === user_id) {
+        if (bracket.player_1_username === username) {
           return !bracket.player_1_ready
-        } else if (bracket.player_2_id === user_id) {
+        } else if (bracket.player_2_username === username) {
           return !bracket.player_2_ready
         }
       }

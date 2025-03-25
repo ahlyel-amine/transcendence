@@ -1,7 +1,10 @@
+from datetime import datetime
+from profiles.models import Profile, Stats
 from random import uniform
 import asyncio
 from typing import TYPE_CHECKING
-from .models import Game
+from .models import Game, GameStat
+from channels.db import database_sync_to_async
 if TYPE_CHECKING:
     from .GameConsumer import GameConsumer
 
@@ -15,6 +18,77 @@ config = {
     "winningCondition": 2
 }
 
+@database_sync_to_async
+def announce_winner(memory_game, game_id):
+    """Announces the winner of the game."""
+    print("Announcing winner...")
+    try:
+        game = Game.objects.get(id=game_id)
+    except Game.DoesNotExist:
+        print("Game not found")
+        return
+
+    p1 = Profile.objects.get(user__username=memory_game.p1_username)
+    p2 = Profile.objects.get(user__username=memory_game.p2_username)
+    
+    if memory_game.scores['player1'] > memory_game.scores['player2']:
+        game.winner = p1
+        game.loser = p2
+    else:
+        game.winner = p2
+        game.loser = p1
+
+    # Update the game in db
+    game.is_finished = True
+    game.end_time = datetime.now()
+
+    # Set the Game stat
+    GameStat.objects.create(game_id=game_id, player=p1, points_scored=memory_game.scores['player1'], role="Attacker")
+    GameStat.objects.create(game_id=game_id, player=p2, points_scored=memory_game.scores['player2'], role="Defender")
+
+    game.save()
+
+    handle_game_result(game)
+
+    return game
+
+def handle_game_result(game: Game):
+    print("handling result...")
+
+    # game_result = f"{self.game.scores['player1']} : {self.game.scores['player2']}"
+    # MatchHistory.objects.create(username=game.player_1_id, game=game, is_winner=(game.winner == game.player_1), result=game_result)
+    # MatchHistory.objects.create(username=game.player_2_id, game=game, is_winner=(game.winner == game.player_2), result=game_result)
+
+    player1_stats = Stats.objects.get(user__username=game.player_1.user.username)
+    player1_stats.wins += 1 if game.winner == game.player_1 else 0
+    player1_stats.losses += 1 if game.winner == game.player_2 else 0
+    player1_stats.win_streak += 1 if game.winner == game.player_1 else 0
+    player1_stats.save()
+
+    player2_stats = Stats.objects.get(user__username=game.player_2.user.username)
+    player2_stats.wins += 1 if game.winner == game.player_2 else 0
+    player2_stats.losses += 1 if game.winner == game.player_1 else 0
+    player2_stats.win_streak += 1 if game.winner == game.player_2 else 0
+    player2_stats.save()
+    
+    if game.game_type == "Unranked":
+        winner = game.winner
+        # +50 xp
+        winner.xp += 50
+        winner.save()
+        pass
+    elif game.game_type == "Ranked":
+        winner = game.winner
+        # +50 xp
+        winner.xp += 50
+        # winner.rank
+        winner.save()
+        # TODO: add elo up
+        # winner.elo += 50
+        pass
+    elif game.game_type == "Tournament":
+        pass
+
 async def set_timeout(delay, func, *args):
     await asyncio.sleep(delay)
     if args:
@@ -23,21 +97,28 @@ async def set_timeout(delay, func, *args):
         await func()
 
 class PingPongGame:
-    def __init__(self, player1_id, player2_id, player_names, game_consumer: 'GameConsumer'):
+    def __init__(self, game: Game, game_consumer: 'GameConsumer'):
         self.game_consumer = game_consumer
         self.scores = {'player1': 0, 'player2': 0}
         self.game_state = 'waiting'  # waiting, playing, game_over
-        self.player1_id = player1_id
-        self.player2_id = player2_id
-        self.player1_name = player_names[0]
-        self.player2_name = player_names[1]
-        self.id_to_player = {player1_id: 'player1', player2_id: 'player2'}
+        self.game_id = game.id
+
+        p1_username = game.player_1.user.username
+        p2_username = game.player_2.user.username
+        p1_display_name = game.player_1.display_name
+        p2_display_name = game.player_2.display_name
+
+        self.p1_username = p1_username
+        self.p2_username = p2_username
+        self.player1_name = p1_display_name
+        self.player2_name = p2_display_name
+        self.username_to_player = {p1_username: 'player1', p2_username: 'player2'}
         self.player_state = {'player1': False, 'player2': False}
 
         self.reset_round(1)
 
-    def set_player_state(self, player_id, state):
-        self.player_state[self.id_to_player[player_id]] = state
+    def set_player_state(self, username, state):
+        self.player_state[self.username_to_player[username]] = state
 
     def ball_movement(self):
         self.ball_position['x'] += self.ball_velocity['x'] / 60
@@ -153,7 +234,7 @@ class PingPongGame:
         if self.scores['player1'] >= config['winningCondition'] or self.scores['player2'] >= config['winningCondition']:
             self.game_state = 'game_over'
             print("Game Over")
-            game = await self.game_consumer.announce_winner()
+            game = await announce_winner(self, self.game_id)
             await self.game_consumer.send_game_over(game)
             return True
         return False
@@ -166,4 +247,5 @@ class PingPongGame:
         self.ball_is_out = False
         self.timer = config['timerBetweenRounds']
 
-        asyncio.create_task(set_timeout(1, self.start_game_timer, sign))
+        if self.game_state == 'playing':
+            asyncio.create_task(set_timeout(1, self.start_game_timer, sign))

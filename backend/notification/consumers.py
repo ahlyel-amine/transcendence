@@ -34,10 +34,9 @@ async def create_game_and_notify_group(player1_id, player2_id, group_name, game_
     return game
 
 @database_sync_to_async
-def set_user_state(user_id, state):
-    user = User.objects.get(id=user_id)
-    user_states[user.username] = state
-    notify_user_state_change(user.username, state)
+def set_user_state(username, state):
+    user_states[username] = state
+    notify_user_state_change(username, state)
 
 def notify_user_state_change(username, state):
     channel_layer = get_channel_layer()
@@ -154,7 +153,7 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
                 if not value:
                     del user_game_invites[key]
         if user.username in user_states:
-            await set_user_state(user.id, "offline")
+            await set_user_state(user.username, "offline")
         if hasattr(self, "room_group_name"):
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
 
@@ -165,5 +164,5 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
         await self.send(json.dumps({
             "status": "matched",
             "game_id": event["game_id"],
-            "url": f"/game/remote/{event['game_id']}"
+            "url": f"/pimpon/game/remote/{event['game_id']}"
         }))
