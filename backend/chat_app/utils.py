@@ -1,5 +1,6 @@
 from django.db.models import Q
 from rest_framework import status
+from profiles.models import User
 
 from .models import Message
 
@@ -10,11 +11,16 @@ class ChatApiCustomException(Exception):
         self.error_code = error_code
 
 
-def check_request_id(request) -> str:
-    request_id = request.query_params.get("user_id")
-    if not request_id:
-        raise ChatApiCustomException("User id is required", status.HTTP_400_BAD_REQUEST)
-    return request_id, request.user.id
+def get_ids(username: str) -> str:
+
+    if not username:
+        raise ChatApiCustomException("Username is required", status.HTTP_400_BAD_REQUEST)
+    try:
+        user = User.objects.get(username=username)
+    except User.DoesNotExist:
+        raise ChatApiCustomException("User dooes not exist", status.HTTP_404_NOT_FOUND)
+    else:
+        return user.id
 
 
 def filter_msgs(user_1: str, user_2: str):

@@ -17,18 +17,30 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             await self.close(4001)
             return
 
-        if user and user.is_authenticated:
-            user_to = self.scope["url_route"]["kwargs"]["id"]
-            if await self.usersAreSame(user.id, user_to):
+        user_to_username = self.scope["url_route"]["kwargs"]["username"]
+        try:
+            user_to = await Profile.objects.aget(user__username=user_to_username)
+            user_to_id = await self.get_user_id_from_profile(user_to)
+            
+            if await self.usersAreSame(user.id, user_to_id):
                 await self.close(code=4000)
                 return
-            user_ids = [int(user.id), int(user_to)]
-            user_ids = sorted(user_ids)
-            self.room_group_name = f"chat_{user_ids[0]}-{user_ids[1]}"
-            await self.channel_layer.group_add(self.room_group_name, self.channel_name)
-            await self.accept()
-        else:
-            await self.close()
+        except Profile.DoesNotExist:
+            await self.close(code=4002)
+            return
+            
+        user_ids = [int(user.id), int(user_to_id)]
+        user_ids = sorted(user_ids)
+        self.room_group_name = f"chat_{user_ids[0]}-{user_ids[1]}"
+        await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        self.sender = await Profile.objects.aget(user=user)
+        self.receiver = user_to
+        await self.accept()
+
+        
+    @database_sync_to_async
+    def get_user_id_from_profile(self, profile):
+        return profile.user.id
 
     async def receive_json(self, content):
         content_type = content.get("type")
@@ -54,18 +66,13 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
     async def chat_message(self, event):
         message = event["message"]
 
-        sender = await sync_to_async(Profile.objects.select_related("user").get)(user=self.scope["user"])
-
-        recieve_user = await database_sync_to_async(
-            Profile.objects.select_related("user").get
-        )(id=self.scope["url_route"]["kwargs"]["id"])
         await self.send_json(
             {
                 "type": "chat_message",
                 "message": message,
             }
         )
-        await self.save_message_to_db(sender, recieve_user, message)
+        await self.save_message_to_db(self.sender, self.receiver, message)
 
     @sync_to_async
     def usersAreSame(self, sender_id, reciever_id):
