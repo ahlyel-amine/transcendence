@@ -187,6 +187,13 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
         print("[TOURNAMENT] user trying to connect = ", self.user_id)
 
         self.tourn_id = self.scope["url_route"]["kwargs"]["tourn_id"]
+
+        # Check if the tournament id is valid
+        if not self.tourn_id.isnumeric():
+            print("[CLOSING] game_id must be a number")
+            await self.accept_error_and_close("tournament_id is not valid")
+            return
+
         if not self.user_id or not self.tourn_id:
             print("[CLOSING] User_id and tourn_id are required")
             await self.accept_error_and_close("User_id and tourn_id are required")

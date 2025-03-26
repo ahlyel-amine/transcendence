@@ -2,11 +2,12 @@
 import { LegacyRef, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { EffectComposer, OutputPass, RenderPixelatedPass } from "three/examples/jsm/Addons.js";
+import { EffectComposer, GlitchPass, OutputPass, RenderPixelatedPass } from "three/examples/jsm/Addons.js";
 type Props = { className?: string }
 
 export default function PaddleAnim({ className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>();
+  const animationFrameId = useRef<number | null>();
   useEffect(() => {
     // Scene, Camera, Renderer
     const scene = new THREE.Scene()
@@ -35,12 +36,11 @@ export default function PaddleAnim({ className }: Props) {
     // const cube = new THREE.Mesh(geometry, material);
     // scene.add(cube);
     camera.position.z = 5;
+
     // Light
     const ambient = new THREE.AmbientLight( 0xffffff, 4 );
     scene.add(ambient);
-    // const directional = new THREE.DirectionalLight( 0xffffff, 5 );
-    // directional.position.set(0, 0, 5);
-    // scene.add(directional);
+
     // Pixel Effect
     const composer = new EffectComposer( renderer );
     const renderPixelatedPass = new RenderPixelatedPass( 5, scene, camera );
@@ -48,8 +48,10 @@ export default function PaddleAnim({ className }: Props) {
     renderPixelatedPass.depthEdgeStrength = 0;
     composer.addPass( renderPixelatedPass );
     // Glitch Effect
-    // const glitchPass = new GlitchPass(10);
-    // composer.addPass( glitchPass );
+    const glitchPass = new GlitchPass(32);
+    glitchPass.enabled = false;
+    composer.addPass( glitchPass );
+
     const outputPass = new OutputPass();
     composer.addPass( outputPass );
     // Model Loading
@@ -69,7 +71,7 @@ export default function PaddleAnim({ className }: Props) {
         }
       },
       (xhr: any) => {
-        console.log(`Model ${Math.round((xhr.loaded / xhr.total) * 100)}% loaded`);
+        console.log("Model Loaded");
       },
       (error: any) => {
         console.error("An error occurred while loading the model:", error);
@@ -80,17 +82,33 @@ export default function PaddleAnim({ className }: Props) {
     // Mouse
     const mouse = new THREE.Vector2();
     let adder = 0;
-    window.addEventListener('resize', () => {
+
+    // Resize
+    function onResize() {
       // Update camera aspect ratio and projection matrix
       camera.aspect = (canvasRef.current?.clientWidth ?? 1) / (canvasRef.current?.clientHeight ?? 1);
       camera.updateProjectionMatrix();
       // Update renderer size
       renderer.setSize(canvasRef.current?.clientWidth ?? 0, canvasRef.current?.clientHeight ?? 0, false);
-    });
-    window.addEventListener("mousedown", (event) => {
+    }
+
+    window.addEventListener('resize', onResize);
+
+    function getMousePosition(canvas: HTMLCanvasElement, event: MouseEvent) {
+      let rect = canvas.getBoundingClientRect();
+      let x = event.clientX - rect.left;
+      let y = event.clientY - rect.top;
+      return { x: x, y: y };
+    }
+
+    // Mouse Events
+
+    function OnMouseDown(event: MouseEvent) {
       // Convert mouse position to normalized device coordinates (-1 to +1)
-      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      if (event.target !== canvasRef.current) return;
+      const relative = getMousePosition(canvasRef.current, event);
+      mouse.x = (relative.x / renderer.domElement.clientWidth) * 2 - 1;
+      mouse.y = -((relative.y / renderer.domElement.clientHeight) * 2 - 1);
       // Update the raycaster with the camera and mouse position
       raycaster.setFromCamera(mouse, camera);
       // Check for intersections with objects in the scene
@@ -98,27 +116,33 @@ export default function PaddleAnim({ className }: Props) {
       if (intersects.length > 0) {
         // If there's an intersection, log the first intersected object
         if (model) {
-          adder = 0.1;
+          adder = 0.08;
+          glitchPass.curF = 100;
+          glitchPass.enabled = true;
         }
         // console.log('Clicked object:', intersects[0].object);
         // intersects[0].object.visible = false;
       }
-    });
-    window.addEventListener("mouseup", (event) => {
+    }
+
+    window.addEventListener("mousedown", OnMouseDown);
+
+    function OnMouseUp(event: MouseEvent) {
       if (model) {
         adder = 0;
+        glitchPass.enabled = false;
       }
-    });
+    }
+
+    window.addEventListener("mouseup", OnMouseUp);
     // Animation Loop
     const animate = () => {
-      requestAnimationFrame(animate);
+      animationFrameId.current = requestAnimationFrame(animate);
       if (model) {
         model.rotation.x += 0.01;
         model.rotation.y += 0.01;
-        // axisHelper.rotation.x += 0.01;
-        // axisHelper.rotation.y += 0.01;
-        // on hover of the model rotate it in z
         model.rotation.z += adder;
+        adder = Math.min(0.20, adder * 1.01);
       }
       // controls.update();
       composer.render();
@@ -126,8 +150,20 @@ export default function PaddleAnim({ className }: Props) {
     };
     animate();
     // Cleanup on unmount
-    // return () => {
-    // };
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("mousedown", OnMouseDown);
+      window.removeEventListener("mouseup", OnMouseUp);
+      if (model) {
+        scene.remove(model);
+      }
+      // controls.dispose();
+      renderer.dispose();
+
+      if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+      }
+    };
   }, []);
   return (
     <canvas className={className} ref={canvasRef as LegacyRef<HTMLCanvasElement>}></canvas>

@@ -52,10 +52,8 @@ async def play(what: str, session: aiohttp.ClientSession):
                         status = "In Queue..."
                         draw_lobby()
             elif msg.type == aiohttp.WSMsgType.CLOSED:
-                print("WebSocket closed", file=open('log.txt', 'a'))
                 break
             elif msg.type == aiohttp.WSMsgType.ERROR:
-                print("WebSocket error", file=open('log.txt', 'a'))
                 break
         return None
 
@@ -70,7 +68,9 @@ async def lobby_screen(session: aiohttp.ClientSession):
             draw_lobby()
             key = term.inkey()
 
-            if key.name == "KEY_UP":
+            if key.name == "KEY_ESCAPE":
+                return None
+            elif key.name == "KEY_UP":
                 selected_index = (selected_index - 1) % len(buttons)  # Wrap around
             elif key.name == "KEY_DOWN":
                 selected_index = (selected_index + 1) % len(buttons)  # Wrap around
@@ -81,8 +81,6 @@ async def lobby_screen(session: aiohttp.ClientSession):
 
                 draw_lobby()
                 if status == "None":
-                    print("hh", file=open('log.txt', 'a'))
-
                     try:
                         ret = await handle_selection(session)
                     except:
@@ -91,5 +89,6 @@ async def lobby_screen(session: aiohttp.ClientSession):
 
                     if ret != None:
                         return ret
-                term.inkey()  # Wait for key press to continue
-                # status = "None"  # Reset status
+                key = term.inkey()  # Wait for key press to continue
+                if key.name == "KEY_ESCAPE":
+                    return None

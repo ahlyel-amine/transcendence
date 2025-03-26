@@ -32,6 +32,12 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             print("[CLOSING] username and game_id are required")
             await self.accept_error_and_close("username and game_id are required")
             return
+        
+        # if self.game_id is not a number
+        if not self.game_id.isnumeric():
+            print("[CLOSING] game_id must be a number")
+            await self.accept_error_and_close("game_id is not valid")
+            return
 
         print("User", self.username, "trying to connect to game with id =", self.game_id)
 
@@ -125,7 +131,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if hasattr(self, "username"):
             print("User", self.username, "disconnected from game")
 
-            await set_user_state(self.username, "offline")
+            await set_user_state(self.username, "online")
 
             if hasattr(self, "game_id"):
                 if self.game_id in games:
