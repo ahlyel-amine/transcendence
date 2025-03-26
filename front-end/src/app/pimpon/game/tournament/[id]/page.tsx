@@ -97,10 +97,6 @@ function Bracket({bracket}: {bracket: BracketObject}) {
   const score1 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_1 ? "W" : "L"
   const score2 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_2 ? "W" : "L"
 
-  if (bracket.timeout_time) {
-    console.log("timeout_time", bracket.timeout_time)
-  }
-  // bracket.pl
 
   return (
     <div className='flex flex-col w-32 gap-1'>
@@ -149,9 +145,14 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
 type BracketsProps = {
   brackets: BracketObject[] | null;
   winner: string;
+  error: string | null;
 }
 
-function Brackets({brackets, winner}: BracketsProps) {
+function Brackets({brackets, winner, error}: BracketsProps) {
+  if (error) {
+    return <div>{error}</div>
+  }
+
   if (!brackets) {
     return <div>Loading...</div>
   }
@@ -180,6 +181,7 @@ function Tournament({}: Props) {
   const socketRef = useRef<WebSocket | null>(null); // Use useRef instead of useState
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
   const [actionState, setActionState] = useState<ActionButtonState>("none");
+  const [error, setError] = useState<string | null>(null);
   const [winner, setWinner] = useState<string>("Winner");
   const router = useRouter();
 
@@ -255,7 +257,6 @@ function Tournament({}: Props) {
 
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data);
-      console.log(data);
       if (data.type === "brackets_update") {
         data.brackets = data.brackets.sort((a: BracketObject, b: BracketObject) => a.id - b.id);
         setBrackets(data.brackets);
@@ -263,6 +264,8 @@ function Tournament({}: Props) {
       } else if (data.status === "matched") {
         setActionState("wait");
         router.push(data.url);
+      } else if (data.status === "error") {
+        setError(data.message);
       }
     };
 
@@ -281,7 +284,7 @@ function Tournament({}: Props) {
         {actionState !== "none" && <ActionButton action={actionState} socketRef={socketRef} />}
       </div>
       <div className="flex h-screen justify-center gap-10 items-center">
-        <Brackets brackets={brackets} winner={winner} />
+        <Brackets error={error} brackets={brackets} winner={winner} />
       </div>
     </>
   );
