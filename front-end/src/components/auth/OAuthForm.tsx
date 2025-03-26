@@ -24,7 +24,7 @@ export default function OAuthForm() {
                         className={`${provider.className} flex-1 flex  p-2 transition-colors`}
                     >
                         <Image
-                            src={`/images/auth/oauth/${provider.name}.svg`}
+                            src={`/images/auth/oauth/${provider.name}.png`}
                             alt={provider.name}
                             width={35}
                             height={35}
