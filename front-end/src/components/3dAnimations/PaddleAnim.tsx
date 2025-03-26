@@ -116,7 +116,8 @@ export default function PaddleAnim({ className }: Props) {
       if (intersects.length > 0) {
         // If there's an intersection, log the first intersected object
         if (model) {
-          adder = 0.1;
+          adder = 0.08;
+          glitchPass.curF = 100;
           glitchPass.enabled = true;
         }
         // console.log('Clicked object:', intersects[0].object);
@@ -141,6 +142,7 @@ export default function PaddleAnim({ className }: Props) {
         model.rotation.x += 0.01;
         model.rotation.y += 0.01;
         model.rotation.z += adder;
+        adder = Math.min(0.20, adder * 1.01);
       }
       // controls.update();
       composer.render();
