@@ -68,5 +68,16 @@ services:
     networks:
       - app_network
 
+# - cli-game ------------------------------------
+  cli-game:
+    container_name: cli-game
+    build: ./cli-game
+    depends_on:
+      - backend
+    ports:
+      - "6942:22"
+    networks:
+      - app_network
+
 volumes:
   backend-db-data:
