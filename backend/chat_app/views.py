@@ -115,10 +115,10 @@ def get_chat_partner_data(chat_partners, current_profile):
     return result
 
 class UserChatsView(APIView):
-    permission_classes = [IsAuthenticated]
     
     def get(self, request):
         current_user = request.user
+        result = []
         if not current_user:
             return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
         
@@ -128,7 +128,11 @@ class UserChatsView(APIView):
             Q(send_message__reciever=current_profile) | 
             Q(recieve_message__sender=current_profile)
         ).select_related('user').distinct().exclude(id=current_profile.id)
-        
+        if not chat_partners.exists():
+            return Response(
+                result, 
+                status=status.HTTP_200_OK
+            )
 
         result = get_chat_partner_data(chat_partners, current_profile)
         if not result:
