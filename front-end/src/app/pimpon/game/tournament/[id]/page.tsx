@@ -252,6 +252,12 @@ function Tournament({}: Props) {
       socketRef.current.close();
     }
 
+    // if id is not a number set error and exit
+    if (isNaN(parseInt(id))) {
+      setError("Invalid tournament id");
+      return;
+    }
+
     const socket = apiWebSocket("game", "joinTournament", id);
     socketRef.current = socket;
 

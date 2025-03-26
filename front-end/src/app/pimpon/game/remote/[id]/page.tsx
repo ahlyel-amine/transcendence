@@ -502,10 +502,19 @@ function RemoteGame({}: Props) {
       setShowPanel,
     };
 
+    // if id is not a number set error and exit
+    if (isNaN(parseInt(id))) {
+      setGameOverInfo("Invalid Game id");
+      setShowPanel(true);
+      return;
+    }
+
 
     loadModels(scene).then(() => {
       setLoading(false);
       setData(dataTemp);
+
+      
 
       apiGet("gameSettings", "getGameSettings").then((settings) => {
         console.log(settings);
