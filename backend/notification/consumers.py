@@ -105,7 +105,7 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
             await self.channel_layer.group_add(self.room_group_name, self.channel_name)
             await self.channel_layer.group_add("notification", self.channel_name)
             await self.accept()
-            await set_user_state(user_from.id, "online")
+            await set_user_state(user_from.username, "online")
         else:
             await self.close()
     

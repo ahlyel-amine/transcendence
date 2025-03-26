@@ -131,7 +131,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if hasattr(self, "username"):
             print("User", self.username, "disconnected from game")
 
-            await set_user_state(self.username, "offline")
+            await set_user_state(self.username, "online")
 
             if hasattr(self, "game_id"):
                 if self.game_id in games:
