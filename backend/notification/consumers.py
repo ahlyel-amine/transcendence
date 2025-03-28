@@ -2,7 +2,7 @@ from game.models import Game
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from django.contrib.auth.models import AnonymousUser
 from rest_framework.authtoken.models import Token
-from profiles.models import User
+from profiles.models import User, Profile
 from notification.models import Notification
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
@@ -191,16 +191,20 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
             await notif_game_invite(user_invited, user_from)
 
         elif content["type"] == "game_accept":
-            user_accepted = content["user_to"]
-            if user_accepted in user_game_invites:
-                if user_from in user_game_invites[user_accepted]:
-                    await self.channel_layer.group_add(f"invites_{user_accepted}", self.channel_name)
+            user_to = content["user_to"]
+            if user_to in user_game_invites:
+                if user_from in user_game_invites[user_to]:
+                    await self.channel_layer.group_add(f"invites_{user_to}", self.channel_name)
                     try:
-                        user_accepted = await User.objects.aget(username=user_accepted)
-                        user_accepter = await User.objects.aget(username=user_from)
-                        await create_game_and_notify_group(user_accepter.id, user_accepted.id, f"invites_{user_accepted.username}", "Unranked")
-                        del user_game_invites[user_accepted.username]
-                    except User.DoesNotExist:
+                        print("-"*100, "SENDING ACCEPT", "-"*100, flush=True, sep="\n")
+                        user_accepted = await Profile.objects.aget(user__username=user_to)
+                        user_accepter = await Profile.objects.aget(user__username=user_from)
+                        await create_game_and_notify_group(user_accepter.id, user_accepted.id, f"invites_{user_to}", "Unranked")
+                        del user_game_invites[user_to]
+                        print("-"*100, "ACCEPTTED", "-"*100, flush=True, sep="\n")
+
+                    except Profile.DoesNotExist:
+                        await self.send_json({"error": "no_user"})
                         return
             else:
                 await self.send_json({"error": "no_invite"})
