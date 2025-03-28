@@ -3,7 +3,7 @@ from . import views
 
 urlpatterns = [
     path(
-        "macth_history/",
+        "match_history/",
         views.MatchHistoryViewSet.as_view(
             {"get": "history"}
         ),
@@ -11,7 +11,7 @@ urlpatterns = [
     ),
     path(
         "match_history/<str:username>/",
-        views.MatchHistoryViewSet.as_view(
+        views.FriendMatchHistoryViewSet.as_view(
             {"get": "user_match_history"}
         ),
         name="user_match_history"

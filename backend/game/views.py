@@ -6,6 +6,8 @@ from .models import Game
 from .serializer import MatchHistorySerializer, GameSettingsSerializer
 from rest_framework.views import APIView
 from drf_yasg.utils import swagger_auto_schema
+from profiles.models import User
+
 
 class MatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = MatchHistorySerializer
@@ -23,9 +25,17 @@ class MatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = self.get_queryset()
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
-    
+
+class FriendMatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = MatchHistorySerializer
+    queryset = Game.objects.all()
+
     @action(detail=False, methods=['get'])
     def user_match_history(self, request, username):
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response({"error": "User not found"}, status=404)
         queryset = self.get_queryset().filter(Q(player_1__user__username=username) | Q(player_2__user__username=username))
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
