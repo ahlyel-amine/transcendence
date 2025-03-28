@@ -233,13 +233,15 @@ class ProfileView(APIView):
     def get(self, request):
         try:
             user = User.objects.get(id=request.user.id)
-        except User.DoesNotExist:
+            profile = Profile.objects.get(user=user)
+            serializer = ProfileSerializer(profile)
+        except (User.DoesNotExist, Profile.DoesNotExist):
             return Response(
                 {"error": "User not found", "status_code": status.HTTP_404_NOT_FOUND},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        serializer = ProfileSerializer(Profile.objects.get(user=user))
-        return Response(serializer.data)
+        else:
+            return Response(serializer.data)
 
     @swagger_auto_schema(
         request_body=ProfileSerializer,
