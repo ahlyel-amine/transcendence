@@ -12,10 +12,12 @@ class LeaderboardSerializer(serializers.ModelSerializer):
     
     win_rate = serializers.SerializerMethodField(read_only=True)
     username = serializers.CharField(source="user.username", read_only=True)
+    avatar = serializers.CharField(source="avatar.url", read_only=True)
     class Meta:
         model = Profile
         fields = [
             "username",
+            "avatar",
             "level",
             "xp",
             "win_rate",
