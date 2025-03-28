@@ -12,7 +12,7 @@ from django.contrib.auth.models import AnonymousUser
 from datetime import datetime, timedelta
 from tournament.consts import timeout_after_seconds
 from django.contrib.auth.models import AnonymousUser
-from notification.consumers import set_user_state
+from notification.consumers import set_user_state, set_stats, remove_stats
 
 normal_game_queue = Queue()
 ranked_game_queue = Queue()
@@ -84,15 +84,19 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
 
     async def disconnect(self, close_code):
         if self.connected:
-            await set_user_state(self.username, "online")
+            # await set_user_state(self.username, "online")
 
             if self.username in connected_users:
                 connected_users.remove(self.username)
 
             if self.game_mode == "normal":
                 await self.remove_from_queue(normal_game_queue)
+                await remove_stats(self.username, 'inQueue')
+                # await set_stats(self.username, 'online')
             elif self.game_mode == "ranked":
                 await self.remove_from_queue(ranked_game_queue)
+                await remove_stats(self.username, 'inQueue')
+                # await set_stats(self.username, 'online')
             elif self.game_mode == "tournament":
                 self.remove_from_tournament_queue()
                 if hasattr(self, 'room_group_name'):
@@ -123,7 +127,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
             await self.handle_tournament()
         
         if hasattr(self, 'username'):
-            await set_user_state(self.username, "inQueue")
+            # await set_user_state(self.username, "inQueue")
+            await set_stats(self.username, 'inQueue')
 
 
     # async def receive(self, text_data):
@@ -143,6 +148,7 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         if queue.empty():
             # Add user to the queue
             await queue.put(self)
+            
             print(f"sending waiting to {self.username}")
             await self.send(json.dumps({"status": "waiting"}))
         else:
@@ -150,6 +156,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
             other_user = await queue.get()
 
             await create_game_and_notify(self, other_user, game_type)
+            await remove_stats(self.username, 'inQueue')
+            await remove_stats(other_user.username, 'inQueue')
 
     async def handle_normal_game(self):
         await self.handle_game(normal_game_queue, "Unranked")
