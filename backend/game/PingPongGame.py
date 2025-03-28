@@ -15,7 +15,7 @@ config = {
     "ballInitialVelocity": 1.8,
     "paddleColliderWidth": 0.16,
     "timerBetweenRounds": 1,
-    "winningCondition": 100
+    "winningCondition": 5
 }
 
 @database_sync_to_async

@@ -28,9 +28,7 @@ async def create_game_and_notify_group(player1_id, player2_id, group_name, game_
     await game.asave()
 
     print("Sending to Both players")
-
     # Notify both users
-    
     await get_channel_layer().group_send(
         group_name,
         {
@@ -41,18 +39,7 @@ async def create_game_and_notify_group(player1_id, player2_id, group_name, game_
     return game
 
 
-@database_sync_to_async
-def set_stats(username: str, state: str):
-    if state == "online":
-        online_stats.append(username)
-        print("-"*100, "ONLINE", online_stats, "-"*100, flush=True, sep="\n")
-    elif state == "inQueue":
-        in_queue_stats.append(username)
-        print("-"*100, "INQUEUE", in_queue_stats, "-"*100, flush=True, sep="\n")
-    elif state == "inGame":
-        in_game_stats.append(username)
-        print("-"*100, "INGAME",in_game_stats, "-"*100, flush=True, sep="\n")
-    # Create a dictionary of user states for stats tracking
+def construct_stats()-> dict:
     stats_dict = {}
     for user in in_game_stats:
         if user not in stats_dict:
@@ -63,8 +50,18 @@ def set_stats(username: str, state: str):
     for user in online_stats:
         if user not in stats_dict:
             stats_dict[user] = "online"
+    return stats_dict
+
+@database_sync_to_async
+def set_stats(username: str, state: str):
+    if state == "online":
+        online_stats.append(username)
+    elif state == "inQueue":
+        in_queue_stats.append(username)
+    elif state == "inGame":
+        in_game_stats.append(username)
+    stats_dict = construct_stats()
     notify_state_change(stats_dict)
-    print("-"*100, "STATS_DICT", stats_dict, "-"*100, flush=True, sep="\n")
     
 
 
@@ -73,30 +70,21 @@ def set_stats(username: str, state: str):
 def remove_stats(username: str, state: str):
     if state == "online":
         if username in online_stats: online_stats.remove(username)
-        if username in in_queue_stats: in_queue_stats.remove(username)
-        if username in in_game_stats: in_game_stats.remove(username)
-        stats_dict = {}
-        for user in in_game_stats:
-            if user not in stats_dict:
-                stats_dict[user] = "inGame"
-        for user in in_queue_stats:
-            if user not in stats_dict:
-                stats_dict[user] = "inQueue"
-        for user in online_stats:
-            if user not in stats_dict:
-                stats_dict[user] = "online"
-        stats_dict[username] = "offline"
+        stats_dict = construct_stats()
+        if username not in stats_dict:
+            stats_dict[username] = "offline"
         notify_state_change(stats_dict)
     elif state == "inQueue":
         if username in in_queue_stats: in_queue_stats.remove(username)
+        stats_dict = construct_stats()
+        notify_state_change(stats_dict)
     elif state == "inGame":
         if username in in_game_stats: in_game_stats.remove(username)
         if username in in_queue_stats: in_queue_stats.remove(username)
-    print("-"*100, "ONLINE", online_stats, "-"*100, flush=True, sep="\n")
-    print("-"*100, "INQUEUE", in_queue_stats, "-"*100, flush=True, sep="\n")
-    print("-"*100, "INGAME", in_game_stats, "-"*100, flush=True, sep="\n")
+        stats_dict = construct_stats()
+        notify_state_change(stats_dict)
     
-
+  
 
 @database_sync_to_async
 def set_user_state(username, state):
@@ -182,8 +170,6 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
             await self.accept()
             await set_user_state(user_from.username, "online")
             await set_stats(user_from.username, "online")
-            print("-"*100, online_stats, "-"*100, flush=True, sep="\n")
-
         else:
             await self.close()
     
@@ -232,6 +218,7 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
                     del user_game_invites[key]
         if user.username in user_states:
             await set_user_state(user.username, "offline")
+        
         await remove_stats(user.username, "online")
 
         if hasattr(self, "room_group_name"):
