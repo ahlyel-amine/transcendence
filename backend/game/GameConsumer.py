@@ -5,12 +5,10 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from .PingPongGame import PingPongGame
 from datetime import datetime
 from .models import Game, GameStat
-from asgiref.sync import sync_to_async, async_to_sync
 from channels.db import database_sync_to_async
 from django.contrib.auth.models import AnonymousUser
 from tournament.consumers import game_finished
-from django.contrib.auth.models import AnonymousUser
-from notification.consumers import set_user_state
+from notification.consumers import set_user_state, set_stats, remove_stats, in_game_check
 
 games_lock = asyncio.Lock()
 games = {}
@@ -69,11 +67,16 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             await self.accept_error_and_close("You are not part of the game")
             return
 
+        if await in_game_check(self.username):
+            await self.accept_error_and_close("You are already connected to this game")
+            return
+
         self.room_name = "game_" + self.game_id
         self.room_group_name = f"game_{self.room_name}"
 
         await self.accept()
         await set_user_state(self.username, "playing")
+        await set_stats(self.username, "inGame")
 
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -131,7 +134,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         if hasattr(self, "username"):
             print("User", self.username, "disconnected from game")
 
-            await set_user_state(self.username, "online")
+            await set_user_state(self.username, "offline")
+            await remove_stats(self.username, "inGame")
 
             if hasattr(self, "game_id"):
                 if self.game_id in games:
