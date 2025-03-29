@@ -14,18 +14,16 @@ config = {
     "speedMultiplier": 0.01,
     "ballInitialVelocity": 1.8,
     "paddleColliderWidth": 0.16,
-    "timerBetweenRounds": 1,
-    "winningCondition": 5
+    "timerBetweenRounds": 3,
+    "winningCondition": 11
 }
 
 @database_sync_to_async
 def announce_winner(memory_game, game_id):
     """Announces the winner of the game."""
-    print("Announcing winner...")
     try:
         game = Game.objects.get(id=game_id)
     except Game.DoesNotExist:
-        print("Game not found")
         return
 
     p1 = Profile.objects.get(user__username=memory_game.p1_username)
@@ -53,7 +51,6 @@ def announce_winner(memory_game, game_id):
     return game
 
 def handle_game_result(game: Game):
-    print("handling result...")
 
     # game_result = f"{self.game.scores['player1']} : {self.game.scores['player2']}"
     # MatchHistory.objects.create(username=game.player_1_id, game=game, is_winner=(game.winner == game.player_1), result=game_result)
@@ -184,7 +181,6 @@ class PingPongGame:
 
     def move_paddle(self, player, axis, steps=False):
         if player not in ['player1', 'player2']:
-            print('Invalid player')
             return
 
         if steps:
@@ -233,7 +229,6 @@ class PingPongGame:
         """
         if self.scores['player1'] >= config['winningCondition'] or self.scores['player2'] >= config['winningCondition']:
             self.game_state = 'game_over'
-            print("Game Over")
             game = await announce_winner(self, self.game_id)
             await self.game_consumer.send_game_over(game)
             return True

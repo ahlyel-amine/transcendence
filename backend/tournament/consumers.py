@@ -103,15 +103,12 @@ async def game_finished(game_id, tourn_id):
     await send_brackets_to_all(tourn_id)
 
 # def timeout_bracket(bracket_id):
-#     print("[TIMEOUT] timeouting bracket ", bracket_id)
 #     bracket = await Bracket.objects.aget(id=bracket_id)
 
 #     if bracket.player_1_ready and bracket.player_2_ready:
-#         print("[GOOD] both players are ready no need to timeout")
 #         return
 
 #     if bracket.state != "Ready":
-#         print("[UNEXPECTED] Timeout called on a non-ready bracket")
 #         return
 
 #     parent = await update_timeout_bracket(bracket)
@@ -121,21 +118,17 @@ async def game_finished(game_id, tourn_id):
 #     else:
 #         await set_tournament_finished(bracket, bracket.tournament)
 
-#     print("[TIMEOUT] TIMEOUTED BRACKET ", bracket_id)
 #     await send_brackets_to_all(bracket.tournament_id)
 
 
 # Timeout Logic
 def timeout_bracket(bracket_id):
-    print("[TIMEOUT] timeouting bracket ", bracket_id)
     bracket = Bracket.objects.get(id=bracket_id)
 
     if bracket.player_1_ready and bracket.player_2_ready:
-        print("[GOOD] both players are ready no need to timeout")
         return
 
     if bracket.state != "Ready":
-        print("[UNEXPECTED] Timeout called on a non-ready bracket")
         return
 
     mutex.acquire()
@@ -149,17 +142,14 @@ def timeout_bracket(bracket_id):
 
     mutex.release()
 
-    print("[TIMEOUT] TIMEOUTED BRACKET ", bracket_id)
     async_to_sync(send_brackets_to_all)(bracket.tournament_id)
 
 def start_timeout(bracket_id: int):
-    print("[TIMEOUT] Starting timeout for bracket ", bracket_id)
     if bracket_id in timeout_tasks:
-        print("[UNEXPECTED] Timeout task already exists")
-        return;
+        return
     # await set_timeout(timeout_after_seconds, timeout_bracket, bracket_id)
     Timer(timeout_after_seconds, timeout_bracket, [bracket_id]).start()
-    timeout_tasks[bracket_id] = True;
+    timeout_tasks[bracket_id] = True
     # timeout_tasks[bracket_id] = asyncio.create_task(set_timeout(timeout_after_seconds, timeout_bracket, bracket_id))
 
 # async def cancel_timeout(bracket_id: int):
@@ -167,7 +157,6 @@ def start_timeout(bracket_id: int):
 #         # timeout_tasks[bracket_id].cancel()
 #         del timeout_tasks[bracket_id]
 #     else:
-#         print("[UNEXPECTED] Timeout task not found")
 
 
 class TournamentConsumer(AsyncJsonWebsocketConsumer):
@@ -184,25 +173,21 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
             await self.close()
         self.user_id = user_from.id
 
-        print("[TOURNAMENT] user trying to connect = ", self.user_id)
 
         self.tourn_id = self.scope["url_route"]["kwargs"]["tourn_id"]
 
         # Check if the tournament id is valid
         if not self.tourn_id.isnumeric():
-            print("[CLOSING] game_id must be a number")
             await self.accept_error_and_close("tournament_id is not valid")
             return
 
         if not self.user_id or not self.tourn_id:
-            print("[CLOSING] User_id and tourn_id are required")
             await self.accept_error_and_close("User_id and tourn_id are required")
             return
         
         try:
             tournament = await Tournament.objects.aget(id=self.tourn_id)
         except Tournament.DoesNotExist:
-            print("[CLOSING] Tournament not found")
             await self.accept_error_and_close("Tournament does not exist")
             return
 
@@ -286,7 +271,6 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
                 readyBracket.player_2_ready = True
             readyBracket.save()
         else:
-            print("[READY] User is not in a ready bracket")
             return None
         
         return readyBracket
@@ -307,7 +291,6 @@ class TournamentConsumer(AsyncJsonWebsocketConsumer):
     async def disconnect(self, close_code):
         if self.connected:
             if self.user_id in tourny_connected_ids:
-                print("[DISCONNECTING] Removing user from connected list")
                 tourny_connected_ids.remove(self.user_id)
                 await self.unreadyPlayer()
                 await send_brackets_to_all(self.tourn_id)
