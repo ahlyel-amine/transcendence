@@ -92,6 +92,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         # Check if in memory game doesn't exist
         await games_lock.acquire()
+
         if self.game_id not in games:
             # player_1_name, player_2_name = await self.get_players_display_names(game)
             # self.game = PingPongGame(game.player_1_id, game.player_2_id, (player_1_name, player_2_name), self)
@@ -99,7 +100,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             # games[self.game_id] = self.game
             await self.create_memory_game(game)
             print(f"On user {self.username} creating game {self.game_id}")
-            await self.game_message({"message": "Waiting for the player"})
+            await self.game_message({"message": "Wait for the other player"})
             await self.send_which_player()
             await self.send_scores()
             games_lock.release()
@@ -122,6 +123,8 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             game.is_started = True
             await game.asave()
             asyncio.create_task(self.game_loop())
+        else:
+            await self.game_message({"message": "Wait for the other player"})
 
     @database_sync_to_async
     def create_memory_game(self, game: Game):
@@ -187,11 +190,14 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         self.game.reset_round(1)
 
+        delta = 1/24
+
         try:
             while self.game.game_state == 'playing':
-                self.game.update()
+                self.game.update(delta)
                 await self.send_game_state()
-                await asyncio.sleep(1 / 60)
+                await asyncio.sleep(delta)
+
         except asyncio.CancelledError:
             print("Game loop was cancelled [", self.game_id, "]")
         except Exception as e:
@@ -325,6 +331,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
     async def game_message(self, event):
         message = event['message']
         await self.send(text_data=json.dumps({
+            'type': 'game_message',
             'message': message,
             'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }))

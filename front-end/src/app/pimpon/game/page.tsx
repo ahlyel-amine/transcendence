@@ -74,6 +74,10 @@ function ChooseGameType() {
       <QueueButton gameMode="normal"/>
       <QueueButton gameMode="tournament"/>
       <QueueButton gameMode="ranked"/>
+      <div>----</div>
+      <button onClick={() => router.push("/pimpon/game/local")} className='bg-white p-4 disabled:bg-slate-400 disabled:border-b-black/50 border-b-black hover:border-b-black/50 border-4 text-3xl text-black'>
+        Play Local
+      </button>
     </div>
   )
 }

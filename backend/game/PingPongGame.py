@@ -120,8 +120,8 @@ class PingPongGame:
     def set_player_state(self, username, state):
         self.player_state[self.username_to_player[username]] = state
 
-    def ball_movement(self):
-        self.ball_position['x'] += self.ball_velocity['x'] / 60
+    def ball_movement(self, delta):
+        self.ball_position['x'] += self.ball_velocity['x'] * delta
         self.ball_position['z'] += self.ball_velocity['z']
 
     async def player1_scored(self):
@@ -138,7 +138,7 @@ class PingPongGame:
             return
         self.reset_round(-1)
 
-    def ball_collision(self):
+    def ball_collision(self, delta):
 
         # Check if ball reached the boundaries
         if abs(self.ball_position['x']) > 1.3 - 0.1:
@@ -173,7 +173,7 @@ class PingPongGame:
 
             rand_z = uniform(min_offset, max_offset)
 
-            self.ball_velocity['z'] = rand_z / (60 * steps_count_x)
+            self.ball_velocity['z'] = (rand_z / steps_count_x) * delta
 
     def clamp(self, val, low, high):
         if val < low:
@@ -194,21 +194,21 @@ class PingPongGame:
         else:
             self.paddles[player]['axis'] = axis
 
-    def move_paddles(self):
+    def move_paddles(self, delta):
         if self.paddles['player1']['axis'] != 0:
-            self.paddles['player1']['z'] += self.paddles['player1']['axis'] * config['paddleSpeed'] * 1/60
+            self.paddles['player1']['z'] += self.paddles['player1']['axis'] * config['paddleSpeed'] * delta
             self.paddles['player1']['z'] = self.clamp(self.paddles['player1']['z'], -config['paddleMaxOffset'], config['paddleMaxOffset'])
 
         if self.paddles['player2']['axis'] != 0:
-            self.paddles['player2']['z'] += -self.paddles['player2']['axis'] * config['paddleSpeed'] * 1/60
+            self.paddles['player2']['z'] += -self.paddles['player2']['axis'] * config['paddleSpeed'] * delta
             self.paddles['player2']['z'] = self.clamp(self.paddles['player2']['z'], -config['paddleMaxOffset'], config['paddleMaxOffset'])
 
 
-    def update(self):
+    def update(self, delta: float):
 
-        self.move_paddles()
-        self.ball_movement()
-        self.ball_collision()
+        self.move_paddles(delta)
+        self.ball_movement(delta)
+        self.ball_collision(delta)
 
     async def stop_timer(self):
         self.timer = -1
