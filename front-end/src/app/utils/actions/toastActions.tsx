@@ -58,3 +58,39 @@ export const showErrorToast = (message: string, delay?: number) => showToast(mes
 export const showWarningToast = (message: string, delay?: number) => showToast(message, 'warning', delay = 3000);
 export const showSuccessToast = (message: string, delay?: number) => showToast(message, 'success', delay = 3000);
 export const showInfoToast = (message: string, delay?: number) => showToast(message, 'info', delay = 3000);
+
+
+// Game invitation toast
+export const showGameInviteToast = (
+  message: string,
+  onAccept: () => void,
+  onDecline: () => void,
+  delay: number = 3000,
+): Id => {
+  const toastId = toast(
+    ({ closeToast }) => (
+      <PixelToast 
+        title="Game Invitation" 
+        message={message}
+        closeToast={() => {
+          toast.dismiss(toastId);
+        }}
+        type="info"
+        style="bg-purple-500 text-white"
+        isGame={true}
+        onAccept={onAccept}
+        onDecline={onDecline}
+      />
+    ),
+    {
+      position: 'top-center',
+      autoClose: delay,
+      closeButton: false,
+      hideProgressBar: true,
+      bodyClassName: 'w-72 h-auto z-50',
+      style: { background: 'transparent', boxShadow: 'none' },
+      draggable: false,
+    }
+  );
+  return toastId;
+}

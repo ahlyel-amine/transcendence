@@ -255,7 +255,7 @@ const apiUrls = {
     /**
      * GET - Get match history
      */
-    getMatchHistory: () => `${BASE_URL}/macth_history/`, // Method: GET
+    getMatchHistory: () => `${BASE_URL}/match_history/`, // Method: GET
   
   
   // Match against a user
@@ -263,7 +263,7 @@ const apiUrls = {
      * GET - Get match history
      * @param {string} opponent - The opponent's username
      */
-    getMatchAgainst: (opponent: string) => `${BASE_URL}/macth_history/?opponent=${opponent}`, // Method: GET
+    getMatchAgainst: (opponent: string) => `${BASE_URL}/match_history/?opponent=${opponent}`, // Method: GET
 
     /**
      * GET - Get match history

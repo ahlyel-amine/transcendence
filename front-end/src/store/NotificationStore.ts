@@ -1,9 +1,13 @@
 import { atom, useAtom } from "jotai";
 import { use, useEffect } from "react";
 import { apiGet, apiWebSocket } from "@/app/utils/actions/apiActions";
-import { showErrorToast, showInfoToast } from "@/app/utils/actions/toastActions";
-import { useProfile } from "./profileStore";
+import {
+  showErrorToast,
+  showGameInviteToast,
+  showInfoToast,
+} from "@/app/utils/actions/toastActions";
 import { useFriends } from "./friendsStore";
+import { useRouter } from "next/navigation";
 
 /**
  *
@@ -37,7 +41,8 @@ export function useNotifications() {
   const [notifications, setNotifications] = useAtom(notificationsAtom);
   const [unreadCount, setUnreadCount] = useAtom(unreadCountAtom);
   const [friendStatuses, setFriendStatuses] = useAtom(friendStatusesAtom);
-  const { getFriends } = useFriends();
+  const { getFriends, getAllData } = useFriends();
+  const router = useRouter();
   /**
    * This function is used to call the notificatiion .
    *
@@ -62,15 +67,17 @@ export function useNotifications() {
               };
               wsNotif.send(JSON.stringify(messageObj));
             };
-  
+
             // Check connection state and act accordingly
             if (wsNotif.readyState === WebSocket.OPEN) {
               // Connection is already open, send immediately
               sendGameInvite();
             } else if (wsNotif.readyState === WebSocket.CONNECTING) {
               // Connection is still establishing, wait for it to open
-              console.log("WebSocket is connecting. Will send invite when ready.");
-              wsNotif.addEventListener('open', sendGameInvite);
+              console.log(
+                "WebSocket is connecting. Will send invite when ready."
+              );
+              wsNotif.addEventListener("open", sendGameInvite);
             }
           }
           wsNotif.onmessage = (event) => {
@@ -116,29 +123,48 @@ export function useNotifications() {
                 }
               }
             } else if (message.type == "game_invite") {
-              if(message.error) {
+              if (message.error) {
                 showErrorToast(message.error);
-              }
-              else {
-              const newNotification = {
-                ...message,
-              };
+              } else {
+                const newNotification = {
+                  ...message,
+                };
 
+                setNotifications((prev) => [newNotification, ...prev]);
+                setUnreadCount((prev) => prev + 1);
+                showGameInviteToast(message.friend,() => {
+                  const messageObj = {
+                    type: "game_accept",
+                    user_to: message.friend,
+                  };
+                  wsNotif.send(JSON.stringify(messageObj));
+                },() => {
+                  const messageObj = {
+                    type: "game_decline",
+                    user_to: message.friend,
+                  };
+                  wsNotif.send(JSON.stringify(messageObj));
+                },3000000);
+               
+              }
+            } else if (message.type == "friendship") {
+              getAllData();
               setNotifications((prev) => [newNotification, ...prev]);
               setUnreadCount((prev) => prev + 1);
-              showInfoToast(
-                `${message.friend || "Someone"} invited you to a game!`
-              );
+              showInfoToast(`${message.friend || "Someone"} invited you to be their friend!`);
             }
-          }
-            if (
-              message.type !== "state_change" &&
-              message.type !== "update_stats"
-            ) {
-              setNotifications((prev) => [newNotification, ...prev]);
-              setUnreadCount((prev) => prev + 1);
-              showInfoToast(message.message);
+            else if (message.status == "matched") {
+              router.push(message.url);
             }
+            // else if (message.type == "") {
+            // if (
+            //   message.type !== "state_change" &&
+            //   message.type !== "update_stats"
+            // ) {
+            //   setNotifications((prev) => [newNotification, ...prev]);
+            //   setUnreadCount((prev) => prev + 1);
+            //   showInfoToast(message.message);
+            // }
           };
 
           wsNotif.onclose = () => {

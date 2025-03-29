@@ -15,7 +15,7 @@ function SettingsLayout({ children }: SettingsLayoutProps) {
     { name: "Profile", href: "/pimpon/settings" },
     { name: "Security", href: "/pimpon/settings/security" },
     { name: "Game", href: "/pimpon/settings/game" },
-    { name: "Privacy", href: "/pimpon/settings/privacy" },
+    // { name: "Privacy", href: "/pimpon/settings/privacy" },
    
 
   ];
