@@ -33,7 +33,7 @@ export const ChatRoom = ({
 }: ChatRoomProps) => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const {initChatWebSocket,activeChatRoomId,fetchMessages} = useChat();
+  const {initChatWebSocket,activeChatRoomId,fetchMessages, sendMessage} = useChat();
   const [initialScrollDone, setInitialScrollDone] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
   
@@ -41,7 +41,8 @@ export const ChatRoom = ({
     e.preventDefault();
     if (!newMessage.trim()) return;
 
-    onSendMessage(newMessage);
+    sendMessage(newMessage);
+    // onSendMessage(newMessage);
     setNewMessage("");
   };
 
@@ -51,6 +52,7 @@ export const ChatRoom = ({
       initChatWebSocket(contact.username)
     }
   }, [contact.username, activeChatRoomId, initChatWebSocket]);
+
   useEffect(() => {
     if (!initialScrollDone && messages.length > 0) {
       messagesEndRef.current?.scrollIntoView({ behavior: "auto" });

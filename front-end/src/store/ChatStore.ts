@@ -81,12 +81,13 @@ export function useChat() {
       }
 
       // Create new connection
+
       const wsChat = apiWebSocket("chat", "sendChatMessage", roomId);
 
       if (!wsChat) {
         throw new Error("Failed to create WebSocket connection");
       }
-
+      console.log("WebSocket created:", wsChat);
       return new Promise<WebSocket>((resolve, reject) => {
         const timeout = setTimeout(() => {
           if (wsChat.readyState !== WebSocket.OPEN) {
@@ -120,16 +121,17 @@ export function useChat() {
             
             if (data.type === "chat_message") {
               const message = {
-                id: data.id || Date.now().toString(),
-                content: data.message || data.content,
+                id: data.timestamp || Date.now().toString(),
+                content: data.content,
                 sender: data.sender,
-                reciever: data.reciever || roomId,
+                reciever: data.receiver || roomId,
                 timestamp: data.timestamp || new Date().toISOString(),
-                is_read: data.sender === currentUsername // Messages sent by current user are automatically read
+                is_read: data.is_read // Messages sent by current user are automatically read
               };
               
               // Update messages for this room
               setMessages((prev) => {
+                console.log("Adding new message", message);
                 const roomMessages = [...(prev[roomId] || [])];
                 // Avoid duplicate messages
                 if (!roomMessages.some(m => m.id === message.id)) {
@@ -293,6 +295,7 @@ export function useChat() {
 
     try {
       // Ensure we have a connection
+      console.log("[ON SEND] socketRef.current", socketRef.current);
       const connection = socketRef.current?.readyState === WebSocket.OPEN
         ? socketRef.current
         : await initChatWebSocket(activeChatRoomId);
@@ -320,10 +323,10 @@ export function useChat() {
         is_read: true, // Own messages are always read
       };
 
-      setMessages(prev => {
-        const roomMessages = [...(prev[activeChatRoomId] || []), tempMessage];
-        return { ...prev, [activeChatRoomId]: roomMessages };
-      });
+      // setMessages(prev => {
+      //   const roomMessages = [...(prev[activeChatRoomId] || []), tempMessage];
+      //   return { ...prev, [activeChatRoomId]: roomMessages };
+      // });
 
       return true;
     } catch (error) {

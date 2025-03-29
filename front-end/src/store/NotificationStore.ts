@@ -133,6 +133,7 @@ export function useNotifications() {
                 setNotifications((prev) => [newNotification, ...prev]);
                 setUnreadCount((prev) => prev + 1);
                 showGameInviteToast(`${message.friend || "Someone"} invited you to a Game match!`,() => {
+
                   const messageObj = {
                     type: "game_accept",
                     user_to: message.friend,
@@ -156,7 +157,6 @@ export function useNotifications() {
             else if (message.status == "matched") {
               router.push(message.url);
             }
-          
           };
 
           wsNotif.onclose = () => {
