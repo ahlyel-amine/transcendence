@@ -61,10 +61,10 @@ function BracketRow({text, username, score = "-", bracket}: BracketRowProps) {
     }
 
     if (bracket.state === "Waiting" && text !== "TBD") {
-      return {bg: "bg-gray-500", text: "text-gray-500"}
+      return {bg: "bg-gray", text: "text-gray"}
     }
 
-    return {bg: "bg-gray-900", text: "text-gray-500"}
+    return {bg: "bg-gray", text: "text-gray"}
   }
 
   const rowStyle = getRowStyle()
@@ -285,14 +285,14 @@ function Tournament({}: Props) {
   }, [id]);
 
   return (
-    <>
+    <div className='flex w-full h-full flex-col items-center'>
       <div className='fixed bottom-10 right-10'>
         {actionState !== "none" && <ActionButton action={actionState} socketRef={socketRef} />}
       </div>
       <div className="flex h-screen justify-center gap-10 items-center">
         <Brackets error={error} brackets={brackets} winner={winner} />
       </div>
-    </>
+    </div>
   );
 }
 

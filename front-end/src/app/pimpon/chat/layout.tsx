@@ -34,7 +34,7 @@ export default function ChatLayout({
         onSearchChange={setSearchQuery}
       />
       <div className="flex-1 bg-[#34293d] border-l border-[#58406b]">
-        {chatFriends.length === 0 ? (
+        {/* {chatFriends.length === 0 ? (
           <div className="w-full h-full flex flex-col items-center justify-center">
             <p className="text-lg text-white/60">No chats found</p>
             <button className="mt-4 px-4 py-2 bg-[#58406b] text-white hover:bg-[#6a4c80] transition-colors">
@@ -45,9 +45,9 @@ export default function ChatLayout({
           <div className="w-full h-full flex flex-col items-center justify-center">
             <p className="text-lg text-white/60">Select a chat to start messaging</p>
           </div>
-        ) : (
-          children
-        )}
+        ) : ( */}
+          {children}
+        {/* )} */}
       </div>
     </div>
   );
