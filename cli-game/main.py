@@ -10,19 +10,25 @@ import asyncio
 term = Terminal()
 
 def signal_handler(sig, frame):
-    """Ignore CTRL+C (SIGINT)"""
-    pass
-    # print(term.clear + term.move_y(term.height // 2) + term.center("👋 Exiting..."))
-    # loop = asyncio.get_event_loop()
-    # loop.close()
-    # sys.exit(0)
+    """CTRL+C (SIGINT)"""
+    try:
+        print(term.clear + term.move_y(term.height // 2) + term.center("👋 Exiting..."))
+        print(term.move_y(term.height // 2 + 1) + term.center("Please click [ESC] to exit."))
+        for task in asyncio.all_tasks():
+            task.cancel()
+        asyncio.get_running_loop().stop()
+        sys.exit(0)
+    except:
+        pass
 
 # Register the signal handler
 signal.signal(signal.SIGINT, signal_handler)
 
 async def main():
     async with aiohttp.ClientSession() as session:
-        await login_screen(session)
+        didLog = await login_screen(session)
+        if not didLog:
+            return
         play_again = True
         while play_again:
             game_url = await lobby_screen(session)
@@ -31,7 +37,6 @@ async def main():
             play_again = await game_screen(game_url, session)
 
 if __name__ == "__main__":
-    print("--- NEW LOG ---", file=open('log.txt', 'a'))
     try:
         asyncio.run(main())
     except:

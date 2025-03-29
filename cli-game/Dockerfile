@@ -1,11 +1,11 @@
 # Use a lightweight Python image
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 # Set working directory
 WORKDIR /app
 
 # Install socat
-RUN apt-get update && apt-get install -y socat && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y openssh-server && rm -rf /var/lib/apt/lists/*
 
 # Copy application files
 COPY . .
@@ -13,8 +13,17 @@ COPY . .
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Expose port 1234
-EXPOSE 1234
+# Create normal user
+RUN useradd -d /app -s /bin/bash gamer
+RUN echo 'gamer:gamer' | chpasswd
 
-# Run socat to serve the Python script
-CMD socat -d -d TCP-LISTEN:1234,reuseaddr,fork EXEC:"script -qc 'python3 /app/main.py' /dev/null",pty,stderr
+# Set permissions
+RUN chmod 755 *.py
+
+# Create the required directory for sshd privilege separation
+RUN mkdir -p /run/sshd && chmod 755 /run/sshd
+
+# Expose port 22
+EXPOSE 22
+
+ENTRYPOINT ["/usr/sbin/sshd", "-D"]

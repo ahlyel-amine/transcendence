@@ -32,48 +32,6 @@ current_score = {
 timer = -1
 youare = None
 
-# score = []
-
-    #   const response = JSON.parse(msg.data);
-
-    #   switch (response.type) {
-    #     case 'game_update':
-    #       onGameUpdate(response.game_state, game_data);
-    #       break;
-    #     case 'score_update':
-    #       onScoreUpdate(response.scores);
-    #       break;
-    #     case 'whoami':
-    #       onWhoami(response.youare, game_data);
-    #       break;
-    #     case 'timer_update':
-    #       onTimerUpdate(response.timer);
-    #       break;
-    #     case 'game_over':
-    #       onGameOver(response);
-    #       break;
-    #   }
-
-
-# type GameStateData = {
-#   paddles: {
-#     player1: {z: number},
-#     player2: {z: number}
-#   },
-#   ball_velocity: {x: number, z: number},
-#   ball_position: {x: number, z: number}
-# }
-
-# def full_screen():
-#     global table_2d_width, table_2d_height, mult_3d_to_2d_x, mult_3d_to_2d_z
-
-#     table_2d_width = term.width - 2
-#     table_2d_height = int((table_2d_width * (table_3d_height / table_3d_width)) // 2)
-#     mult_3d_to_2d_x = table_2d_width / (2 * table_3d_width)
-#     mult_3d_to_2d_z = table_2d_height / (2 * table_3d_height)
-#     pass
-
-
 def print_timer():
     s = ""
     if timer == 0:
@@ -81,17 +39,6 @@ def print_timer():
     else:
         s = str(timer)
     print(term.move_xy(0, 2 + table_2d_height // 3) + term.center(s, table_2d_width + 1))
-
-# type ScoreUpdateData = {
-#   scores: {
-#     player1: number,
-#     player2: number
-#   },
-#   player_names: {
-#     player1: string,
-#     player2: string
-#   }
-# }
 
 def draw_score():
     global current_score
@@ -166,7 +113,7 @@ def handle_data(data):
         on_game_over(data)
     elif (data['type'] == 'whoami'):
         on_whoami(data)
-    
+
 
 async def handle_input(ws: aiohttp.ClientWebSocketResponse):
     with term.cbreak():
@@ -203,9 +150,8 @@ def between_callback(args):
     loop.close()
 
 async def connect_to_game(game_url: str, session: aiohttp.ClientSession):
-    game_url = '/ws' + game_url.replace("/remote", "").replace("/pimpon", "")
+    game_url = '/ws' + game_url.replace("/remote", "").replace("/pimpon", "") + '/'
     async with session.ws_connect(ws_url(game_url)) as ws:
-        print("Connected ?", file=open('log.txt', 'a'));
         set_running(True)
         Thread(target=between_callback, args=(ws,)).start()
         async for msg in ws:
@@ -238,10 +184,11 @@ def reset_data():
     youare = None
 
 def draw_play_again():
-    buttons = ["Play Again", "Exit"]
-    reset_data()
-
     """Draws the play again screen."""
+
+    buttons = ["Play Again", "Exit"]
+    selected_index = 0
+
     while True:
         with term.fullscreen(), term.cbreak(), term.hidden_cursor():
             if game_over_data is not None:
@@ -259,7 +206,6 @@ def draw_play_again():
                 print(term.move_y(term.height // 2 + i * 2) + term.center(button_text))
 
             key = term.inkey()
-            print("Key pressed", key.name, file=open('log.txt', 'a'))
 
             if key.name == "KEY_UP":
                 selected_index = (selected_index - 1) % len(buttons)  # Wrap around
@@ -272,8 +218,7 @@ def draw_play_again():
                     return False
 
 async def game_screen(game_url: str, session: aiohttp.ClientSession):
-    global game_over_data
-    game_over_data = None
+    reset_data()
     print(term.clear)
     await connect_to_game(game_url, session)
     return draw_play_again()

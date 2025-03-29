@@ -14,8 +14,8 @@ type BracketObject = {
   winner: string | null,
   player_1: string | null,
   player_2: string | null,
-  player_1_id: number | null,
-  player_2_id: number | null,
+  player_1_username: string | null,
+  player_2_username: string | null,
   player_1_ready: boolean,
   player_2_ready: boolean,
   timeout_time: string | null,
@@ -24,18 +24,19 @@ type BracketObject = {
 }
 
 type BracketRowProps = {
-  name: string | null,
+  text: string | null,
+  username?: string,
   score?: string,
   bracket?: BracketObject
 }
 
-function BracketRow({name, score = "-", bracket}: BracketRowProps) {
+function BracketRow({text, username, score = "-", bracket}: BracketRowProps) {
 
-  if (name === null) {
-    name = "TBD"
+  if (text === null) {
+    text = "TBD"
   }
-  if (name.length > 9) {
-    name = name.slice(0, 9) + '...'
+  if (text.length > 9) {
+    text = text.slice(0, 9) + '...'
   }
 
   const getRowStyle = () :{bg: string, text: string} =>  {
@@ -44,14 +45,14 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
     }
 
     if (bracket.state === "Finished") {
-      return bracket.winner === name ? { bg: "bg-green", text: "text-black" } : { bg: "bg-red", text: "text-black" }
+      return bracket.winner === text ? { bg: "bg-green", text: "text-black" } : { bg: "bg-red", text: "text-black" }
     }
     if (bracket.state === "Playing") {
       return { bg: "bg-blue", text: "text-white" }
     }
 
     if (bracket.state === "Ready") {
-      const isPLayer1 = name === bracket.player_1;
+      const isPLayer1 = text === bracket.player_1;
       if (isPLayer1) {
         return bracket.player_1_ready ? { bg: "bg-lime-500", text: "text-black" } : { bg: "bg-yellow", text: "text-black" }
       } else {
@@ -59,19 +60,18 @@ function BracketRow({name, score = "-", bracket}: BracketRowProps) {
       }
     }
 
-    if (bracket.state === "Waiting" && name !== "TBD") {
+    if (bracket.state === "Waiting" && text !== "TBD") {
       return {bg: "bg-gray-500", text: "text-gray-500"}
     }
 
     return {bg: "bg-gray-900", text: "text-gray-500"}
   }
 
-
   const rowStyle = getRowStyle()
 
   return (
     <div className={`bg-black flex border-t-[2px] box-border`}>
-      <div className={`${rowStyle.text} ${rowStyle.bg} w-full overflow-hidden px-1`}>{name}</div>
+      <div className={`${rowStyle.text} ${rowStyle.bg} w-full overflow-hidden px-1`}>{text}</div>
       <div className='w-8 text-center'>{score}</div>
     </div>
   )
@@ -97,9 +97,6 @@ function Bracket({bracket}: {bracket: BracketObject}) {
   const score1 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_1 ? "W" : "L"
   const score2 = bracket.state !== "Finished" ? "-" : bracket.winner === bracket.player_2 ? "W" : "L"
 
-  if (bracket.timeout_time) {
-    console.log("timeout_time", bracket.timeout_time)
-  }
 
   return (
     <div className='flex flex-col w-32 gap-1'>
@@ -108,8 +105,8 @@ function Bracket({bracket}: {bracket: BracketObject}) {
       // <CountDOwn date={new Date(bracket.timeout_time)} />
       <Countdown date={Date.parse(bracket.timeout_time)}  renderer={renderer}/>
       }
-      <BracketRow name={player1} score={score1} bracket={bracket} />
-      <BracketRow name={player2} score={score2} bracket={bracket} />
+      <BracketRow text={player1} username={bracket.player_1_username ?? undefined} score={score1} bracket={bracket} />
+      <BracketRow text={player2} username={bracket.player_2_username ?? undefined} score={score2} bracket={bracket} />
     </div>
   )
 }
@@ -148,9 +145,14 @@ function ActionButton({action, socketRef}: ActionButtonProps) {
 type BracketsProps = {
   brackets: BracketObject[] | null;
   winner: string;
+  error: string | null;
 }
 
-function Brackets({brackets, winner}: BracketsProps) {
+function Brackets({brackets, winner, error}: BracketsProps) {
+  if (error) {
+    return <div>{error}</div>
+  }
+
   if (!brackets) {
     return <div>Loading...</div>
   }
@@ -167,18 +169,19 @@ function Brackets({brackets, winner}: BracketsProps) {
         {finals.map(bracket => <Bracket key={bracket.id} bracket={bracket}/>)}
       </div>
       <div>
-        <BracketRow name={winner} score="👑"/>
+        <BracketRow text={winner} score="👑"/>
       </div>
     </>
   )
 }
 
 function Tournament({}: Props) {
-  const user_id = useProfile().userProfile?.user;
+  const username = useProfile().userProfile?.username;
   const { id } = useParams<{ id: string }>();
   const socketRef = useRef<WebSocket | null>(null); // Use useRef instead of useState
   const [brackets, setBrackets] = useState<BracketObject[] | null>(null);
   const [actionState, setActionState] = useState<ActionButtonState>("none");
+  const [error, setError] = useState<string | null>(null);
   const [winner, setWinner] = useState<string>("Winner");
   const router = useRouter();
 
@@ -192,7 +195,7 @@ function Tournament({}: Props) {
     }
 
     const isPlaying = brackets.find(bracket => {
-      if (bracket.player_1_id !== user_id && bracket.player_2_id !== user_id) {
+      if (bracket.player_1_username !== username && bracket.player_2_username !== username) {
         return false;
       }
       return bracket.state === "Playing"
@@ -206,15 +209,15 @@ function Tournament({}: Props) {
 
     // if player doesn't exist in any bracket or already lost setState to none
     const playerExists = brackets.some(bracket => {
-      return bracket.player_1_id === user_id || bracket.player_2_id === user_id
+      return bracket.player_1_username === username || bracket.player_2_username === username
     })
 
     const playerLost = brackets.some(bracket => {
-      if (bracket.player_1_id !== user_id && bracket.player_2_id !== user_id) {
+      if (bracket.player_1_username !== username && bracket.player_2_username !== username) {
         return false;
       }
 
-      const displayName = bracket.player_1_id === user_id ? bracket.player_1 : bracket.player_2
+      const displayName = bracket.player_1_username === username ? bracket.player_1 : bracket.player_2
       return bracket.state === "Finished" && bracket.winner !== displayName
     })
 
@@ -226,9 +229,9 @@ function Tournament({}: Props) {
     // Search for a bracket that you have to be ready in
     const readyBracket = brackets.find(bracket => {
       if (bracket.state === "Ready") {
-        if (bracket.player_1_id === user_id) {
+        if (bracket.player_1_username === username) {
           return !bracket.player_1_ready
-        } else if (bracket.player_2_id === user_id) {
+        } else if (bracket.player_2_username === username) {
           return !bracket.player_2_ready
         }
       }
@@ -249,12 +252,17 @@ function Tournament({}: Props) {
       socketRef.current.close();
     }
 
+    // if id is not a number set error and exit
+    if (isNaN(parseInt(id))) {
+      setError("Invalid tournament id");
+      return;
+    }
+
     const socket = apiWebSocket("game", "joinTournament", id);
     socketRef.current = socket;
 
     socket.onmessage = (msg) => {
       const data = JSON.parse(msg.data);
-      console.log(data);
       if (data.type === "brackets_update") {
         data.brackets = data.brackets.sort((a: BracketObject, b: BracketObject) => a.id - b.id);
         setBrackets(data.brackets);
@@ -262,6 +270,8 @@ function Tournament({}: Props) {
       } else if (data.status === "matched") {
         setActionState("wait");
         router.push(data.url);
+      } else if (data.status === "error") {
+        setError(data.message);
       }
     };
 
@@ -280,7 +290,7 @@ function Tournament({}: Props) {
         {actionState !== "none" && <ActionButton action={actionState} socketRef={socketRef} />}
       </div>
       <div className="flex h-screen justify-center gap-10 items-center">
-        <Brackets brackets={brackets} winner={winner} />
+        <Brackets error={error} brackets={brackets} winner={winner} />
       </div>
     </>
   );

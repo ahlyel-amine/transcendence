@@ -15,10 +15,11 @@ class UserGetSerializer(serializers.ModelSerializer):
 
 
 class MessageGetSerializer(serializers.ModelSerializer):
+    sender = serializers.CharField(source="sender.user.username", read_only=True)
+    reciever = serializers.CharField(source="reciever.user.username", read_only=True)
     class Meta:
         model = Message
-        fields = "__all__"
-        extra_kwargs = {"sender": {"read_only": True}, "reciever": {"read_only": True}}
+        exclude = ["id"]
 
 
 class LastMessageSerializer(serializers.Serializer):

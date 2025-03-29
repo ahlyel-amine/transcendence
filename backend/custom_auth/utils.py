@@ -3,10 +3,13 @@ from django.conf import settings
 from django.middleware.csrf import get_token
 from django.utils.timezone import now
 from profiles.models import User
-from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+class tokenValidationException(Exception):
+    def __init__(self, msg, error_code):
+        super().__init__(msg)
+        self.error_code = error_code
 
 def GenerateToken(user):
     refresh = RefreshToken.for_user(user)
@@ -15,6 +18,17 @@ def GenerateToken(user):
         "access": str(refresh.access_token),
     }
 
+def is_expired(token):
+    """Check if token is expired"""
+    try:
+        validated_token = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        exp_timestamp = validated_token["exp"]
+        if exp_timestamp < now().timestamp():
+            return True
+    except jwt.ExpiredSignatureError:
+        return True
+    else:
+        return False
 
 def validate_token(token):
     """Check if token is valide"""
@@ -26,11 +40,11 @@ def validate_token(token):
         if exp_timestamp < now().timestamp():
             raise jwt.ExpiredSignatureError
     except User.DoesNotExist:
-        raise AuthenticationFailed("No user found")
+        raise tokenValidationException("User does not exist", 404)
     except jwt.ExpiredSignatureError:
-        raise AuthenticationFailed("Token expired")
+        raise tokenValidationException("Token expired", 401)
     except jwt.InvalidTokenError:
-        raise AuthenticationFailed("Invalid token")
+        raise tokenValidationException("Invalid token", 401)
     return user
 
 

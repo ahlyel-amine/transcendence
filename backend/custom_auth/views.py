@@ -1,11 +1,11 @@
-import threading
+from threading import Thread
 from django.contrib.auth import authenticate
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from drf_yasg.utils import swagger_auto_schema
 from profiles.models import User
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -14,7 +14,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from backend.config.apps.auth import EMAIL_HOST_USER
-from rest_framework.settings import api_settings
 from .serializer import signinSerializer, signoutSerializer
 from .utils import set_cookie__, validate_token
 from two_factor_apis.utils import check_2fa_stat
@@ -76,24 +75,30 @@ class loginView(APIView):
     tags=["logout"],
 )
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def logoutView(request):
+    refresh_token = request.COOKIES.get("refresh")
+    if not refresh_token:
+        return Response(
+            {"error": "No refresh token found", "status_code": status.HTTP_401_UNAUTHORIZED},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
     try:
-        refresh_token = request.COOKIES.get("refresh")
-        if refresh_token:
-            token = RefreshToken(refresh_token)
-            # Blacklist the refresh token
-            token.blacklist()
-        response = Response()
+        validate_token(refresh_token)
+        response =  Response(
+            {"message": "User logged out successfuly", "status_code": status.HTTP_200_OK},
+            status=status.HTTP_200_OK,
+        )
+    except Exception as e:
+        response = Response(
+            {"error": str(e), "status_code": status.HTTP_401_UNAUTHORIZED},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    finally:
         response.delete_cookie("access_token")
         response.delete_cookie("refresh")
-        response.delete_cookie("csrftoken")
-        response.data = {
-            "message": "Logout successful",
-            "status_code": status.HTTP_205_RESET_CONTENT,
-        }
         return response
-    except Exception as e:
-        return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ResetPasswordView(APIView):
@@ -127,7 +132,7 @@ class ResetPasswordView(APIView):
             except Exception as e:
                 logger.error(f"Failed to send password reset email: {str(e)}")
                 
-        email_thread = threading.Thread(target=send_email_task)
+        email_thread = Thread(target=send_email_task)
         email_thread.daemon = True
         email_thread.start()
         logger.debug(f"Email thread status: {'running' if email_thread.is_alive() else 'completed'}")

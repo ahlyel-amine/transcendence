@@ -21,7 +21,11 @@ async def login_screen(session: aiohttp.ClientSession):
             print(term.clear + term.move_y(term.height // 4) + term.center(term.bold("Login Portal\n")))
 
             username = get_input("Username: ")
+            if username is None:
+                return False
             password = get_input("Password: ", hide=True)
+            if password is None:
+                return False
 
             response_data, status_code = await send_login_request(username, password, session)
 
@@ -32,7 +36,10 @@ async def login_screen(session: aiohttp.ClientSession):
                 error_message = response_data.get("message", "Invalid credentials. Try again.")
                 print(term.center(term.red(error_message)))
 
-            term.inkey()  # Wait for a key press before retrying
+            key = term.inkey()  # Wait for a key press before retrying
+            if key.name == "KEY_ESCAPE":
+                return None
+        return True
 
 def get_input(prompt, hide=False):
     """ Get user input, optionally hiding the input for passwords. """
@@ -42,6 +49,9 @@ def get_input(prompt, hide=False):
         user_input = ""
         while True:
             key = term.inkey()
+            if key.name == "KEY_ESCAPE":
+                print(term.move_x(0) + term.clear_eol)
+                return None
             if key.name == "KEY_ENTER":
                 print(term.move_x(0) + term.clear_eol)
                 break

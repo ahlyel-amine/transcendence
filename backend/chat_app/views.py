@@ -9,11 +9,11 @@ from .serializers import (
     LastMessageSerializer,
     ChatPartnerSerializer
 )
-
+from django.contrib.auth.models import AnonymousUser
 from custom_auth.authenticate import CustomJWTAuthentication
 from profiles.models import Profile, User, Friendship
 from .models import Message
-from .utils import check_request_id, filter_msgs
+from .utils import get_ids, filter_msgs
 
 class ReadOnly(BasePermission):
     def has_permission(self, request, view):
@@ -41,19 +41,20 @@ class UsersView(APIView):
 class MessagesView(APIView):
 
     def get(self, request):
-        try:
-            other_user_id, current_user = check_request_id(request)
-            msgs_obj = filter_msgs(current_user, other_user_id)
-            serializer = MessageGetSerializer(msgs_obj, many=True)
 
-            return Response(serializer.data, status=200)
-        except (User.DoesNotExist, ValueError) as e:
+        if isinstance(request.user, AnonymousUser):
             return Response(
-                {"error": f"Error in getting messages: {str(e)}"},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"Error": "User is not authenticated"},
+                status=status.HTTP_401_UNAUTHORIZED
             )
-        except Exception as e:
-            return Response({"message": f"{str(e)}"}, status=status.HTTP_200_OK)
+        try:
+            other_user_id = get_ids(request.query_params.get("username"))
+            msgs_obj = filter_msgs(request.user.id, other_user_id)
+        except Exception as err:
+            return Response({"message": f"{err}"}, status=err.error_code)
+        else:
+            serializer = MessageGetSerializer(msgs_obj, many=True)
+            return Response(serializer.data, status=200)
 
 
 def blocked_users(current_user: User):
@@ -114,10 +115,10 @@ def get_chat_partner_data(chat_partners, current_profile):
     return result
 
 class UserChatsView(APIView):
-    permission_classes = [IsAuthenticated]
     
     def get(self, request):
         current_user = request.user
+        result = []
         if not current_user:
             return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
         
@@ -127,7 +128,11 @@ class UserChatsView(APIView):
             Q(send_message__reciever=current_profile) | 
             Q(recieve_message__sender=current_profile)
         ).select_related('user').distinct().exclude(id=current_profile.id)
-        
+        if not chat_partners.exists():
+            return Response(
+                result, 
+                status=status.HTTP_200_OK
+            )
 
         result = get_chat_partner_data(chat_partners, current_profile)
         if not result:
