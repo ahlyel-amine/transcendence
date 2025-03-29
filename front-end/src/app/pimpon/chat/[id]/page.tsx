@@ -26,12 +26,12 @@ const ChatRoomPage: React.FC<{ params: Promise<{ id: string }> }> = ({ params })
       setActiveRoom(paramsId.id);
       
       // Initialize WebSocket connection for this room
-      initChatWebSocket(paramsId.id).then(() => {
+      // initChatWebSocket(paramsId.id).then(() => {
         // After connection is established, fetch message history
-        fetchMessages(paramsId.id);
-      }).catch(error => {
-        console.error("Failed to initialize chat connection:", error);
-      });
+      fetchMessages(paramsId.id);
+      // }).catch(error => {
+      //   console.error("Failed to initialize chat connection:", error);
+      // });
     }
   }, [paramsId.id, activeChatRoomId, setActiveRoom, initChatWebSocket, fetchMessages]);
 

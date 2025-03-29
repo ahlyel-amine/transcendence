@@ -6,7 +6,7 @@ from django.contrib.auth.models import AnonymousUser
 from profiles.models import Profile
 
 from .models import Message
-
+from datetime import datetime
 
 class ChatConsumer(AsyncJsonWebsocketConsumer):
 
@@ -35,6 +35,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
         self.sender = await Profile.objects.aget(user=user)
         self.receiver = user_to
+        print(f"[*] {self.sender} connected to {self.receiver}", flush=True)
         await self.accept()
 
         
@@ -44,14 +45,18 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def receive_json(self, content):
         content_type = content.get("type")
+        print(f"[*] Received message: {content} from {self.sender} to {self.receiver}", flush=True)
         if content_type == "chat_message":
             await self.channel_layer.group_send(
                 self.room_group_name,
                 {
                     "type": "chat_message",
                     "message": content.get("message"),
+                    "sender": await self.get_username_from_profile(self.sender),
+                    "receiver": await self.get_username_from_profile(self.receiver),
                 },
             )
+            await self.save_message_to_db(self.sender, self.receiver, content.get("message"))
         else:
             pass
 
@@ -65,18 +70,27 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
 
     async def chat_message(self, event):
         message = event["message"]
-
+        sender = event["sender"]
+        receiver = event["receiver"]
         await self.send_json(
             {
                 "type": "chat_message",
-                "message": message,
+                "content": message,
+                "sender": sender,
+                "receiver": receiver,
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "is_read": False,
             }
         )
-        await self.save_message_to_db(self.sender, self.receiver, message)
+        
 
     @sync_to_async
     def usersAreSame(self, sender_id, reciever_id):
         return str(sender_id) == str(reciever_id)
+
+    @database_sync_to_async
+    def get_username_from_profile(self, profile):
+        return profile.user.username
 
     @database_sync_to_async
     def save_message_to_db(self, sender, reciever, message):
