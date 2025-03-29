@@ -180,9 +180,14 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
         # TODO : check blocked users
         if content["type"] == "game_invite":
             user_invited = content["user_to"]
+            try:
+                await Profile.objects.aget(user__username=user_invited)
+            except Profile.DoesNotExist:
+                await self.send_json({"error": "no_user"})
+                return
             if user_from in user_game_invites:
                 if user_invited in user_game_invites[user_from]:
-                    await self.send_json({"error": "already_invited"})        
+                    await self.send_json({"type":"game_invite","error": f"{user_invited} already invited"})        
                     return
                 user_game_invites[user_from].append(user_invited)
             else:
@@ -196,18 +201,16 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
                 if user_from in user_game_invites[user_to]:
                     await self.channel_layer.group_add(f"invites_{user_to}", self.channel_name)
                     try:
-                        print("-"*100, "SENDING ACCEPT", "-"*100, flush=True, sep="\n")
                         user_accepted = await Profile.objects.aget(user__username=user_to)
                         user_accepter = await Profile.objects.aget(user__username=user_from)
                         await create_game_and_notify_group(user_accepter.id, user_accepted.id, f"invites_{user_to}", "Unranked")
                         del user_game_invites[user_to]
-                        print("-"*100, "ACCEPTTED", "-"*100, flush=True, sep="\n")
 
                     except Profile.DoesNotExist:
-                        await self.send_json({"error": "no_user"})
+                        await self.send_json({"type":"game_accept","error": "invalid profile"})
                         return
             else:
-                await self.send_json({"error": "no_invite"})
+                await self.send_json({"type":"game_accept","error": "no invite for this profile"})
 
     async def disconnect(self, close_code):
         user = self.scope["user"]
