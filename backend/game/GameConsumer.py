@@ -141,8 +141,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 if hasattr(self, "game_id"):
                     if self.game_id in games:
                         games[self.game_id].set_player_state(self.username, False)
-        else:
-
 
             # What to do when both disconnected
 
@@ -188,7 +186,9 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 await asyncio.sleep(delta)
 
         except asyncio.CancelledError:
+            pass
         except Exception as e:
+            pass
 
     async def send_game_state(self):
         """Sends the current game state to the clients."""
@@ -207,6 +207,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 }
             )
         except Exception as e:
+            pass
 
     @database_sync_to_async
     def get_players_display_names(self, game: Game):
