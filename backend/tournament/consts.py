@@ -1,1 +1,1 @@
-timeout_after_seconds = 10
+timeout_after_seconds = 30

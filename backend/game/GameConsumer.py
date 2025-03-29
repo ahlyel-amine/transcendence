@@ -29,28 +29,23 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         
         self.game_id = self.scope["url_route"]["kwargs"]["game_id"]
         if not self.username or not self.game_id:
-            print("[CLOSING] username and game_id are required")
             await self.accept_error_and_close("username and game_id are required")
             return
         
         # if self.game_id is not a number
         if not self.game_id.isnumeric():
-            print("[CLOSING] game_id must be a number")
             await self.accept_error_and_close("game_id is not valid")
             return
 
-        print("User", self.username, "trying to connect to game with id =", self.game_id)
 
         try:
             game = await Game.objects.aget(id=self.game_id)
         except Game.DoesNotExist:
-            print("[CLOSING] Game not found")
             await self.accept_error_and_close("Game does not exist")
             return
 
         # Game already finished
         if game.is_finished:
-            print("[CLOSING] Game already finished")
             await self.accept()
             stat_p1 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_1_id)
             stat_p2 = await GameStat.objects.aget(game_id=self.game_id, player=game.player_2_id)
@@ -65,7 +60,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
         # User is not part of the game (Maybe handle spectators)
         if not self.user_is_part_of_game(self.game_id, self.username):
-            print("[CLOSING] User is not part of the game")
             await self.accept_error_and_close("You are not part of the game")
             return
 
@@ -88,7 +82,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             self.channel_name
         )
 
-        print(f"User {self.username} connected to game")
 
         # Check if in memory game doesn't exist
         await games_lock.acquire()
@@ -99,7 +92,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             # self.game.set_player_state(self.username, True)
             # games[self.game_id] = self.game
             await self.create_memory_game(game)
-            print(f"On user {self.username} creating game {self.game_id}")
             await self.game_message({"message": "Wait for the other player"})
             await self.send_which_player()
             await self.send_scores()
@@ -142,7 +134,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         
         if hasattr(self, "username"):
             if self.connected:
-                print("User", self.username, "disconnected from game")
 
                 # await set_user_state(self.username, "offline")
                 await remove_stats(self.username, "inGame")
@@ -151,7 +142,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                     if self.game_id in games:
                         games[self.game_id].set_player_state(self.username, False)
         else:
-            print("Disconnected from the game")
 
 
             # What to do when both disconnected
@@ -186,7 +176,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 self.game.move_paddle(player, axis, True if steps else False)
 
     async def game_loop(self):
-        print(f"Game loop started id = {self.game_id} / username = {self.username}")
 
         self.game.reset_round(1)
 
@@ -199,10 +188,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 await asyncio.sleep(delta)
 
         except asyncio.CancelledError:
-            print("Game loop was cancelled [", self.game_id, "]")
         except Exception as e:
-            print(f"Error[game_id={self.game_id}] in game loop: {e}")
-        print("Game loop ended for game", self.game_id)
 
     async def send_game_state(self):
         """Sends the current game state to the clients."""
@@ -221,7 +207,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 }
             )
         except Exception as e:
-            print(f"Error in send_game_state: {e}")
 
     @database_sync_to_async
     def get_players_display_names(self, game: Game):
@@ -241,7 +226,6 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             'game_type': game.game_type,
             'tournament_id': str(game.tournament_id) if game.tournament_id else None
         }
-        # print("-"*100, game_data, "-"*100, games, "-"*100, flush=True, sep="\n")
 
         if game.id in games:
             games.pop(game.id)

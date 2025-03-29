@@ -36,7 +36,7 @@ class FriendMatchHistoryViewSet(viewsets.ReadOnlyModelViewSet):
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response({"error": "User not found"}, status=404)
-        queryset = self.get_queryset().filter(Q(player_1__user__username=username) | Q(player_2__user__username=username))
+        queryset = self.get_queryset().filter(Q(player_1__user__username=username) | Q(player_2__user__username=username)).order_by('-start_time')
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 

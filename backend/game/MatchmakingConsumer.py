@@ -39,7 +39,6 @@ async def create_game_and_notify_group(player1_id, player2_id, group_name, game_
     game_id = game.id
     await game.asave()
 
-    print("Sending to Both players")
 
     # Notify both users
     
@@ -72,7 +71,6 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         
         await self.accept()
 
-        print("connected_ids", connected_users)
         if self.username in connected_users:
             await self.send(json.dumps({"status": "error", "message": "User is already connected"}))
             return await self.close()
@@ -146,12 +144,10 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
 
 
     async def handle_game(self, queue, game_type):
-        print(f"handling {game_type} game")
         if queue.empty():
             # Add user to the queue
             await queue.put(self)
             
-            print(f"sending waiting to {self.username}")
             await self.send(json.dumps({"status": "waiting"}))
         else:
             # Match the user with another player
@@ -183,7 +179,6 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         return None
 
     async def handle_tournament(self):
-        print("Handling tournament")
         tournament_queue.append(self)
 
         self.room_name = "tournament_queue"
@@ -260,7 +255,6 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
         if level >= math.log2(tournament_size) - 1:
             take_four = players[:4]
             if len(take_four) != 4:
-                print("[UNEXPECTED] take_four is not 4")
                 return
 
             Bracket.objects.create(tournament=tournament, depth_level=level, parent_bracket=parent_bracket, player_1=take_four[0], player_2=take_four[1], state=Bracket.READY, timeout_time=datetime.now() + timedelta(seconds=timeout_after_seconds))
