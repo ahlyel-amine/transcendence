@@ -98,11 +98,11 @@ function RankPage() {
         <div className="relative w-full h-6 bg-white border-2 border-white flex items-center mt-2 mb-3">
           <div
         className="h-full bg-orange"
-        style={{ width: `${player.xp}%` }}
+        style={{ width: `${player.xp_progress}%` }}
           ></div>
           <div className="absolute inset-0 flex items-center justify-center">
         <span className="text-sm font-medium text-background">
-          Level {player.level} - {player.xp}%
+          Level {player.level} - {player.xp_progress}%
         </span>
           </div>
         </div>
@@ -167,13 +167,13 @@ function RankPage() {
                         {/* Progress bar */}
                         <div
                           className="h-full bg-orange"
-                          style={{ width: `${player.xp}%` }}
+                          style={{ width: `${player.xp_progress}%` }}
                         ></div>
 
                         {/* Level text - centered */}
                         <div className="absolute inset-0 flex items-center justify-center">
                           <span className="text-xl font-medium text-background">
-                            Level {player.level} - {player.xp}%
+                            Level {player.level} - {player.xp_progress}%
                           </span>
                         </div>
                       </div>

@@ -60,7 +60,7 @@ function Navigation() {
         <ChatIcon
           width={78}
           height={54}
-          color={isActive("/pimpon/chat") ? "red" : "orange"}
+          color={isActive("/pimpon/chat") ? "foreground" : "orange"}
         />
       ),
       alt: "Chat",
@@ -77,7 +77,7 @@ function Navigation() {
         >
           <div
             className={`transition duration-300 ease-in-out ${
-              isActive(href) ? "text-red" : "text-orange"
+              isActive(href) ? "text-foreground" : "text-orange"
             }`}
           >
             {icon}
