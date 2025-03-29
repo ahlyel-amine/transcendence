@@ -91,11 +91,11 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
 
             if self.game_mode == "normal":
                 await self.remove_from_queue(normal_game_queue)
-                await remove_stats(self.username, 'inQueue')
+                # await remove_stats(self.username, 'inQueue')
                 # await set_stats(self.username, 'online')
             elif self.game_mode == "ranked":
                 await self.remove_from_queue(ranked_game_queue)
-                await remove_stats(self.username, 'inQueue')
+                # await remove_stats(self.username, 'inQueue')
                 # await set_stats(self.username, 'online')
             elif self.game_mode == "tournament":
                 self.remove_from_tournament_queue()
@@ -106,6 +106,8 @@ class MatchmakingConsumer(AsyncJsonWebsocketConsumer):
                             "type": "tournament_queue_update",
                         }
                     )
+            await remove_stats(self.username, 'inQueue')
+
 
     async def matchmake(self):
         tournament_exists = await self.check_if_user_already_in_tournament()
