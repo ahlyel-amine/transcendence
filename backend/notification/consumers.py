@@ -211,6 +211,16 @@ class NotificationConsumer(AsyncJsonWebsocketConsumer):
                         return
             else:
                 await self.send_json({"type":"game_accept","error": "no invite for this profile"})
+        elif content["type"] == "game_decline":
+            user_to = content['user_to']
+            if user_to in user_game_invites:
+                if user_from in user_game_invites[user_to]:
+                    del user_game_invites[user_to]
+                    await self.send_json({"type":"game_decline","message": f"{user_from} has declined the game invite"})
+                else:
+                    await self.send_json({"type":"game_decline","error": "no invite for this profile"})
+            else:
+                await self.send_json({"type":"game_decline","error": "no invite for this profile"})
 
     async def disconnect(self, close_code):
         user = self.scope["user"]
