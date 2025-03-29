@@ -82,8 +82,6 @@ const GameSettings = () => {
         if (response) {
           // Convert response and merge with defaults for safety
           const convertedSettings = convertFromApiFormat(response);
-          console.log("API response:", response);
-          console.log("Converted settings:", convertedSettings);
           setSettings(convertedSettings);
         }
       } catch (err) {
@@ -125,7 +123,6 @@ const GameSettings = () => {
     try {
       // Convert to API format before sending
       const apiFormatSettings = convertToApiFormat(settings);
-      console.log("Sending settings to API:", apiFormatSettings);
       const response = await apiPatch("gameSettings", "updateGameSettings", apiFormatSettings);
       
       if (response.pixel_size) {
@@ -170,11 +167,11 @@ const GameSettings = () => {
         <button
           onClick={saveSettings}
           disabled={isLoading}
-          className="px-6 py-2 bg-wine text-white rounded-md hover:bg-opacity-90 transition-all disabled:opacity-50 flex items-center"
+          className="px-6 py-2 bg-green text-white  hover:bg-opacity-90 transition-all disabled:opacity-50 flex items-center"
         >
           {isLoading ? (
             <>
-              <span className="inline-block h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+              <span className="inline-block h-4 w-4 border-2 border-white border-t-transparent  animate-spin mr-2"></span>
               Saving...
             </>
           ) : "Save Changes"}
@@ -182,13 +179,13 @@ const GameSettings = () => {
       </div>
 
       {error && (
-        <div className="bg-red text-white p-4 rounded-md">
+        <div className="bg-red text-white p-4 ">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="bg-green text-white p-4 rounded-md flex items-center">
+        <div className="bg-green text-white p-4  flex items-center">
           <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
           </svg>

@@ -17,7 +17,7 @@ interface DashboardPageProps {
 const DashboardPage: React.FC<DashboardPageProps> =  ({ children }) => {
   const path = usePathname();
   const {caliingwebsocket} = useNotifications();
-  const {userProfile,fetchUserProfile} = useProfile();
+  const {fetchUserProfile} = useProfile();
   const {getAllData} = useFriends();
 
     /**
@@ -26,15 +26,9 @@ const DashboardPage: React.FC<DashboardPageProps> =  ({ children }) => {
 
     useEffect(() => {
       getAllData();
+      fetchUserProfile();
     }, []);
-
-useEffect(() => {
-  if (!userProfile) {
-    fetchUserProfile();
-  }
-
-}, [userProfile, fetchUserProfile]);
-
+    
 useEffect(() => {
   let wsNotif: any = null;
   
@@ -52,7 +46,7 @@ useEffect(() => {
   };
 }, []);
 
-  if (path.startsWith('/pimpon/game')) {
+  if (path.includes('local') || path.includes('remote') ) {
     return <div>{children}</div>
   }
   

@@ -12,6 +12,7 @@ interface AvatarProps {
   isLink?: boolean;
   username?: string;
   avatar?: string;
+  top?: boolean;
 }
 
 function Avatar({
@@ -22,6 +23,7 @@ function Avatar({
   isLink = false,
   username,
   avatar,
+  top = true,
 }: AvatarProps) {
   const router = useRouter();
   const { userProfile } = useProfile();
@@ -38,15 +40,15 @@ function Avatar({
 
   const sizeClasses = {
     sm: "w-8 h-8",
-    md: "w-12 h-12",
+    md: "w-14 h-14",
     lg: "w-16 h-16",
     xl: "w-40 h-40",
   };
 
   return (
     <>
-      <Card top={true}
-        className={`relative overflow-hidden ${sizeClasses[size]}
+      <Card top={top}
+        className={`relative  overflow-hidden ${sizeClasses[size]}
           ${showBorder ? borderClassName : ""}
           ${className || ""}`}
         onClick={handleClick}

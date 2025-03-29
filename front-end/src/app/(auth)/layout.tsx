@@ -14,7 +14,6 @@ export default function AuthLayout({
 
   const pathname = usePathname();
   const title = pathname ? pathname.substring(pathname.lastIndexOf('/') + 1).toUpperCase() : '';
-  console.log("Title:", title);
   const { isAuthenticated } = useAuth();
 
   return (

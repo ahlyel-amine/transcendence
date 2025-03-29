@@ -24,7 +24,6 @@ const ResetPassword = () => {
     try {
       const data = await resetPasswordEmail(email);
       if (data.success) {
-        console.log("email", email);
         setStep(1);
       } else {
         setError("please check your email and try again");

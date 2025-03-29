@@ -1,4 +1,3 @@
-import { join } from "path";
 
 const SOCKET_HOST = process.env.SOCKET_HOST_URL
 const API_HOST = process.env.API_HOST_URL
@@ -135,9 +134,9 @@ const apiUrls = {
   chat: {
     /**
      * GET - Get messages for a user
-     * @param {number} userId - The user ID you're chatting with
+     * @param {number} username - The user ID you're chatting with
      */
-    getMessages: (userId: number) => `${BASE_URL}/messages/?user_id=${userId}`, // Method: GET
+    getMessages: (username: number) => `${BASE_URL}/messages/?username=${username}`, // Method: GET
 
     /**
      * GET - Get chat users
@@ -151,10 +150,10 @@ const apiUrls = {
 
     /** 
      * websocket - send chat messages
-     * @param {string} userId - The user ID you're chatting with
+     * @param {string} username - The user ID you're chatting with
      * @param {string} obj - The message object as body
      * **/
-    sendChatMessage: (userId: string) => `${SOCKET}/chat/${userId}/`, // Method: websocket
+    sendChatMessage: (username: string) => `${SOCKET}/chat/${username}/`, // Method: websocket
   },
 
   // OAuth
@@ -204,6 +203,11 @@ const apiUrls = {
      */
     getSpecificProfile: (username: string) =>
       `${BASE_URL}/profiles/${username}/`, // Method: GET
+
+    /**
+     * POST - Update avatar profile
+     */
+    updateAvatar: () => `${BASE_URL}/upload_avatar/`, // Method: POST
   },
 
   // User Registration
@@ -259,13 +263,14 @@ const apiUrls = {
      * GET - Get match history
      * @param {string} opponent - The opponent's username
      */
-    getMatchAgainst: (opponent: string) => `${BASE_URL}/macth_history?opponent=${opponent}`, // Method: GET
+    getMatchAgainst: (opponent: string) => `${BASE_URL}/macth_history/?opponent=${opponent}`, // Method: GET
 
     /**
      * GET - Get match history
      * @param {string} username - The opponent's username
      */
     getUserMatchHistory: (username: string) => `${BASE_URL}/match_history/${username}/`, // Method: GET
+
   },
 
   // Notifications

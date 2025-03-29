@@ -1,5 +1,9 @@
 import { Card } from "@/components/shared/Card"
+import { useMatches } from "@/store/MatchStore"
+import { useProfile } from "@/store/profileStore"
 import Match from "@/types/Match"
+import UserProfile from "@/types/UserProfile"
+import moment from "moment"
 import React from "react"
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
 
@@ -7,29 +11,36 @@ interface PerformanceGraphProps {
   matches: Match[]
 }
 
-const calculatePerformanceMetrics = (matches: Match[]) => {
-  let totalXp = 0
-
-  return matches
-    .map((match, index) => {
-      const isWin = match.player1_score > match.player2_score
-      
-      totalXp += isWin ? 50 : 0
-      
-      return {
-        id: `game-${index}`,
-        name: `Game ${index + 1}`,
-        xp: totalXp,
-        scorePlayer: match.player1_score, 
-        scoreopponent: match.player2_score,
-        time: match.time,
-        isWin,
-      }
-    })
-}
 
 export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
-
+  
+  const { isWin } = useMatches()
+  const userProfile = useProfile().userProfile?.username
+  const calculatePerformanceMetrics = (matches: Match[]) => {
+    let totalXp = 0
+    
+    const op: Match[] = [...matches].reverse()
+    return op
+      .map((match, index) => {
+        const Win = isWin(match)
+        totalXp += Win ? 50 : 0
+        
+        if(userProfile == match.player_1_username)
+          {
+            
+          }
+          return {
+            id: `game-${index}`,
+            name: `Game ${index + 1}`,
+            xp: totalXp,
+            scorePlayer: match.player1_score, 
+            scoreopponent: match.player2_score,
+            time: match.time,
+            Win,
+          }
+        })
+      
+  }
   if (matches.length === 0) {
     return (
       <Card top className="flex flex-col justify-center  p-6 h-[364px] bg-wine shadow-lg">
@@ -42,7 +53,7 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
 
   const CustomDot = (props: any) => {
     const { cx, cy, payload } = props
-    const win = payload.isWin
+    const win = payload.Win
 
     return (
       <svg
@@ -56,12 +67,11 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
           cx="6" 
           cy="6" 
           r="5" 
-          fill={win ? "#73b06f" : "#f26434"} 
+          fill={win ? "#73B06F" : "#F74202"} 
           stroke="#fff" 
           strokeWidth="2"
           opacity={0.9}
         />
-        {win && <circle cx="7" cy="7" r="2" fill="#fff" />}
       </svg>
     )
   }
@@ -141,10 +151,10 @@ export default function PerformanceGraph({ matches }: PerformanceGraphProps) {
                     <div className="bg-background border-2 border-green p-3 rounded-md shadow-md">
                       <p className="text-sm font-bold text-orange mb-1">{data.xp} XP</p>
                       <div className="h-px w-full bg-foreground/20 mb-2"></div>
-                      <p className="text-xs text-foreground">Match Score: <span className={data.isWin ? "text-green" : "text-orange"}>{data.scorePlayer}-{data.scoreopponent}</span></p>
-                      <p className="text-xs text-foreground">{data.time}</p>
-                      <p className="text-xs font-semibold mt-1" style={{ color: data.isWin ? '#73b06f' : '#f26434' }}>
-                        {data.isWin ? "Victory (+50 XP)" : "Defeat"}
+                      <p className="text-xs text-foreground">Match Score: <span className={data.Win ? "text-green" : "text-orange"}>{data.scorePlayer}-{data.scoreopponent}</span></p>
+                      <p className="text-xs text-foreground">{moment(data.time).fromNow()}</p>
+                      <p className="text-xs font-semibold mt-1" style={{ color: data.Win ? '#73b06f' : '#f26434' }}>
+                        {data.Win ? "Victory (+50 XP)" : "Defeat"}
                       </p>
                     </div>
                   )

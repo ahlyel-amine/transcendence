@@ -1,134 +1,204 @@
-"use client"
+"use client";
 
-import { apiGet } from "@/app/utils/actions/apiActions"
-import { CupIcon } from "@/components/icons/Icons"
-import Avatar from "@/components/shared/Avatar"
-import { ScrollableContents } from "@/components/shared/ScrolContents"
-import { useState, useEffect } from "react"
+import { apiGet } from "@/app/utils/actions/apiActions";
+import { CupIcon } from "@/components/icons/Icons";
+import Avatar from "@/components/shared/Avatar";
+import RankIcon from "@/components/icons/RankIcon";
+import { ScrollableContents } from "@/components/shared/ScrolContents";
+import { Card } from "@/components/shared/Card";
+import { Leaderboard } from "@/types/GameSettings";
+import { useState, useEffect } from "react";
+import { Rank } from "@/types/Match";
 
-interface UserProfile {
-  username: string
-  level: number
-  xp: number
-  win_rate: number
-}
-
-interface RankedPlayer extends UserProfile {
-  stats: {
-    winRate: string
-    elo: number
-    matchesPlayed: number
-  }
+interface RankedPlayer extends Leaderboard {
+  rank?: Rank;
+  position: number;
 }
 
 function RankPage() {
-  const [players, setPlayers] = useState<RankedPlayer[]>([])
-
+  const [players, setPlayers] = useState<RankedPlayer[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   useEffect(() => {
-    const fetchAndRankPlayers = async () => {
+    const fetchLeaderboard = async () => {
       try {
-        // Fetch data from the API
-        const profiles = await apiGet("leaderboard","getLeaderboard")         // Replace with your actual API endpoint
+        setIsLoading(true);
+        const leaderboardData = await apiGet("leaderboard", "getLeaderboard");
 
-        console.log("Profiles:", profiles)
-        // Process the profiles to include stats
-        const rankedPlayers = profiles.map((profile:any) => {
-          // Simulate ELO and matches played (you can replace this with real logic)
-          const matchesPlayed = Math.floor(Math.random() * 50) + 10 // Random between 10 and 60
-          const elo = Math.floor(Math.random() * 500) + 1000 // Random ELO between 1000 and 1500
+        // Process and enhance the leaderboard data
+        const enhancedPlayers = leaderboardData.map(
+          (player: Leaderboard, index: number) => {
+            // Assign ranks based on win rate - this is an example logic
+            let playerRank: Rank = "unranked";
+            const winRate = Math.round(player.win_rate * 100);
 
-          return {
-            ...profile,
-            stats: {
-              winRate: `${profile.win_rate}%`, // Convert win_rate to string percentage
-              elo,
-              matchesPlayed,
-            },
+            return {
+              ...player,
+              position: index + 1,
+              win_rate: winRate + "%",
+            };
           }
-        })
+        );
 
-        // Sort by ELO
-        rankedPlayers.sort((a:any, b:any) => b.stats.level - a.stats.level)
-
-        setPlayers(rankedPlayers)
+        setPlayers(enhancedPlayers);
       } catch (error) {
-        console.error("Error fetching or processing players:", error)
+        console.error("Error fetching leaderboard data:", error);
+      } finally {
+        setIsLoading(false);
       }
-    }
+    };
 
-    fetchAndRankPlayers()
-  }, [])
+    fetchLeaderboard();
+  }, []);
 
-  const renderTopPlayer = (player: RankedPlayer, rank: number) => {
-    const colors = {
-      1: "border-orange bg-[#3d3048]",
-      2: "border-[#73b06f] bg-[#3d3048]",
-      3: "border-foreground bg-[#3d3048]",
-    }
-
-    const icons = {
-      1: <CupIcon className="w-8 h-8 text-orange" />,
-      2: <CupIcon className="w-8 h-8 text-[#73b06f]" />,
-      3: <CupIcon className="w-8 h-8 text-foreground" />,
-    }
+  const renderTopPlayer = (player: RankedPlayer) => {
+    const medalColors = {
+      1: "border-orange text-orange",
+      2: "border-[#C0C0C0] text-[#C0C0C0]",
+      3: "border-[#CD7F32] text-[#CD7F32]",
+    };
 
     return (
-      <div
+      <Card
+        top
         key={player.username}
-        className={`border-2 ${colors[rank as keyof typeof colors]} p-6 flex flex-col items-center gap-4`}
+        className="bg-wisteria flex flex-col items-center p-6 transition-transform hover:scale-[1.02]"
       >
-        {icons[rank as keyof typeof icons]}
-        <div className="w-24 h-24 border-4 border-[#73b06f] overflow-hidden">
-          <Avatar
-            username={player.username} // Replace with actual avatar URL if available
-            className="w-full h-full object-cover"
-          />
+        <div className="relative mb-4">
+          <div className="absolute -top-6 -right-6">
+        {/* <RankIcon rank={player.rank} height={44} width={44} /> */}
+          </div>
+          <div
+        className={`w-20 h-20  overflow-hidden border-4 ${
+          medalColors[player.position as keyof typeof medalColors] ||
+          "border-foreground"
+        }`}
+          >
+        <Avatar
+          avatar={player.avatar}
+          showBorder={false}
+          size="xl"
+          isLink
+          className="w-full h-full"
+        />
+          </div>
+          <div
+        className={`absolute -bottom-3 -right-3 w-8 h-8  flex items-center justify-center bg-background ${
+          medalColors[player.position as keyof typeof medalColors]
+        }`}
+          >
+        {player.position}
+          </div>
         </div>
-        <div className="text-center">
-          <h3 className="text-xl text-[#ffffff] mb-2">{player.username}</h3>
-          <p className="text-sm text-[#73b06f]">Level {player.level}</p>
-          <p className="text-sm text-orange">ELO {player.stats.elo}</p>
-          <p className="text-sm text-foreground">{player.stats.winRate} Win Rate</p>
+
+        <h3 className="text-lg font-medium text-white mb-1 truncate max-w-full">
+          {player.username}
+        </h3>
+        
+        {/* Level progress bar */}
+        <div className="relative w-full h-6 bg-white border-2 border-white flex items-center mt-2 mb-3">
+          <div
+        className="h-full bg-orange"
+        style={{ width: `${player.xp}%` }}
+          ></div>
+          <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-sm font-medium text-background">
+          Level {player.level} - {player.xp}%
+        </span>
+          </div>
         </div>
-      </div>
-    )
-  }
+
+        <div className="w-full grid grid-cols-2 gap-2 text-center">
+          <div className="bg-wine p-2 ">
+        <p className="text-xl text-foreground/70">XP</p>
+        <p className="text-lg text-orange">{player.xp}</p>
+          </div>
+          <div className="bg-wine p-2 ">
+        <p className="text-xl text-foreground/70">Win Rate</p>
+        <p className="text-lg text-foreground">{player.win_rate}</p>
+          </div>
+        </div>
+      </Card>
+    );
+  };
 
   return (
-    <div className="bg-[#322947] p-6 w-full h-full">
-      {/* Top 3 Players */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {players.slice(0, 3).map((player, index) => renderTopPlayer(player, index + 1))}
-      </div>
-
-      {/* Player List */}
-      <ScrollableContents className="h-[calc(100vh-400px)]">
-        <div className="space-y-2">
-          {players.slice(3).map((player, index) => (
-            <div
-              key={player.username}
-              className="bg-[#3d3048] p-4 flex items-center gap-4 hover:bg-[#58406b] transition-colors"
-            >
-              <span className="text-lg text-[#9c94aa] w-8">{index + 4}</span>
-              <img
-                src="/placeholder.svg" // Replace with actual avatar URL if available
-                alt={player.username}
-                className="w-12 h-12 border-2 border-[#73b06f] pixelated"
-              />
-              <div className="flex-1">
-                <h3 className="text-sm text-[#ffffff]">{player.username}</h3>
-                <p className="text-xs text-[#9c94aa]">Level {player.level}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-orange">ELO {player.stats.elo}</p>
-                <p className="text-xs text-foreground">{player.stats.winRate} Win Rate</p>
-              </div>
-            </div>
-          ))}
+    <div className="bg-background w-full h-full p-4 sm:p-6">
+      {isLoading ? (
+        <div className="flex items-center justify-center h-[80vh]">
+          <div className="text-xl text-foreground">Loading leaderboard...</div>
         </div>
-      </ScrollableContents>
+      ) : (
+        <>
+          {/* Top 3 Players */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {players.slice(0, 3).map((player) => renderTopPlayer(player))}
+          </div>
+
+          {/* Remaining Players List */}
+          <Card top className="bg-wine p-4">
+            <h2 className="text-xl font-semibold text-foreground mb-4">
+              Ranking
+            </h2>
+            <ScrollableContents className="h-[calc(100vh-400px)] scrollbar-thin scrollbar-thumb-Thunder">
+              <div className="space-y-2">
+                {players.slice(3).map((player) => (
+                  <div
+                    key={player.username}
+                    className="bg-wisteria p-4 flex items-center gap-4 hover:bg-[#4a3a5a] transition-colors"
+                  >
+                    <div className="w-8 h-8  bg-wine flex items-center justify-center text-foreground">
+                      {player.position}
+                    </div>
+                    <div className="relative">
+                      <Avatar
+                        avatar={player.avatar}
+                        size="md"
+                        showBorder={true}
+                        isLink
+                        borderClassName="border-2 border-[#58406b]"
+                      />
+                      <div className="absolute -bottom-1 -right-1">
+                        {/* <RankIcon rank={player.rank} height={24} width={24} /> */}
+                      </div>
+                    </div>
+                    <div className="flex-1 ">
+                      <h3 className="text-xl text-white ">{player.username}</h3>
+                      <div className="relative h-6 bg-white border-2 border-white flex items-center mt-1">
+                        {/* Progress bar */}
+                        <div
+                          className="h-full bg-orange"
+                          style={{ width: `${player.xp}%` }}
+                        ></div>
+
+                        {/* Level text - centered */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <span className="text-xl font-medium text-background">
+                            Level {player.level} - {player.xp}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-4 text-right">
+                      <div>
+                        <p className="text-xl text-foreground/70 flex justify-center">XP</p>
+                        <p className="text-xl text-orange flex justify-center">{player.xp}</p>
+                      </div>
+                      <div>
+                        <p className="text-xl text-foreground/70 flex justify-center">Win Rate</p>
+                        <p className="text-xl text-foreground flex justify-center">
+                          {player.win_rate}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollableContents>
+          </Card>
+        </>
+      )}
     </div>
-  )
+  );
 }
 
-export default RankPage
+export default RankPage;

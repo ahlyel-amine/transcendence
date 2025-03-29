@@ -4,16 +4,17 @@ import Match from "@/types/Match";
 import { ScrollableContents } from "../shared/ScrolContents";
 import moment from "moment";
 import Avatar from "../shared/Avatar";
-import { get } from "http";
 
 interface MatchHistoryProps {
   matches: Match[];
   side?: boolean;
+  iswin?: boolean;
 }
 
 export default function MatchHistory({
   matches,
   side = false,
+  iswin
 }: MatchHistoryProps) {
   const isWin = (match: Match) => match.player1_score > match.player2_score;
   if (!matches.length) {
@@ -50,11 +51,6 @@ export default function MatchHistory({
             >
               <div className="w-[80%] flex relative justify-between items-center px-2 py-2.5 border-r-4 border-solid border-r-zinc-400 border-r-opacity-50 h-[66px]  max-md:w-[280px] max-sm:p-1.5 max-sm:w-[220px]">
                 <div className="flex justify-center items-center border border-solid shadow-sm bg-zinc-300 border-zinc-800 h-[42px] w-[42px] max-sm:w-9 max-sm:h-9">
-                  {/* <img
-                    src={match.player_1_avatar || "/placeholder.svg"}
-                    alt="Player"
-                    className="shrink-0 h-[42px] w-[42px] max-sm:w-9 max-sm:h-9 object-cover"
-                  /> */}
                   <Avatar
                     isLink
                     username={match.player_1_username}

@@ -5,13 +5,16 @@ import { FriendItem } from "./FriendItem";
 import { Card } from "@/components/shared/Card";
 import { useFriends } from "@/store/friendsStore";
 import moment from "moment";
+import { useProfile } from "@/store/profileStore";
 
 function FriendRequestsContainer() {
-  const { friendsList, sentFriendRequests, receivedFriendRequests } =
-    useFriends();
+  const { friendsList, sentFriendRequests, receivedFriendRequests } = useFriends();
+  
   const [activeTab, setActiveTab] = useState<"incoming" | "outgoing">(
     "incoming"
   );
+
+const {userProfile} = useProfile();
 
   const handleToggle = () => {
     setActiveTab(activeTab === "incoming" ? "outgoing" : "incoming");
@@ -65,7 +68,7 @@ function FriendRequestsContainer() {
               sentFriendRequests.map((request) => (
                 <RequestItem
                   key={request.created}
-                  name={request.friend}
+                  name={ request.creator !== userProfile?.username ? request.creator: request.friend }
                   time={moment(request.created).fromNow()}
                   type={"outgoing"}
                 />
@@ -144,8 +147,8 @@ function FriendRequestsContainer() {
             friendsList.map((friend) => (
               <FriendItem
                 key={friend.created}
-                name={friend.friend}
-                status={"online"}
+                //if friend.creator is not the userProfile username, then friend.friend is the username
+                name={ friend.creator !== userProfile?.username ? friend.creator: friend.friend }
               />
             ))
           ) : (

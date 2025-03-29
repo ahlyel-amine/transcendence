@@ -1,7 +1,8 @@
 import {NextRequest, NextResponse } from "next/server";
 const AUTH_PAGES = ["/login", "/register", "/reset-password","/login/callback"];
 const pimpon_PATH = "/pimpon/";
-
+const API_HOST = process.env.API_HOST_URL
+const BASE_URL = `${API_HOST}/api`;
 /**
  * This middleware handles various cases of user authentication and navigation:
  * 1. Redirect logged-in users away from auth pages (e.g., `/login`, `/register`) to the pimpon (`/pimpon/profiles/me`).
@@ -13,6 +14,18 @@ const pimpon_PATH = "/pimpon/";
 
 const isAuthPage = (urlPath: string): boolean =>
   AUTH_PAGES.some((authPath) => authPath === urlPath);
+
+const lougout = async (cookie:string) => {
+  const response = await fetch(BASE_URL + "/auth/logout/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": cookie,
+    },
+    credentials: 'include',
+  });
+  return response.json();
+}
 
 export async function middleware(request: NextRequest) {
   const { nextUrl } = request;
@@ -41,7 +54,7 @@ export async function middleware(request: NextRequest) {
 
   if (isAuthenticated) {
     
-     fetchPromise = fetch("http://localhost:8000/api/profile/", {
+     fetchPromise = fetch(BASE_URL + "/profile/", {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -50,7 +63,9 @@ export async function middleware(request: NextRequest) {
       credentials: 'include',
     })
       .then(async (res) => {
-        if (res.status !== 200) {
+        if (res.status === 401) {
+          const log = await lougout(`access_token=${access_token}; refresh=${refresh}; csrftoken=${csrftoken}`);
+          console.log("Logout response:", log);
           return NextResponse.redirect(new URL("/login", nextUrl.origin));
         }
         return await res.json();

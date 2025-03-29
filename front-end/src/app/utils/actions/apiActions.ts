@@ -39,15 +39,21 @@ export const apiGet = async <T extends ApiUrlCategory>(category: T, urlKey: ApiU
  * @returns The JSON response from the API.
  */
 export const apiPost = async <T extends ApiUrlCategory>(category: T, urlKey: ApiUrlKeys<T>, data = {}, id?: string, params: ApiUrlParams<T> = {}) => {
- const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
+  const urlFunction = apiUrls[category][urlKey] as unknown as ApiUrlFunction;
   const url = urlFunction(id, ...Object.values(params));
+  
+  const isFormData = data instanceof FormData;
+  
+  const headers = isFormData ? {} : defaultHeaders;
+  
   const response = await fetch(url, {
     method: 'POST',
-    headers: defaultHeaders,
+    headers,
     credentials: 'include',
-    body: JSON.stringify(data),
+    body: isFormData ? data : JSON.stringify(data),
     ...params,
   });
+  
   return response.json();
 };
 

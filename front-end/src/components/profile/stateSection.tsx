@@ -18,6 +18,7 @@ export default function StatsSection({
   winrates,
   matches,
   rank,
+  
 }: StatsSectionProps) {
   return (
     <Card
