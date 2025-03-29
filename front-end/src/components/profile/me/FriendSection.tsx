@@ -107,7 +107,7 @@ const {userProfile} = useProfile();
               receivedFriendRequests.map((request) => (
                 <RequestItem
                   key={request.created}
-                  name={request.creator}
+                  name={ request.creator !== userProfile?.username ? request.creator: request.friend }
                   time={moment(request.created).fromNow()}
                   type={"incoming"}
                 />
@@ -147,8 +147,7 @@ const {userProfile} = useProfile();
             friendsList.map((friend) => (
               <FriendItem
                 key={friend.created}
-                //if friend.creator is not the userProfile username, then friend.friend is the username
-                name={ friend.creator !== userProfile?.username ? friend.creator: friend.friend }
+                name={ friend.creator === userProfile?.username ? friend.creator: friend.friend }
               />
             ))
           ) : (
