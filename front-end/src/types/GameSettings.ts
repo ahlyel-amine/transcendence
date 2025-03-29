@@ -15,5 +15,6 @@ export interface Leaderboard {
   level: number;
   avatar: string;
   xp: number;
+  xp_progress: number;
   win_rate: number;
 }

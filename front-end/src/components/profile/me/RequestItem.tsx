@@ -1,5 +1,6 @@
 import { ButtonCard } from "@/components/buttons/Iconbutton"
 import { AcceptIcon, CancelIcon } from "@/components/icons/Icons"
+import Avatar from "@/components/shared/Avatar"
 import { Card } from "@/components/shared/Card"
 import { useFriends } from "@/store/friendsStore"
 import React from "react"
@@ -17,7 +18,13 @@ function RequestItem({ name, time, type }: RequestItemProps) {
     <Card top className="flex items-center justify-between w-full px-1 py-1 bg-wisteria">
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 border-2 border-[#58406b] overflow-hidden">
-          <img src={ "/placeholder.svg"} alt={name} className="w-full  object-cover " />
+          {/* <img src={ "/placeholder.svg"} alt={name} className="w-full  object-cover " /> */}
+          <Avatar
+            size="md"
+            isLink
+            className="w-full h-full object-cover"
+            username={name}
+          />
         </div>
         <div>
           <h3 className="  text-sm text-white">{name}</h3>

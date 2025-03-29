@@ -132,7 +132,8 @@ export function useNotifications() {
 
                 setNotifications((prev) => [newNotification, ...prev]);
                 setUnreadCount((prev) => prev + 1);
-                showGameInviteToast(message.friend,() => {
+                showGameInviteToast(`${message.friend || "Someone"} invited you to a Game match!`,() => {
+
                   const messageObj = {
                     type: "game_accept",
                     user_to: message.friend,
@@ -156,15 +157,6 @@ export function useNotifications() {
             else if (message.status == "matched") {
               router.push(message.url);
             }
-            // else if (message.type == "") {
-            // if (
-            //   message.type !== "state_change" &&
-            //   message.type !== "update_stats"
-            // ) {
-            //   setNotifications((prev) => [newNotification, ...prev]);
-            //   setUnreadCount((prev) => prev + 1);
-            //   showInfoToast(message.message);
-            // }
           };
 
           wsNotif.onclose = () => {
