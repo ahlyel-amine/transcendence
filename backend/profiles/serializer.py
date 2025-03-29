@@ -13,6 +13,8 @@ class LeaderboardSerializer(serializers.ModelSerializer):
     win_rate = serializers.SerializerMethodField(read_only=True)
     username = serializers.CharField(source="user.username", read_only=True)
     avatar = serializers.CharField(source="avatar.url", read_only=True)
+    xp_progress = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = Profile
         fields = [
@@ -21,6 +23,7 @@ class LeaderboardSerializer(serializers.ModelSerializer):
             "level",
             "xp",
             "win_rate",
+            "xp_progress",
         ]
 
     def get_win_rate(self, obj):
@@ -28,6 +31,9 @@ class LeaderboardSerializer(serializers.ModelSerializer):
         if match_played == 0:
             return 0
         return obj.user.stats.wins / match_played
+
+    def get_xp_progress(self, obj):
+        return obj.xp_progress()
 
 class ProfileSerializer(serializers.ModelSerializer):
     xp_progress = serializers.SerializerMethodField(read_only=True)
