@@ -20,7 +20,6 @@ export function Header({ className }: HeaderProps) {
   
   const handleUserSelect = (user: UserProfile) => {
     setSelectedUser(user);
-    console.log("Selected User:", user);
     if (user.username) {
       router.push(new URL(`pimpon/profiles/${user.username}`, window.location.origin).href);
     }

@@ -8,3 +8,12 @@ export interface GameSettings {
   };
   pixelSize: number;
 }
+
+
+export interface Leaderboard {
+  username: string;
+  level: number;
+  avatar: string;
+  xp: number;
+  win_rate: number;
+}

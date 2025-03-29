@@ -5,12 +5,13 @@ import Match from "@/types/Match";
 
 interface MatchesSidebarProps {
   matches: Match[];
+  winsAgainst:number
 }
 
-function MatchesSidebar({ matches }: MatchesSidebarProps) {
+function MatchesSidebar({ matches ,winsAgainst }: MatchesSidebarProps) {
 
   const matchesTogether = matches.length;
-  const winsAgainst = matches.filter((match) => match.player1_score > match.player2_score).length;
+ 
   return (
     <div className="flex flex-col h-full gap-12 ">
       {/* Stats Cards */}

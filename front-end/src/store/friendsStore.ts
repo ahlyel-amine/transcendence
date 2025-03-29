@@ -1,11 +1,6 @@
 import { atom, useAtom } from 'jotai';
 import { apiGet, apiPost, apiDelete } from '@/app/utils/actions/apiActions';
-
-interface Friendship {
-  created: string; 
-  creator: string; 
-  friend: string; 
-}
+import { Friendship } from '@/types/Friendship';
 
 const friendsListAtom = atom<Friendship[]>([]);
 const blockedFriendsListAtom = atom<Friendship[]>([]);
@@ -76,8 +71,7 @@ export function useFriends() {
   const acceptFriendRequest = async (username: string) => {
     try {
       const result = await apiPost('friends', 'acceptFriendRequest', {}, username);
-      await getFriends();
-      await getReceivedFriendRequests();
+      await getAllData();
       return { success: true, result };
     } catch (error) {
       console.error('Accept friend request error:', error);
@@ -88,8 +82,7 @@ export function useFriends() {
   const rejectFriendRequest = async (username: string) => {
     try {
       const result = await apiDelete('friends', 'deleteFriendRequest', username);
-      await getFriends();
-      await getReceivedFriendRequests();
+      await getAllData();
       return { success: true, result };
     } catch (error) {
       console.error('Reject friend request error:', error);

@@ -14,35 +14,38 @@ const ProfilePage: React.FC<{ params: Promise<{ id: string }> }> = ({ params }) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const {getUserProfileById } = useProfile();
-  const {getUserMatchHistory,getWinRate} = useMatches();
+  const {getUserMatchHistory,isWin,getWinRate,getMatchAgainstOpponent} = useMatches();
   const [winrate, setWinrate] = useState(0);
   const [matches, setMatches] = useState([]);
-  
+  const [matchesagainst, setmatchesagainst] = useState([]);
   const unwrappedParams = React.use(params);
-  
+  const router = useRouter();
   useEffect(() => {
     if (unwrappedParams?.id) {
       getUserProfileById(unwrappedParams.id)
         .then(async (response) => {
-          console.log('response', response);
           if (response?.success) {
             setUserProfile(response.profile);
 
             const matchHistorys = await getUserMatchHistory(response.profile.username);
+            console.log('Match History:', matchHistorys);
             setMatches(matchHistorys);
-            
+            const matchesagainsts = await getMatchAgainstOpponent(response.profile.username);
+            setmatchesagainst(matchesagainsts);
             const fetchWinRate = async () => {
-              const rate = matchHistorys.length > 0 ? await getWinRate(matches) : 0;
+              const rate = await getWinRate(matchHistorys) ;
               setWinrate(rate);
             };
             
             fetchWinRate();
           } else {
             setError(response?.error || 'Failed to get profile information');
+            router.push('/pimpon/profile/' + unwrappedParams?.id);
           }
         })
         .catch((error) => {
           console.error('Failed to fetch user profile:', error);
+          router.push('/pimpon/profiles' + unwrappedParams?.id);
           setError('Failed to fetch user profile.');
         })
         .finally(() => {
@@ -50,9 +53,8 @@ const ProfilePage: React.FC<{ params: Promise<{ id: string }> }> = ({ params }) 
         });
     }
   }, [unwrappedParams?.id, getUserProfileById]);
-
   
-
+  const winsAgainst = matches.filter((match) => isWin(match)).length;
   return (
     <div className="h-full w-full flex gap-4">
       <div className="w-full mx-auto px-2 py-4 sm:p-4 lg:p-6">
@@ -82,7 +84,7 @@ const ProfilePage: React.FC<{ params: Promise<{ id: string }> }> = ({ params }) 
 
             {/* Sidebar - Shows as full width on mobile, side panel on desktop */}
             <div className="bg-background border-2 border-background p-4 lg:w-[400px]">
-              <MatchesSidebar  matches={matches} />
+              <MatchesSidebar winsAgainst={winsAgainst}  matches={matchesagainst} />
             </div>
           </div>
         )}

@@ -54,17 +54,17 @@ function Navigation() {
       ),
       alt: "trophy",
     },
-    // {
-    //   href: "/pimpon/chat",
-    //   icon: (
-    //     <ChatIcon
-    //       width={78}
-    //       height={54}
-    //       color={isActive("/pimpon/chat") ? "red" : "orange"}
-    //     />
-    //   ),
-    //   alt: "Chat",
-    // },
+    {
+      href: "/pimpon/chat",
+      icon: (
+        <ChatIcon
+          width={78}
+          height={54}
+          color={isActive("/pimpon/chat") ? "red" : "orange"}
+        />
+      ),
+      alt: "Chat",
+    },
   ];
 
   return (

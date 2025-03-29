@@ -18,7 +18,6 @@ export default function OAuthCallback() {
     if (code) {
       handleOAuthCallback(code)
         .then((result) => {
-          console.log(result, "result");
           if(result.data)
           {
             setData(result.data.user);

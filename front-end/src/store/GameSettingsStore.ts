@@ -1,6 +1,6 @@
 import { atom, useAtom } from 'jotai';
-import { apiGet, apiPut } from '@/app/utils/actions/apiActions';
-import { useEffect } from 'react';
+import { apiGet, apiPatch, apiPut } from '@/app/utils/actions/apiActions';
+import { GameSettings, Leaderboard } from '@/types/GameSettings';
 
 /**
  * This interface defines the shape of the game settings object.
@@ -14,16 +14,6 @@ import { useEffect } from 'react';
  * @property {number} lightOffsets.z The z-axis offset.
  * @property {number} pixelSize The pixel size for the game.
  */
-interface GameSettings {
-  player1Color: string;
-  player2Color: string;
-  lightOffsets: {
-    x: number;
-    y: number;
-    z: number;
-  };
-  pixelSize: number;
-}
 
 /**
  * This atom is used to store the game settings object.
@@ -32,6 +22,17 @@ interface GameSettings {
  * @returns {GameSettings} The game settings object.
  */
 const gameSettingsAtom = atom<GameSettings | null>(null);
+
+
+
+/** 
+ * 
+ * this atom is used to store leaderboard array of objects
+ * 
+ * @returns {Array} The leaderboard array of objects
+ * **/
+const leaderboardAtom = atom<Leaderboard[]>([]);
+
 
 /**
  * This hook is used to handle game settings.
@@ -46,6 +47,7 @@ const gameSettingsAtom = atom<GameSettings | null>(null);
  */
 export function useGameSettings() {
   const [gameSettings, setGameSettings] = useAtom(gameSettingsAtom);
+  const [leaderboard, setLeaderboard] = useAtom(leaderboardAtom);
 
   /**
    * This function is used to fetch the game settings from the backend.
@@ -54,17 +56,8 @@ export function useGameSettings() {
    */
   const fetchGameSettings = async () => {
     try {
-    //   const settings = await apiGet('gameSettings', 'getGameSettings');
-    const settings = {
-        player1Color: "#50ff80",
-        player2Color: "#8050ff",
-        lightOffsets: {
-            x: 1, // -2 to 2
-            y: 2, // 1 to 2
-            z: 0, // -1 to 1
-            },
-        pixelSize: 1, // 1 to 10
-    };
+      const settings = await apiGet('gameSettings', 'getGameSettings');
+      if(settings)
       setGameSettings(settings);
       return settings;
     } catch (error) {
@@ -72,15 +65,6 @@ export function useGameSettings() {
       return null;
     }
   };
-
-  /**
-   * Automatically fetch the game settings data when the hook is used, if the data is not already loaded.
-   */
-  useEffect(() => {
-    if (!gameSettings) {
-      fetchGameSettings();
-    }
-  }, [gameSettings]);
 
   /**
    * This function is used to update the game settings.
@@ -92,35 +76,50 @@ export function useGameSettings() {
    * @returns {Object} An object containing the success status and an error message if the update fails.
    */
   const updateGameSettings = async (settingsData: Partial<GameSettings>) => {
-    // try {
-    //   const updatedSettings = await apiPut('gameSettings', 'updateGameSettings', settingsData);
-    //   setGameSettings((prev) => ({ ...prev, ...updatedSettings }));
-    //   return { success: true, settings: updatedSettings };
-    // } catch (error) {
-    //   console.error('Update game settings error:', error);
-    //   return { success: false, error: 'Failed to update game settings' };
-    // }
+    try {
+      const updatedSettings = await apiPatch('gameSettings', 'updateGameSettings', settingsData);
+      setGameSettings((prev) => ({ ...prev, ...updatedSettings }));
+      fetchGameSettings();
+      return { success: true, settings: updatedSettings };
+    } catch (error) {
+      console.error('Update game settings error:', error);
+      return { success: false, error: 'Failed to update game settings' };
+    }
   };
 
-  /**
-   * This function is used to save the game settings to the backend.
-   * 
-   * @returns {Object} An object containing the success status and an error message if the save fails.
-   */
-  const saveGameSettings = async () => {
-    // try {
-    //   await apiPut('gameSettings', 'saveGameSettings', gameSettings);
-    //   return { success: true };
-    // } catch (error) {
-    //   console.error('Save game settings error:', error);
-    //   return { success: false, error: 'Failed to save game settings' };
-    // }
-  };
+/** 
+ * this is the leaderboard section
+ * 
+ * **/ 
+
+
+/**
+ * This hook is used to handle leaderboard.
+ * It provides functions to fetch leaderboard data.
+ *
+ * @example
+ * const {leaderboard, fetchLeaderboard} = useGameSettings();
+ *
+ * <Button onClick={fetchLeaderboard} />
+ *
+ * @returns {Object} An object containing the leaderboard and functions to handle leaderboard.
+ * */
+const fetchLeaderboard = async () => {
+  try {
+    const leaderboard = await apiGet('leaderboard', 'getLeaderboard');
+    setLeaderboard(leaderboard);
+    return leaderboard;
+  } catch (error) {
+    console.error('Fetch leaderboard error:', error);
+    return [];
+  }
+};
 
   return {
     gameSettings,
+    leaderboard,
+    fetchLeaderboard,
     fetchGameSettings,
     updateGameSettings,
-    saveGameSettings,
   };
 }

@@ -256,7 +256,6 @@ export function useAuth() {
       setProvider(provider);
       const response = await apiGet("oauth", "oauthLogin", provider);
       if (response.authorization_url) {
-        console.log("Redirecting to", response.authorization_url);
         window.location.href = response.authorization_url;
         return { success: true };
       } else {

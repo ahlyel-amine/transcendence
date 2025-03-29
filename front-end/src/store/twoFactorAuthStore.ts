@@ -68,7 +68,6 @@ export function use2FA() {
   const disable2FA = async () => {
     try {
      const response =  await apiDelete('twoFactorAuth', 'disable2fa');
-     console.log(" zarbo3 ", response);
      if (response.status === 204) setTwoFactorAuthStatus(false);
       return { success: true };
     } catch (error) {

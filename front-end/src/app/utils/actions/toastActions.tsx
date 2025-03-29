@@ -34,7 +34,6 @@ export const showToast = (
         title={toastTitle} 
         message={message} 
         closeToast={() => {
-          console.log('Closing toast with ID:', toastId);
           toast.dismiss(toastId);
         }}
         type={type}
@@ -51,8 +50,6 @@ export const showToast = (
     }
   );
   
-  console.log('this bg color is', toastStyles[type]);
-  console.log('Toast shown with ID:', toastId);
   return toastId;
 };
 

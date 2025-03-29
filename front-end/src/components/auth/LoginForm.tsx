@@ -43,7 +43,7 @@ export default function LoginForm() {
         showErrorToast(result.error);
       }
     } catch (error) {
-      showErrorToast("An unexpected error occurred here");
+      showErrorToast("An unexpected error occurred");
     } finally {
       setIsSubmitting(false);
     }

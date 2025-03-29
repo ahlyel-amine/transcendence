@@ -1,22 +1,21 @@
 export interface ChatMessage {
     id: string;
-    senderId: number;
-    text: string;
+    content: string;
     timestamp: string;
+    is_read: boolean;
+    sender: string;
+    reciever : string;
   }
   
-  export interface ChatContact {
-    userId: number;
-    displayName: string;
+  export interface ChatFriend {
+    username: string;
     avatar: string;
-    lastMessage: string;
-    timestamp: string;
-    status: "online" | "offline" | "away";
-    unreadCount?: number;
+    last_message: 
+      {
+        content: string;
+        timestamp: string;
+        sender_id: number;
+        is_blocked: boolean;
+      };
   }
   
-  export interface ChatState {
-    selectedContact: ChatContact | null;
-    messages: ChatMessage[];
-    contacts: ChatContact[];
-  }

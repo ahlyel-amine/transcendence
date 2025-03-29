@@ -3,7 +3,6 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Card } from "@/components/shared/Card";
-import LoadingFlag from "@/components/LoadingFlag";
 
 interface SettingsLayoutProps {
   children: React.ReactNode;
@@ -15,7 +14,10 @@ function SettingsLayout({ children }: SettingsLayoutProps) {
   const menuItems = [
     { name: "Profile", href: "/pimpon/settings" },
     { name: "Security", href: "/pimpon/settings/security" },
-    { name: "Game", href: "/pimpon/settings/game" }
+    { name: "Game", href: "/pimpon/settings/game" },
+    { name: "Privacy", href: "/pimpon/settings/privacy" },
+   
+
   ];
 
   return (

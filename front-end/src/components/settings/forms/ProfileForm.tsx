@@ -1,12 +1,13 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, use } from "react"
 import { Card } from "@/components/shared/Card"
 import { AvatarEditor } from "@/components/settings/shared/AvatarEditor"
 import { FooterButtons } from "@/components/settings/shared/FooterButtons"
 import { useProfile } from "@/store/profileStore"
 import UserProfile from "@/types/UserProfile"
 import { FormFieldGroup } from "../shared/FormFieldGroup"
+import { showSuccessToast } from "@/app/utils/actions/toastActions"
 
 interface ProfileUpdate {
   display_name?: string;
@@ -16,7 +17,7 @@ interface ProfileUpdate {
 }
 
 const getProfileUpdates = (
-  formData: { displayName: string; avatar: File | null ; firstName: string; lastName: string },
+  formData: FormType,
   userProfile: UserProfile | null
 ): ProfileUpdate => {
   const profileUpdate: ProfileUpdate = {}
@@ -25,23 +26,33 @@ const getProfileUpdates = (
     profileUpdate.display_name = formData.displayName
   }
 
-  if (formData.avatar) {
-    profileUpdate.avatar = URL.createObjectURL(formData.avatar)
-  }
-
   if (formData.firstName !== userProfile?.username && formData.firstName !== "") {
     profileUpdate.firstName = formData.firstName
   }
+
+  if (formData.lastName !== userProfile?.username && formData.lastName !== "") {
+    profileUpdate.lastName = formData.lastName
+  }
+
   return profileUpdate
 }
 
+type FormType = {
+  firstName: string
+  lastName: string
+  displayName: string
+  avatar: File | string | null
+}
+
+
 export const ProfileSettingsForm: React.FC = () => {
-  const { userProfile, updateUserProfile } = useProfile()
-  const [formData, setFormData] = useState({
+  const { userProfile, updateUserProfile, uploadAvatar,fetchUserProfile} = useProfile()
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [formData, setFormData] = useState<FormType>({
     firstName: "",
     lastName: "",
     displayName: "",
-    avatar: null as File | null,
+    avatar: null,
   })
   const [error, setError] = useState<string | null>(null)
   const [formErrors, setFormErrors] = useState({
@@ -60,7 +71,7 @@ export const ProfileSettingsForm: React.FC = () => {
         firstName: userProfile.username || "",
         lastName: userProfile.username || "",
         displayName: userProfile.display_name || "",
-        avatar: null,
+        avatar: userProfile.avatar || null,
       })
       setLoading(false)
     }
@@ -71,7 +82,7 @@ export const ProfileSettingsForm: React.FC = () => {
     if (!loading && userProfile) {
       const isFormEdited =
         formData.displayName !== userProfile.display_name ||
-        formData.avatar !== null ||
+        formData.avatar !== userProfile.avatar  ||
         formData.firstName !== userProfile.username ||
         formData.lastName !== userProfile.username
       setIsEdited(isFormEdited)
@@ -107,7 +118,7 @@ export const ProfileSettingsForm: React.FC = () => {
     }
 
     // Avatar validation - only check if an avatar is provided
-    if (formData.avatar) {
+    if (formData.avatar instanceof File) {
       const maxSize = 5 * 1024 * 1024; // 5MB
       const allowedTypes = ['image/jpeg', 'image/png', 'image/gif'];
       
@@ -131,51 +142,56 @@ export const ProfileSettingsForm: React.FC = () => {
     if (!validateForm()) {
       return
     }
-    const formDataToSend = new FormData();
-
-    if (formData.avatar) {
-      formDataToSend.append("avatar", formData.avatar);
-    }
   
-    if (formData.displayName !== userProfile?.display_name) {
-      formDataToSend.append("display_name", formData.displayName);
-    }
-  
-    if (formData.firstName !== userProfile?.username) {
-      formDataToSend.append("first_name", formData.firstName);
-    }
-  
-    if (formData.lastName !== userProfile?.username) {
-      formDataToSend.append("last_name", formData.lastName);
-    }
-    const profileUpdate = getProfileUpdates(formData, userProfile)
-
     try {
-      const response = await updateUserProfile(profileUpdate)
-
-      if (response.success) {
-        console.log("Profile updated successfully:", response.profile)
-        setIsEdited(false)
+      setError(null);
+      let success = true;
+      
+      // Handle avatar upload first if there is one
+      if (formData.avatar instanceof File) {
+        const avatarResult = await uploadAvatar(formData.avatar);
+        if (!avatarResult.success) {
+          setFormErrors(prev => ({ 
+            ...prev, 
+            avatar: typeof avatarResult.error === 'string' ? avatarResult.error : "Failed to upload avatar" 
+          }));
+          success = false;
+        }
+      }
+      
+      // Use getProfileUpdates to prepare profile updates
+      const profileUpdate = getProfileUpdates(formData, userProfile);
+      
+      // Only update profile if there are changes and avatar upload was successful (or no avatar uploaded)
+      if (success && Object.keys(profileUpdate).length > 0) {
+        const profileResult = await updateUserProfile(profileUpdate);
+        
+        if (!profileResult.success) {
+          // Handle server-side validation errors
+          setFormErrors({
+            firstName: profileResult.error?.firstName?.[0] || "",
+            lastName: profileResult.error?.lastName?.[0] || "",
+            displayName: profileResult.error?.display_name?.[0] || "",
+            avatar: formErrors.avatar // Preserve any avatar errors
+          });
+          success = false;
+        }
+      }
+      
+      if (success) {
+        showSuccessToast("Profile updated successfully");
+        setIsEdited(false);
         // Clear all errors on successful update
-        setError(null)
         setFormErrors({
           firstName: "",
           lastName: "",
           displayName: "",
           avatar: ""
-        })
-      } else {
-        // Handle server-side validation errors
-        setFormErrors({
-          firstName: response.error?.firstName?.[0] || "",
-          lastName: response.error?.lastName?.[0] || "",
-          displayName: response.error?.displayName?.[0] || "",
-          avatar: response.error?.avatar?.[0] || ""
-        })
+        });
       }
     } catch (error) {
-      console.error("Failed to update profile:", error)
-      setError("Failed to update profile. Please try again later.")
+      console.error("Failed to update profile:", error);
+      setError("Failed to update profile. Please try again later.");
     }
   }
 
@@ -186,8 +202,9 @@ export const ProfileSettingsForm: React.FC = () => {
         firstName: userProfile.username || "",
         lastName: userProfile.username || "",
         displayName: userProfile.display_name || "",
-        avatar: null,
+        avatar: userProfile.avatar || null,
       })
+      setPreviewUrl(userProfile.avatar || null)
     }
     setError(null)
     setFormErrors({
@@ -225,7 +242,6 @@ export const ProfileSettingsForm: React.FC = () => {
         {/* Avatar Section */}
         <div className="flex flex-col justify-center min-w-60 w-[719px] max-md:max-w-full">
           <AvatarEditor
-            avatar={formData.avatar}
             setAvatar={(newAvatar) => {
               setFormData((prev) => ({ ...prev, avatar: newAvatar }));
               // Clear avatar error when a new avatar is selected
@@ -242,6 +258,8 @@ export const ProfileSettingsForm: React.FC = () => {
               }
             }}
             currentAvatarUrl={userProfile?.avatar}
+            previewUrl={previewUrl}
+            setPreviewUrl={setPreviewUrl}
           />
           <FooterButtons
             isEdited={isEdited}

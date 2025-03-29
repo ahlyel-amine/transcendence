@@ -1,12 +1,11 @@
 "use client";
-
 import React, { useState } from "react";
 import AuthButton from "@/components/buttons/AuthButton";
-import { redirect } from "next/navigation";
 import { showErrorToast, showSuccessToast } from "@/app/utils/actions/toastActions";
 import InputField from "./input/inputFields";
 import Link from "next/link";
 import { useAuth } from "@/store/authStore";
+import { useRouter } from "next/navigation";
 
 export default function RegisterForm() {
   const [username, setUsername] = useState("");
@@ -19,7 +18,7 @@ export default function RegisterForm() {
   const [password2Error, setPassword2Error] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const {register} = useAuth(); 
-  
+  const router = useRouter();
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -32,10 +31,9 @@ export default function RegisterForm() {
   
     try {
       const result = await register(username, email, password, password2);
-      console.log("results in:", result);
       if (result?.success) {
+        router.push("/login");
         showSuccessToast(result.message);
-        redirect("/login");
       } else if (result?.errors) {
         result.errors.forEach((error: any) => {
           switch (error.field) {
@@ -67,7 +65,7 @@ export default function RegisterForm() {
         });
       }
     } catch (error) {
-      showErrorToast("An unexpected error occurred");
+      showErrorToast("An unexpected yuyuy occurred");
     } finally {
       setIsSubmitting(false);
     }

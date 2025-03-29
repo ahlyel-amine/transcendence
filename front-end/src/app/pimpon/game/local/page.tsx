@@ -1,5 +1,4 @@
 "use client"
-// import { geistSans } from '@/app/layout';
 import React, { RefObject, useEffect, useRef, useState } from 'react'
 import * as THREE from "three";
 import { EffectComposer, GLTFLoader, OutputPass, RenderPixelatedPass } from 'three/examples/jsm/Addons.js';

@@ -1,5 +1,5 @@
 import { atom, useAtom } from 'jotai';
-import { apiGet, apiPut, apiDelete } from '@/app/utils/actions/apiActions';
+import { apiGet, apiPut, apiDelete, apiPatch, apiPost } from '@/app/utils/actions/apiActions';
 import { useCallback, useEffect } from 'react';
 import UserProfile from '@/types/UserProfile';
 
@@ -76,7 +76,7 @@ export function useProfile() {
   const updateUserProfile = async (profileData: Partial<UserProfile>) => {
     try {
       const updatedProfile = await apiPut('profile', 'updateProfile', profileData);
-      if (updatedProfile.ok)
+      if (updatedProfile)
       {
         setUserProfile(updatedProfile);
         return { success: true, profile: updatedProfile };
@@ -91,7 +91,40 @@ export function useProfile() {
     }
   };
 
-
+/**
+ * This function is used to upload the user avatar.
+ * 
+ * @param {File} avatar The avatar file to upload.
+ * @example
+ * <Button onClick={() => uploadAvatar(avatar)} />
+ *
+ * @returns {Object} An object containing the success status and an error message if the upload fails.
+ * **/
+const uploadAvatar = async (avatar: File) => {
+  try {
+    // Create a FormData object and append the avatar
+    const formData = new FormData();
+    formData.append('avatar', avatar);
+    
+    // Send FormData using POST request as a file
+    const response = await apiPost("profile","updateAvatar",formData)
+        
+    if (response) {
+      // Refresh user profile to get the updated avatar URL
+      await fetchUserProfile();
+      return { success: true, profile: response };
+    } else {
+      console.error('Upload avatar error:', response);
+      return { 
+        success: false, 
+        error: response.message || response.detail || 'Failed to update avatar' 
+      };
+    }
+  } catch (error) {
+    console.error('Upload avatar error:', error);
+    return { success: false, error: 'Failed to upload avatar' };
+  }
+};
   /**
    * This function is used to delete the user profile.
    * 
@@ -138,7 +171,6 @@ export function useProfile() {
 const getUserProfileById = useCallback(async (username: string) => {
   try {
     const profile = await apiGet('profile', 'getSpecificProfile', username);
-    console.log('profile', profile);
     if (profile.username)
     {
       return { success: true, profile };
@@ -166,6 +198,7 @@ const searchProfile = useCallback(async (searchTerm: string) => {
 
   return {
     userProfile,
+    uploadAvatar,
     fetchUserProfile,
     updateUserProfile,
     deleteUserProfile,

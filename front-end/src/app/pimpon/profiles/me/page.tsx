@@ -5,15 +5,15 @@ import ProfileHeader from "@/components/profile/ProfileHeader";
 import StatsSection from "@/components/profile/stateSection";
 import { useProfile } from "@/store/profileStore";
 import FriendRequestsContainer from "@/components/profile/me/FriendSection";
-import { useFriends } from "@/store/friendsStore";
 import { useMatches } from "@/store/MatchStore";
+import Match from "@/types/Match";
 
 const ProfilePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [winrate, setWinrate] = useState(0);
   const { userProfile } = useProfile();
-  const {matchHistory,getMatchHistory,getWinRate} = useMatches();
+  const {getMatchHistory,matchHistory,getWinRate} = useMatches();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -21,14 +21,14 @@ const ProfilePage: React.FC = () => {
       if (!userProfile) {
         setError("Unable to load profile information");
       }
-      
-      
+      getMatchHistory().then((response) => {
       const fetchWinRate = async () => {
-        const rate = await getWinRate(matchHistory);
+        const rate = await getWinRate(response) ;
         setWinrate(rate);
       };
-      
       fetchWinRate();
+      }
+      );
     }, 500);
 
     return () => clearTimeout(timer);
@@ -56,7 +56,7 @@ const ProfilePage: React.FC = () => {
               <ProfileHeader isme={true} profile={userProfile} />
 
               {/* graph  */}
-              <PerformanceGraph matches={matchHistory} />
+              <PerformanceGraph  matches={matchHistory}  />
 
               {/* stats */}
               <StatsSection
