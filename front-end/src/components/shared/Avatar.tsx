@@ -30,7 +30,7 @@ function Avatar({
 
   if(!avatar)
   {
-     avatar = userProfile?.avatar;
+     avatar = "/media/avatars/default.jpg";
   }
   const handleClick = () => {
     if (isLink && username) {
@@ -54,7 +54,7 @@ function Avatar({
         onClick={handleClick}
       >
         <img
-          src={avatar || "/images/avatar.svg"}
+          src={avatar || "/media/avatars/default.jpg"}
           alt="Avatar"
           className="w-full h-full object-cover"
         />

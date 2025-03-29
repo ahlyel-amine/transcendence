@@ -147,7 +147,7 @@ const {userProfile} = useProfile();
             friendsList.map((friend) => (
               <FriendItem
                 key={friend.created}
-                name={ friend.creator === userProfile?.username ? friend.creator: friend.friend }
+                name={ friend.creator !== userProfile?.username ? friend.creator: friend.friend }
               />
             ))
           ) : (
