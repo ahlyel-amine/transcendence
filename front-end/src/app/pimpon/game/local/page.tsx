@@ -155,43 +155,6 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     pointLight2.position.set(-1, 2, 0);
     scene.add(pointLight2);
 
-    // Debug GUI
-    const gui = new GUI();
-
-    gui.close()
-
-    gui.add(GameState, 'gamePaused').name('Pause Game');
-
-    const configGroup = gui.addFolder('Config');
-
-    // configGroup.add(config, 'paddleMaxOffset', 0.1, 1);
-    configGroup.add(config, 'paddleSpeed', 1, 2);
-    configGroup.add(config, 'ballInitialVelocity', 1, 2);
-    // configGroup.add(config, 'paddleColliderWidth', 0.01, 0.2);
-    configGroup.addColor(config, 'leftPlayerColor').onChange((val) => {
-      pointLight.color.set(val);
-    });
-
-    configGroup.addColor(config, 'rightPlayerColor').onChange((val) => {
-      pointLight2.color.set(val);
-    });
-    configGroup.add(config, 'timerBetweenRounds', 1, 10,1);
-
-
-    const lightGroup = gui.addFolder('Light');
-
-    lightGroup.add(pointLight.position, 'x', -2, 2).onChange((val) => {
-      pointLight2.position.x = -val;
-    });
-    lightGroup.add(pointLight.position, 'y', -2, 2).onChange((val) => {
-      pointLight2.position.y = val;
-    });
-    lightGroup.add(pointLight.position, 'z', -2, 2).onChange((val) => {
-      pointLight2.position.z = val;
-    });
-    // lightGroup.add(pointLight.shadow.mapSize, 'width', 0, 1024);
-    // lightGroup.add(pointLight.shadow.mapSize, 'height', 0, 1024);
-    // lightGroup.add(pointLight.shadow, 'bas', -0.005, 0);
 
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.03, 12, 12),
@@ -206,42 +169,10 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     ball.name = "ball";
     scene.add(ball);
 
-    const ballGroup = gui.addFolder('Ball');
-
-    // ball controls
-    ballGroup.add(ball.position, 'x', -2, 2);
-    ballGroup.add(ball.position, 'y', -2, 2);
-    ballGroup.add(ball.position, 'z', -2, 2);
-    ballGroup.add(ball.geometry.parameters, 'radius', 0.01, 0.1).onChange((radius) => {
-      ball.geometry.dispose();
-      ball.geometry = new THREE.SphereGeometry(radius, 12, 12);
-    });
 
     // Pixel Effect
     const composer = new EffectComposer( renderer );
     const renderPixelatedPass = new RenderPixelatedPass( 1, scene, cameraLeft );
-
-    gui.add(renderPixelatedPass, 'pixelSize', 1, 16, 1).name('Pixel Size').onChange((val) => {
-      renderPixelatedPass.setPixelSize(val);
-    });
-
-    const saveBool = {value: false};
-    gui.add(saveBool, 'value').name('Save Data').onChange((val) => {
-      if (val) {
-        const newConf = gui.save();
-        const newConfStr = JSON.stringify(newConf);
-
-        // download json
-        const a = document.createElement('a');
-        const file = new Blob([newConfStr], {type: 'application/json'});
-        a.href = URL.createObjectURL(file);
-        a.download = 'config.json';
-        a.click();
-        a.remove();
-
-        saveBool.value = false;
-      }
-    })
 
     renderPixelatedPass.normalEdgeStrength = 0;
     renderPixelatedPass.depthEdgeStrength = 0;
@@ -252,57 +183,7 @@ const setupThreeCanvas = (canvasRef: RefObject<HTMLCanvasElement>) => {
     return {composer, scene, cameraLeft, cameraRight, renderer, renderPixelatedPass};
 }
 
-const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera, canvasRef: RefObject<HTMLCanvasElement>) => {
-    window.addEventListener('resize', (e) => {
-      if (!canvasRef.current?.clientWidth || !canvasRef.current?.clientHeight) {
-        return;
-      }
 
-      // Update camera aspect ratio and projection matrix
-      cameraLeft.aspect = (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight);
-      cameraLeft.updateProjectionMatrix();
-      cameraRight.aspect = (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight);
-      cameraRight.updateProjectionMatrix();
-
-      // Update renderer size
-      renderer.setSize(canvasRef.current?.clientWidth / 2, canvasRef.current?.clientHeight, false);
-    });
-}
-
-const animate = (data: Data) => {
-  const { cameraLeft, cameraRight, composer, renderPass, canvasRef, clock } = data;
-
-  const deltaTime = clock.getDelta();
-
-  const clientWidth = canvasRef.current?.clientWidth;
-  const clientHeight = canvasRef.current?.clientHeight;
-
-  if (!clientWidth || !clientHeight) {
-    console.error("Couldn't find canvas dimensions");
-    return;
-  }
-
-  // Render Left half of screen
-  renderPass.camera = cameraLeft;
-  composer.renderer.setViewport(0, 0, clientWidth / 4, clientHeight);
-  composer.renderer.setScissor(0, 0, clientWidth / 4, clientHeight);
-  composer.renderer.setScissorTest(true);
-  composer.render();
-
-
-  // Render Right half of screen
-  renderPass.camera = cameraRight;
-  composer.renderer.setViewport(clientWidth / 4, 0, clientWidth / 4, clientHeight);
-  composer.renderer.setScissor(clientWidth / 4, 0, clientWidth / 4, clientHeight);
-  composer.renderer.setScissorTest(true);
-  composer.render();
-
-  update(data, deltaTime);
-
-  requestAnimationFrame(() => {
-    animate(data);
-  });
-}
 
 
 const playerMovement = (firstPaddle: THREE.Object3D<THREE.Object3DEventMap>, secondPaddle: THREE.Object3D<THREE.Object3DEventMap>, deltaTime: number) => {
@@ -530,39 +411,41 @@ const setupCameras = (cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.Pe
     cameraRight.position.y = rise;
 }
 
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key === "ArrowLeft") {
+    playerRightAxis = -1;
+  } else if (e.key === "ArrowRight") {
+    playerRightAxis = 1;
+  }
+
+  if (e.key === "a") {
+    playerLeftAxis = -1;
+  } else if (e.key === "d") {
+    playerLeftAxis = 1;
+  }
+}
+
+function onKeyUp(e: KeyboardEvent) {
+  if (e.key === "ArrowLeft" && playerRightAxis === -1) {
+    playerRightAxis = 0;
+  }
+
+  if (e.key === "ArrowRight" && playerRightAxis === 1) {
+    playerRightAxis = 0;
+  }
+
+  if (e.key === "a" && playerLeftAxis === -1) {
+    playerLeftAxis = 0;
+  }
+
+  if (e.key === "d" && playerLeftAxis === 1) {
+    playerLeftAxis = 0;
+  }
+}
+
 const installKeyListeners = () => {
-    window.addEventListener('keydown', (e) => {
-      if (e.key === "ArrowLeft") {
-        playerRightAxis = -1;
-      } else if (e.key === "ArrowRight") {
-        playerRightAxis = 1;
-      }
-
-      if (e.key === "a") {
-        playerLeftAxis = -1;
-      } else if (e.key === "d") {
-        playerLeftAxis = 1;
-      }
-    });
-
-
-    window.addEventListener('keyup', (e) => {
-      if (e.key === "ArrowLeft" && playerRightAxis === -1) {
-        playerRightAxis = 0;
-      }
-
-      if (e.key === "ArrowRight" && playerRightAxis === 1) {
-        playerRightAxis = 0;
-      }
-
-      if (e.key === "a" && playerLeftAxis === -1) {
-        playerLeftAxis = 0;
-      }
-
-      if (e.key === "d" && playerLeftAxis === 1) {
-        playerLeftAxis = 0;
-      }
-    });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
 };
 
 const restartGame = (data: Data) => {
@@ -586,10 +469,63 @@ function LocalGame({}: Props) {
 
   const [showPanel, setShowPanel] = useState(false);
 
+  const animationFrameId = useRef<number | null>();
+
   // const [data, setData] = useState<Data>();
   const data = useRef<Data | null>(null)
 
   const [loading, setLoading] = useState(true);
+
+  let resizeFunc: (e: UIEvent) => void;
+
+  const fixResponsive = (renderer: THREE.WebGLRenderer, cameraLeft: THREE.PerspectiveCamera, cameraRight: THREE.PerspectiveCamera, canvasRef: RefObject<HTMLCanvasElement>) => {
+      resizeFunc = (e) => {
+        if (!canvasRef.current?.clientWidth || !canvasRef.current?.clientHeight) {
+          return;
+        }
+
+        // Update camera aspect ratio and projection matrix
+        cameraLeft.aspect = (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight);
+        cameraLeft.updateProjectionMatrix();
+        cameraRight.aspect = (canvasRef.current?.clientWidth / 2) / (canvasRef.current?.clientHeight);
+        cameraRight.updateProjectionMatrix();
+
+        // Update renderer size
+        renderer.setSize(canvasRef.current?.clientWidth / 2, canvasRef.current?.clientHeight, false);
+      }
+      window.addEventListener('resize', resizeFunc);
+  }
+
+  const animate = (data: Data) => {
+    const { cameraLeft, cameraRight, composer, renderPass, canvasRef, clock } = data;
+
+    if (canvasRef.current === null) {
+      return;
+    }
+
+    const deltaTime = clock.getDelta();
+
+    const clientWidth = canvasRef.current.clientWidth;
+    const clientHeight = canvasRef.current.clientHeight;
+
+    // Render Left half of screen
+    renderPass.camera = cameraLeft;
+    composer.renderer.setViewport(0, 0, clientWidth / 4, clientHeight);
+    composer.renderer.setScissor(0, 0, clientWidth / 4, clientHeight);
+    composer.renderer.setScissorTest(true);
+    composer.render();
+
+
+    // Render Right half of screen
+    renderPass.camera = cameraRight;
+    composer.renderer.setViewport(clientWidth / 4, 0, clientWidth / 4, clientHeight);
+    composer.renderer.setScissor(clientWidth / 4, 0, clientWidth / 4, clientHeight);
+    composer.renderer.setScissorTest(true);
+    composer.render();
+
+    update(data, deltaTime);
+    animationFrameId.current = requestAnimationFrame(() => animate(data));
+  }
 
   useEffect(() => {
     if (!canvasRef) {
@@ -626,16 +562,13 @@ function LocalGame({}: Props) {
       clock: new THREE.Clock()
     };
 
-    const clock = new THREE.Clock();
-
-
     loadModels(data.current).then(() => {
       if (!data.current)
         return ;
 
       setLoading(false);
       ResetRound(data.current, setTimer);
-      clock.start();
+      data.current.clock.start();
       animate(data.current);
     });
 
@@ -657,9 +590,18 @@ function LocalGame({}: Props) {
       //   cancelAnimationFrame(animationFrameId.current);
       // }
 
+      if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+      }
+
+
+      // gui
       // TODO: Remove event listeners
-      // window.removeEventListener('keydown', handleKeyDown);
-      // window.removeEventListener('keyup', handleKeyUp);
+      // window.removeEventListener()
+      // window.removeEventListener()
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('resize', resizeFunc);
     };
   }, [])
 

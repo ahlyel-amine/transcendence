@@ -113,7 +113,7 @@ def handle_data(data):
         on_game_over(data)
     elif (data['type'] == 'whoami'):
         on_whoami(data)
-    
+
 
 async def handle_input(ws: aiohttp.ClientWebSocketResponse):
     with term.cbreak():
